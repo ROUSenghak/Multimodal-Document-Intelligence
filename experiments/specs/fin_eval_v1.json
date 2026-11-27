@@ -1,0 +1,267 @@
+{
+  "experiment": "fin_eval_v1",
+  "title": "VisualDoc AI v1.0 financial evaluation: B1 vs the bounded agent",
+  "status": "frozen",
+  "date_drafted": "2026-11-27",
+  "date_frozen": "2026-11-27",
+  "notebook": "notebooks/11_financial_evaluation.ipynb",
+  "contract": "docs/v1_implementation_contract.md §5",
+  "agents_md_exception": "the guarded execution cells import visualdoc.app because the application is the measured object; sampling, scoring, metrics and statistics are written in the notebook (recorded in AGENTS.md)",
+  "approvals": {
+    "date": "2026-11-27",
+    "by": "owner",
+    "approved": [
+      "GPU index route (encoder condition cuda-torch2.14)",
+      "FinanceBench PDF and TAT-DQA document downloads",
+      "USD 5.00 cumulative ceiling",
+      "commit of this spec"
+    ],
+    "not_yet_approved": [
+      "the smoke run",
+      "the full run"
+    ]
+  },
+  "code_sha256": {
+    "src/visualdoc/agent.py": "c30d5a09203e73fb74a6ea650a57ae07b2f98049ad159306293e10ddcbafaac6",
+    "src/visualdoc/answering.py": "7a7404f83ecf9fd15a2315d340f05ee7e3952de83d9d2f7066b1588900755c22",
+    "src/visualdoc/app.py": "f361ca15cdb45e1882cb9db6eb80c882c7843aea1672eff73384e175d16910e3",
+    "src/visualdoc/calculator.py": "8d72003d0fae016d98d5e4953d38108690afded142bcc654c037a27ce33c9706",
+    "src/visualdoc/citations.py": "db2ce7188dfd14e6f68b27d7ad507a31b0955c3e5ee5805665c2b168bd980190",
+    "src/visualdoc/documents.py": "1a8d4957d3ec9a7c101a90081f1175425b229a4ee355a21027e0ea7a6b451739",
+    "src/visualdoc/pipeline.py": "491aadd22c90015cde212200f4742c483c33d40b5615008111d348564ad5318a",
+    "src/visualdoc/retrieval.py": "f40af90d578d4b9981807e491d7215367074bac87b0a2ed231044c80c9a3d4b9",
+    "src/visualdoc/tools.py": "65c704e93d8d9e472dd007aec8bc583f779557a89b15c22f90b9fbd8d1a75756",
+    "src/visualdoc/visual_index.py": "7a568a0eebb365b72676939dda16d854d6b2ea04908138d4b886bafd7d6e8586",
+    "src/visualdoc/web.py": "941a378139fd80d7a842878a0de7e5d7c3374daf0dcfc213ebda62a15922fa12"
+  },
+  "downloads": {
+    "financebench_pdfs": "data/external/financebench/pdf_manifest.json (78 PDFs, git blob SHA-1 verified at the pinned commit)",
+    "tatdqa_docs": "data/external/tatdqa/docs_manifest.json (dev and test archives, LFS SHA-256 verified at the pinned revision)"
+  },
+  "sources": {
+    "financebench": {
+      "repo": "github.com/patronus-ai/financebench",
+      "commit": "cc39aeb4afdf33909ee1412188bf89035950c2eb",
+      "licence": "CC BY-NC 4.0 (Hugging Face card; the GitHub repository has no LICENSE file)",
+      "files": {
+        "financebench_open_source.jsonl": "a5a2aa673e573e55675fc3c0f9aa38c1cf59d2abc91edb077534f71f10a71877",
+        "financebench_document_information.jsonl": "1c69127783879de8cdadb159d2181f39bc3123b8e0ebf74031c3969d69189575"
+      }
+    },
+    "tatdqa": {
+      "repo": "huggingface.co/datasets/next-tat/TAT-DQA",
+      "commit": "bc46208b22f0bfe47152c98fd0938d238ce868c2",
+      "licence": "CC BY 4.0",
+      "files": {
+        "tatdqa_dataset_dev.json": "07395642f317754ed22bd8330525af7c1e15b7189efdf046cd0a257fc3178fcb",
+        "tatdqa_dataset_test.json": "92e20a746efc203936fa38d76e3f3762df4f7a15b815bb6c247a5a1049d27982",
+        "tatdqa_dataset_test_gold.json": "e6758315b839203a72e05f8849ce4d56fc8d6d7c34dc0240352769014807f5da"
+      }
+    }
+  },
+  "populations": {
+    "financebench": {
+      "questions_total": 150,
+      "excluded_pool_overlap": {
+        "n": 10,
+        "documents": [
+          "3M_2018_10K",
+          "ACTIVISIONBLIZZARD_2019_10K",
+          "ADOBE_2015_10K",
+          "BESTBUY_2023_10K",
+          "NETFLIX_2015_10K",
+          "NIKE_2021_10K"
+        ],
+        "ids_sha256": "a682f1eb37143a7a099ce7613a5663b6e04b39b76dc50a8caa3d030f26d63c7f",
+        "reason": "documents of the consumed MMLongBench-Doc test pool; one question near-verbatim (experiments/test_pool_ledger.md, 2026-11-27)"
+      },
+      "smoke": {
+        "n": 3,
+        "documents": [
+          "AMAZON_2017_10K",
+          "COSTCO_2021_10K"
+        ],
+        "ids_sha256": "f70733a4a00581a883c550b3fc084f596b10fd2cf16a87143a64a1845abcf7cd",
+        "reason": "MMLongBench-Doc development documents; excluded from the evaluation set"
+      },
+      "evaluation": {
+        "n_before_eligibility": 137,
+        "ids_sha256": "c5767669a226e082a7ed1dac88b36d6a2ad6ca4f48bc32d00ea02006f6b5234d",
+        "documents": 76,
+        "companies": 30,
+        "eligibility": "document page count <= 200 and every evidence page <= page count; decided by page count after the approved PDF download, before any system output",
+        "cluster": "company",
+        "eligible": {
+          "n": 108,
+          "documents": 63,
+          "companies": 27,
+          "ids_sha256": "65347a92a3ee071c081bde582e562bfad35ad0effb627951ce1ad6260ddfcc85",
+          "excluded_by_page_cap": [
+            "financebench_id_00070",
+            "financebench_id_00206",
+            "financebench_id_00476",
+            "financebench_id_00499",
+            "financebench_id_00540",
+            "financebench_id_00720",
+            "financebench_id_00723",
+            "financebench_id_00735",
+            "financebench_id_00790",
+            "financebench_id_01009",
+            "financebench_id_01028",
+            "financebench_id_01107",
+            "financebench_id_01226",
+            "financebench_id_01244",
+            "financebench_id_01254",
+            "financebench_id_01319",
+            "financebench_id_01328",
+            "financebench_id_01351",
+            "financebench_id_01865",
+            "financebench_id_01964",
+            "financebench_id_01981",
+            "financebench_id_02049",
+            "financebench_id_03069",
+            "financebench_id_03620",
+            "financebench_id_04481",
+            "financebench_id_04980",
+            "financebench_id_05915",
+            "financebench_id_06247",
+            "financebench_id_10420"
+          ]
+        }
+      },
+      "evidence_pages": "evidence_page_num + 1 (zero-indexed source), verified against PDF text at the eligibility gate",
+      "reference_class_pattern": "^\\s*\\(?\\s*[+\\-−]?\\s*\\$?\\s*(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?\\s*%?\\s*(?:thousand|million|billion)?\\s*\\)?\\s*\\.?\\s*$",
+      "table": {
+        "path": "data/processed/financial/financebench_population.csv",
+        "sha256": "319ac05747a167b57342f6751e47051a9161a05a71564bbd66a04fb0d181e2e1"
+      }
+    },
+    "tatdqa": {
+      "split": "test (published gold)",
+      "questions_after_exclusion": 1657,
+      "documents_after_exclusion": 276,
+      "sample": {
+        "n": 300,
+        "seed": 20261127,
+        "stratified_by": "answer_type",
+        "allocation": {
+          "arithmetic": 126,
+          "count": 7,
+          "multi-span": 38,
+          "span": 129
+        },
+        "ids_sha256": "b3ba189ce0cfe098fe67f2f3f19c0aa23083f9b604e24406502c471fb68d1ec7",
+        "documents": 190,
+        "cluster": "doc.uid",
+        "table": {
+          "path": "data/processed/financial/tatdqa_test_sample.csv",
+          "sha256": "480cf640b510a4439f288f81ab87cdb5816a952341ca2b8111e8f0ab35c1cf5d"
+        }
+      },
+      "smoke": {
+        "split": "dev",
+        "n": 3,
+        "ids_sha256": "9fef3554f99db9ed37d41bb5bfdda443171a5c748c887b6383212648676081c4",
+        "seed": 20261128
+      },
+      "excluded_pool_company_years": {
+        "excluded_questions": 6,
+        "excluded_documents": 1,
+        "sources": [
+          "activision-blizzard-inc_2019.pdf"
+        ],
+        "rule": "company and year of a pool 10-K (or Bilibili 2023)"
+      }
+    },
+    "scanned_acceptance_set": "pending the owner's decision (contract §3); if supplied, frozen as an addendum before any system output"
+  },
+  "arms": {
+    "B1": "B1App.ask, k = 4, one read",
+    "AGa": "B1App.ask_agent, replicate a",
+    "AGb": "B1App.ask_agent, replicate b",
+    "reader": "gpt-6-luna, temperature 0, reasoning_effort none; served model and fingerprint recorded per call",
+    "retriever": "ColQwen2 v1.0, pages and queries encoded on the Datalab A100 under the declared encoder condition cuda-torch2.14 (torch 2.14.0+cu126; owner-approved); its parity gate against E5 failed (top-4 set equal 81/118, recall@4 0.736 vs 0.726), so B1 here is B1's pipeline under that condition; both arms share one index; BM25 fallback recorded per question",
+    "data_dir": "data/cache/fin_eval (own indexes, reply cache and run log)",
+    "block_order_seed": 20261128,
+    "arm_order": "seeded permutation within each block"
+  },
+  "scoring": {
+    "name": "S-F",
+    "numeric_rule": "correct iff |prediction - reference| <= 0.5 * 10^-d, d = decimals displayed in the reference, after scale normalisation; percent and fraction forms both accepted; bare-number comparison when only one side has a scale word",
+    "prediction_numbers": "year-like tokens (1990-2035) dropped when another number remains; exactly one number scored; none = wrong; several = owner queue (FinanceBench) or wrong (TAT-DQA)",
+    "abstention": "'Not answerable' is wrong on answerable items and counted separately",
+    "financebench_text": "blind owner labels (correct/wrong/unsure), item identity = (question id, normalised reply), no arm shown; bounds reported while pending; unsure excluded from point estimates with sensitivity reported",
+    "tatdqa_text": "normalised exact match; multi-span order-free one-to-one match",
+    "tatdqa_secondary": "official-style EM with scale (approximation, 2-decimal rounding; not tatqa_eval.py)"
+  },
+  "metrics": [
+    "answer accuracy",
+    "incorrect-answer rate",
+    "abstention rate",
+    "evidence recall of pages seen (FinanceBench)",
+    "evidence correctness (cited ∩ annotated)",
+    "citation validity",
+    "operand accuracy (TAT-DQA arithmetic, AG)",
+    "arithmetic correctness (independent recomputation)",
+    "interpretation errors",
+    "fixed/broken vs B1 per replicate",
+    "tool use",
+    "latency p50/p90",
+    "observed list-price cost"
+  ],
+  "statistics": {
+    "unit": "question",
+    "clusters": {
+      "financebench": "company",
+      "tatdqa": "document"
+    },
+    "bootstrap": {
+      "draws": 10000,
+      "seed": 20261129,
+      "interval": "percentile 95 %"
+    },
+    "sign_flip": {
+      "draws": 100000,
+      "seed": 20261130,
+      "sides": "two-sided"
+    },
+    "primary_contrast": "AG (mean of AGa and AGb correctness) - B1 on answer accuracy, per dataset; no pooled verdict",
+    "claims": "estimates and intervals only; no adopt/reject verdict is pre-registered for v1.0 (contract §6)"
+  },
+  "budget": {
+    "ceiling_usd": 5.0,
+    "ceiling_approved": "owner, 2026-11-27",
+    "expected_usd": 2.4301,
+    "worst_case_usd": 26.7544,
+    "per_question_upper_usd": {
+      "B1": 0.0008,
+      "AG": 0.03
+    },
+    "expected_basis": "E10 observed costs x 1.5 (assumption for the larger toolset)"
+  },
+  "stop_rules": [
+    "the cumulative ceiling: refuse the call that could cross it",
+    "3 consecutive API failures",
+    "after 25 % of blocks, stop if the projected spend exceeds the ceiling",
+    "no rerun because of results"
+  ],
+  "smoke": {
+    "items": "3 FinanceBench (development 10-Ks) + 3 TAT-DQA dev",
+    "arms": [
+      "B1",
+      "AGa"
+    ],
+    "gates": [
+      "schema-valid replies",
+      "billed cost <= bound",
+      "served model gpt-6-luna",
+      "complete traces"
+    ]
+  },
+  "deviations": "written to experiments/specs/fin_eval_v1_deviations.md and committed before any result they could affect",
+  "open_decisions": [
+    "approve the smoke run, then the full run",
+    "confirm the owner-labelling load for FinanceBench text answers (does not change the frozen rule)",
+    "the scanned acceptance set (TAT-DQA's sampled documents have no image-only page: 0 of 212 pages); if supplied, frozen as an addendum before any system output on it"
+  ]
+}
