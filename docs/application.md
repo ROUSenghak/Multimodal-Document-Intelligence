@@ -164,3 +164,92 @@ PYTHONPATH=src .venv/bin/python -m pytest -q
 | `tests/test_visual_index.py` | Codec: rewrites E5 files byte for byte. Keys and atomic writes. Key-mismatch refusal. Fake-model two-pass encoding equals one pass. Encoder identity: constants equal E5's `config.json`; the real small files and processor pass; a different encoder is refused; weights hashed once; the weights file is never opened. All 175 frozen E5 visual rankings reproduced from the cached embeddings, with scores within 1e-5 (skipped as a whole, never shrunk, if a manifest is missing). Store import from two PDFs reproduces their frozen rankings. |
 | `tests/test_app.py` | Offline answers. BM25 fallback with its recorded reason. Visual retrieval with a fake encoder. Ceilings refuse before any call. Cache hits across sessions. Pool guard by name, on disk or not, and by hash. Live client settings (a fake `openai` module). Attempt records. CLI. The app rebuilds 14 frozen E8 L-B1 requests byte for byte, and parses their frozen replies identically. |
 | `tests/test_web.py` | The server on an ephemeral port: JSON API, HTML escaping, token and Host checks on GET and POST, strict `k`, size limits, an idle connection, uploads, thumbnails, offline labels, cost refusal, API failure. |
+
+---
+
+## 7. VisualDoc AI v1.0: agent mode, zoom, calculator
+
+v1.0 keeps B1 as the default workflow and adds an **optional, experimental agent mode** (`docs/v1_implementation_contract.md`). It is a human-supervised assistant for English financial documents of up to 200 pages, digital, scanned or mixed. It shows its evidence; it does not make financial decisions.
+
+```
+PDF ──► B1's retrieval (ColQwen2, or BM25 with the reason) ──► top 4 pages (the warm start)
+    ──► gpt-6-luna chooses one tool per call, at most 8 calls:
+          search_pages · read_pages · extract_text · zoom_region · calculate · finish
+    ──► finish is validated (pages seen? calculation exists, succeeded, equals the answer, operand pages cited?)
+    ──► answer | "Not answerable", cited pages, quotes, calculation (formula, operands, checks), full trace
+```
+
+| Module | Role |
+|---|---|
+| `agent.py` | The bounded loop (E10's design): one tool per call, strict tool schemas, budgets for calls, pages, zooms, text, calculations, time and cost (checked before every call), forced finish, `finish` validation, trace |
+| `tools.py` | `zoom_region`: a normalised box of the page image, re-rendered **from the PDF** at up to 4× (rotation-aware). `page_text_result`: the frozen text policy (native layer, OCR below 30 words), labelled when it comes from OCR |
+| `calculator.py` | Exact `Decimal` arithmetic over operands quoted from the document, after provenance (page seen, quote on the page, value in the quote and on the page), unit, currency, scale and period checks. Free expressions are parsed by a whitelist, never `eval`. 15 registry metrics state their definition and convention |
+
+**How to read an agent answer.** The page shows:
+- the answer and any warnings (an OCR page cited, a number not found on its page, a formula written by the model);
+- the calculation, with its formula, operands, quotes and failed checks;
+- the evidence quotes;
+- every page and region looked at, with thumbnails;
+- the step-by-step trace, with cost and time.
+
+**A valid citation is not a correct answer, and correct arithmetic is not a correct financial interpretation.** Check the operands and the metric's definition.
+
+**Usage**
+
+```bash
+# Offline (placeholder reader): exercises retrieval, tools, checks and the trace
+PYTHONPATH=src .venv/bin/python -m visualdoc.app ask report.pdf "What was net income in 2025?" --agent
+
+# Index an unseen PDF with ColQwen2 (CPU here; see §8 for the speed), then serve the web page
+PYTHONPATH=src .venv/bin/python -m visualdoc.app index report.pdf --load-encoder --device cpu
+PYTHONPATH=src .venv/bin/python -m visualdoc.app serve --load-encoder --device cpu
+```
+
+The web page has:
+- a **workflow selector** (B1 or agent);
+- a **document panel**: page count; digital, scanned or mixed; whether a visual index exists;
+- a **Build visual index** button, which runs in a background thread with progress, while questions keep working with BM25.
+
+The JSON API takes `"mode": "agent"` on `POST /api/ask`, and `POST`/`GET /api/index` start and poll index jobs.
+
+**Live mode** uses the same per-request and session ceilings as B1.
+- Each agent call's upper bound is charged before it is sent.
+- An episode stops when the next call could break a ceiling.
+- If an episode stops on an API error, B1 answers instead when the budget allows, and the page says so.
+
+**Limits of the agent mode.**
+- It is not validated as better than B1. E10's frozen verdict was `regression` on the broken-ratio rule, with +8 questions net, and on the two development 10-Ks it gained nothing. The v1.0 financial evaluation (notebook 11) measures it once.
+- Scanned pages are read from their images. Their text, used by search fallback, quotes and the calculator's provenance check, comes from Tesseract OCR and can be wrong: the calculator then refuses an operand it cannot find, and says why.
+
+## 8. Deployment procedure
+
+**Declared deployment environment.**
+- Linux x86-64: the ENSAE-ENSAI Datalab, `vscode-python-gpu`.
+- Python 3.12, `.venv` built from `requirements/lock-2026-11-26.txt` (torch 2.15.0+cpu, transformers 5.23.0, PyMuPDF 2.1).
+- No system Tesseract: PyMuPDF's built-in OCR with `resources/tessdata`.
+
+1. **Environment.** Follow `docs/ssp_cloud.md` §2, which covers `.venv`, `pip install -r requirements.txt` and `pip check`. Then run `PYTHONPATH=src .venv/bin/python -m pytest -q`.
+   - Expected: everything passes except `test_documents.py::test_page_text_equals_the_text_pinned_by_the_e3_spec[bdf54dxa.pdf-11-True]`, an x86 OCR difference (`docs/PROGRESS.md`, 2026-11-26).
+2. **Encoder weights.** Download `vidore/colqwen2-v1.0-hf` at revision `ddc07d23` (4.4 GB) into `data/cache/hf/colqwen2-v1.0-hf@ddc07d2317c8/`. The encoder checks its SHA-256 (`2f6dbf32…`) and the processor files before its first use.
+3. **Start.**
+
+   ```bash
+   PYTHONPATH=src .venv/bin/python -m visualdoc.app serve --load-encoder --device cpu
+   ```
+
+   Add `--live` with `OPENAI_API_KEY` exported for real answers; that is paid, so get the owner's approval. The server binds to `127.0.0.1:8765` and accepts only that Host.
+   - **On the Datalab,** also run `export OPENAI_BASE_URL=https://api.openai.com/v1` first. The Datalab exports that variable as an empty string, and the OpenAI client then fails with "missing http:// protocol". The app's live client does not override it.
+4. **Indexing speed.** Measured 2026-11-27 on the Datalab's 8-core quota (AMD EPYC 7702, no native bf16): about **115 s per page** on the CPU, so a 200-page filing takes about 6 h.
+   - Until a PDF is indexed, both workflows use BM25 and say so.
+   - The A100 MIG slice indexes about **0.7 s per page**, but only with torch 2.14.0+cu126 (`.venv-cu126`), because the driver (565) cannot run the pinned torch 2.15.0.
+   - That route is `--device cuda --encoder-condition cuda-torch2.14`. It is a declared new encoder condition, recorded in every index it builds, and it needs the owner's approval.
+   - Its parity gate against E5 failed: top-4 set equal for 81/118 development questions (gate: 90 %), with recall@4 0.736 vs 0.726 (`docs/PROGRESS.md`).
+   - An index built under one condition is never used by an app running the other: the app falls back to BM25 and says why.
+5. **Data and logs.** Everything the app writes is under `data/cache/app/` (git-ignored): uploads, indexes, zoom crops, reply cache, run log.
+6. **Remote access** through the Onyxia or VS Code port proxy is **untested**. The page uses absolute paths, and the server refuses any Host other than `127.0.0.1`/`localhost` by design. Use it from a browser on the same machine, or through an SSH tunnel that preserves the `localhost` Host.
+
+**Tests for v1.0.**
+- `tests/test_calculator.py`: exact results, every refusal path, the no-`eval` guarantee, the registry.
+- `tests/test_tools.py`: zoom from the PDF, rotation, scanned pages, text truncation.
+- `tests/test_agent.py`: every tool, limit, invalid call and `finish` rule, with scripted models.
+- `tests/test_app_v1.py`: agent mode offline and with a mocked API, spending, B1 fallback, index jobs, encoder conditions, web routes.

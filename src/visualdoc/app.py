@@ -40,18 +40,21 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 from collections import OrderedDict
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable
 
+from .agent import AgentLimits, AgentResult, BudgetRefused, run_agent
 from .answering import LUNA_PROFILE, check_profiled_request, profiled_request_fingerprint
 from .documents import OCR_MIN_NATIVE_WORDS, extract_pages, inspect_document, open_pdf, render_pages, sha256_file
 from .pipeline import B1Result, Budget, JsonlReplyCache, Step, answer_question_b1
 from .retrieval import BM25Index, CachedVisualIndex
+from .tools import ZoomResult, zoom_region
 from .visual_index import (
     REPO_ROOT,
     ColQwen2Encoder,
@@ -242,6 +245,166 @@ class UnavailableRetriever:
         raise RuntimeError(self.reason)
 
 
+class OfflineAgentReader:
+    """Stand-in for gpt-6-luna in agent mode: no network, no model, a placeholder episode.
+
+    It extracts the text of the first warm-start page, then finishes with a placeholder answer
+    citing that page and quoting its first words. It exercises the loop, the tools, the checks
+    and the trace offline; nothing it returns is a result.
+    """
+
+    ANSWER = OfflineB1Reader.ANSWER
+    SERVED_MODEL = OfflineB1Reader.SERVED_MODEL
+
+    def __init__(self, page_texts: dict[int, str]):
+        self.page_texts = page_texts
+        self.requests: list[dict] = []
+
+    def __call__(self, **request):
+        self.requests.append(request)
+        first = request["messages"][1]["content"]
+        page = next(int(m.group(1)) for part in first if part["type"] == "text"
+                    for m in [OfflineB1Reader.PAGE_TAG.fullmatch(part["text"])] if m)
+        forced = request["tool_choice"] != "required"
+        if len(self.requests) == 1 and not forced:
+            name, args = "extract_text", {"page": page}
+        else:
+            quote = " ".join(self.page_texts.get(page, "").split()[:12])
+            name, args = "finish", {"answer": self.ANSWER, "cited_pages": [page] if quote else [],
+                                    "evidence": [{"page": page, "quote": quote}] if quote else [], "calculation_id": None}
+            if not quote:
+                args["answer"] = "Not answerable"
+        call = SimpleNamespace(id=f"offline_{len(self.requests)}", type="function",
+                               function=SimpleNamespace(name=name, arguments=json.dumps(args)))
+        message = SimpleNamespace(content=None, tool_calls=[call])
+        return SimpleNamespace(choices=[SimpleNamespace(message=message, finish_reason="tool_calls")],
+                               model=self.SERVED_MODEL, system_fingerprint=None, usage=None)
+
+
+class AppAgentDocument:
+    """The agent's page access for one registered document (``agent.AgentDocument``)."""
+
+    def __init__(self, app: "B1App", document: Document, retriever: Any):
+        self.app, self.document, self.retriever = app, document, retriever
+        self.page_count = document.page_count
+        self.zoom_results: list[ZoomResult] = []
+
+    def page_png(self, page: int) -> bytes:
+        return self.app.page_png(self.document, page)
+
+    def page_texts(self) -> dict[int, str]:
+        return self.app.page_texts(self.document)
+
+    def ocr_pages(self) -> frozenset[int]:
+        return frozenset(self.document.ocr_pages)
+
+    def search(self, query: str) -> tuple[list[tuple[int, float]], str, str | None]:
+        """ColQwen2 over the document's index; BM25 over the page text when the visual path cannot run (reason given)."""
+        try:
+            return self.retriever.rank(query), "visual", None
+        except (OSError, RuntimeError) as error:
+            return BM25Index(self.page_texts()).rank(query), "bm25", f"{type(error).__name__}: {error}"
+
+    def zoom(self, page: int, box: Any) -> ZoomResult:
+        with self.app._pdf_lock:
+            result = zoom_region(self.document.path, page, box)
+        self.app.save_zoom(result)
+        return result
+
+
+@dataclass(frozen=True)
+class AgentAnswer:
+    """One agent episode with what the user and the log need around it."""
+
+    result: AgentResult
+    document: Document
+    mode: str
+    bm25_pages: list[int]
+    charged_usd: float  # upper bounds charged to the session (0 offline)
+    observed_usd: float | None
+    session_spent_usd: float
+    session_ceiling_usd: float
+    identity_warning: str | None
+    b1_fallback: AppAnswer | None  # B1's answer, when the episode stopped on an API error and B1 could still run
+    b1_fallback_error: str | None = None  # why that B1 fallback failed too, if it did
+
+    @property
+    def offline(self) -> bool:
+        return self.mode == "offline"
+
+    def to_dict(self) -> dict[str, Any]:
+        document = asdict(self.document)
+        document["path"] = str(self.document.path)
+        return {
+            "mode": self.mode,
+            "workflow": "agent",
+            "offline_placeholder": self.offline,
+            "document": document,
+            "bm25_pages": self.bm25_pages,
+            "charged_usd": self.charged_usd,
+            "observed_usd": self.observed_usd,
+            "session_spent_usd": self.session_spent_usd,
+            "session_ceiling_usd": self.session_ceiling_usd,
+            "identity_warning": self.identity_warning,
+            "result": self.result.to_dict(),
+            "fallback": self.b1_fallback.to_dict() if self.b1_fallback is not None else None,
+            "fallback_error": self.b1_fallback_error,
+        }
+
+
+@dataclass
+class IndexJob:
+    """A visual-index build running in a background thread (one at a time per app)."""
+
+    document_sha256: str
+    name: str
+    pages: int
+    state: str = "running"  # running, done, failed
+    stage: str = "starting"
+    done: int = 0
+    total: int = 0
+    error: str | None = None
+    started: float = field(default_factory=time.time)
+    finished: float | None = None
+
+    def describe(self) -> dict[str, Any]:
+        elapsed = (self.finished or time.time()) - self.started
+        return {"document_sha256": self.document_sha256, "name": self.name, "pages": self.pages, "state": self.state,
+                "stage": self.stage, "done": self.done, "total": self.total, "error": self.error,
+                "elapsed_s": round(elapsed, 1)}
+
+
+class _LockedEncoder:
+    """The live encoder shared by index jobs (blocking) and query encoding (non-blocking).
+
+    A question asked while a long index job holds the encoder does not wait for it: query
+    encoding raises RuntimeError, which the retrieval code records as the reason for falling
+    back to BM25.
+    """
+
+    def __init__(self, encoder: Any):
+        self.encoder, self.lock = encoder, threading.Lock()
+
+    def encode_query(self, question: str):
+        if not self.lock.acquire(blocking=False):
+            raise RuntimeError("the ColQwen2 encoder is busy building a visual index; try again when it has finished")
+        try:
+            return self.encoder.encode_query(question)
+        finally:
+            self.lock.release()
+
+    def encode_pages(self, pngs, progress=None):
+        import inspect
+
+        parameters = inspect.signature(self.encoder.encode_pages).parameters
+        accepts = "progress" in parameters or any(p.kind is p.VAR_KEYWORD for p in parameters.values())
+        with self.lock:  # an encoder without progress reporting still works; the job then shows no page counts
+            return self.encoder.encode_pages(pngs, **({"progress": progress} if progress and accepts else {}))
+
+    def describe(self):
+        return self.encoder.describe()
+
+
 class B1App:
     """The B1 service used by the CLI and the web UI. One instance is one session (one spend ledger)."""
 
@@ -270,7 +433,16 @@ class B1App:
         self.mode = "live" if self.live else "offline"
         self.data_dir = Path(data_dir)
         self.store = VisualIndexStore(self.data_dir / "visual_index")
-        self.encoder = encoder
+        self.encoder = _LockedEncoder(encoder) if encoder is not None else None
+        # The encoder condition this app's indexes must come from ("e5" unless a declared alternative is in use).
+        self.encoder_condition = getattr(encoder, "condition", "e5") if encoder is not None else "e5"
+        # PyMuPDF is not thread-safe, and an index job renders pages in a background thread: every PDF read or
+        # render in this app goes through this lock (re-entrant, so helpers may nest).
+        self._pdf_lock = threading.RLock()
+        self.agent_limits = AgentLimits()
+        self.index_jobs: dict[str, IndexJob] = {}
+        self._jobs_lock = threading.Lock()
+        self._spend_lock = threading.Lock()
         self.per_request_ceiling_usd = float(per_request_ceiling_usd)
         self.session_ceiling_usd = float(session_ceiling_usd)
         self.max_pages, self.max_upload_bytes = max_pages, max_upload_bytes
@@ -304,13 +476,14 @@ class B1App:
             raise PoolDocumentRefused(refusal)
         if path.is_file() and sha256_file(path) in POOL_PDF_SHA256:  # a renamed copy of a hashed pool PDF
             raise PoolDocumentRefused(refusal)
-        with open_pdf(path) as pdf:  # clear errors for missing, corrupt or encrypted files
-            page_count = pdf.page_count
-        if page_count == 0:
-            raise ValueError(f"{name} has no pages")
-        if page_count > self.max_pages:  # checked before any page text is read
-            raise ValueError(f"{name} has {page_count} pages; this app accepts up to {self.max_pages}")
-        profile = inspect_document(path)
+        with self._pdf_lock:
+            with open_pdf(path) as pdf:  # clear errors for missing, corrupt or encrypted files
+                page_count = pdf.page_count
+            if page_count == 0:
+                raise ValueError(f"{name} has no pages")
+            if page_count > self.max_pages:  # checked before any page text is read
+                raise ValueError(f"{name} has {page_count} pages; this app accepts up to {self.max_pages}")
+            profile = inspect_document(path)
         ocr_pages = tuple(i + 1 for i, words in enumerate(profile.native_words_per_page) if words < OCR_MIN_NATIVE_WORDS)
         document = Document(profile.sha256, path, name, profile.page_count, profile.born_digital, ocr_pages)
         self.documents[document.sha256] = document
@@ -347,31 +520,38 @@ class B1App:
     def page_texts(self, document: Document) -> dict[int, str]:
         """Page text by the frozen policy (native layer, OCR below 30 words), computed once per document."""
         if document.sha256 not in self._texts:
-            self._texts[document.sha256] = {page.page: page.text for page in extract_pages(document.path)}
+            with self._pdf_lock:
+                self._texts[document.sha256] = {page.page: page.text for page in extract_pages(document.path)}
         return self._texts[document.sha256]
 
     def page_png(self, document: Document, page: int) -> bytes:
         """The 768-px page image the reader receives (for thumbnails); a few are kept in memory."""
         key = (document.sha256, page)
         if key not in self._thumbnails:
-            self._thumbnails[key] = render_pages(document.path, [page])[page]
+            with self._pdf_lock:
+                self._thumbnails[key] = render_pages(document.path, [page])[page]
             while len(self._thumbnails) > 32:
                 self._thumbnails.popitem(last=False)
         return self._thumbnails[key]
 
     # --- visual index ------------------------------------------------------------------------------
 
-    def build_visual_index(self, document: Document, *, e5_cache_dir: str | Path | None = None) -> IndexKey:
+    def build_visual_index(self, document: Document, *, e5_cache_dir: str | Path | None = None,
+                           progress: Callable[[str, int, int], None] | None = None) -> IndexKey:
         """Create the document's visual index from the E5 cache, or with the encoder this app was given."""
         if e5_cache_dir is not None:
-            key = import_e5_document(document.path, e5_cache_dir, self.store)
+            with self._pdf_lock:
+                key = import_e5_document(document.path, e5_cache_dir, self.store)
             import_e5_queries(e5_cache_dir, self.store)
         else:
             if self.encoder is None:
                 raise RuntimeError("no encoder: use --from-e5-cache (development documents) or --load-encoder "
                                    "(loads the 4.4 GB ColQwen2 checkpoint)")
-            images = render_pages(document.path, list(range(1, document.page_count + 1)))
-            embeddings = self.encoder.encode_pages(images)
+            if progress:
+                progress("rendering", 0, document.page_count)
+            with self._pdf_lock:  # rendering is quick; the long encoding below runs without the lock
+                images = render_pages(document.path, list(range(1, document.page_count + 1)))
+            embeddings = self.encoder.encode_pages(images, **({"progress": progress} if progress else {}))
             key = IndexKey(document.sha256)
             self.store.save(key, embeddings, png_sha256={p: hashlib.sha256(png).hexdigest() for p, png in images.items()},
                             encoder=self.encoder.describe())
@@ -391,10 +571,58 @@ class B1App:
                 )
             if len(pages) != document.page_count:
                 raise ValueError(f"the visual index has {len(pages)} pages, the PDF {document.page_count}")
+            stored = self.store.stored_encoder(key).get("condition", "e5")
+            if stored != self.encoder_condition:  # never mix embeddings of two encoder conditions silently
+                return UnavailableRetriever(f"the visual index was built under encoder condition {stored!r}, this app "
+                                            f"runs {self.encoder_condition!r}; rebuild it or start the app with "
+                                            f"--encoder-condition {stored}")
             self._indexes[document.sha256] = pages
             while len(self._indexes) > 4:  # about 80 MB per 200-page document in float32
                 self._indexes.popitem(last=False)
         return CachedVisualIndex(self._indexes[document.sha256], StoreQueryEncoder(self.store, self.encoder))
+
+    def has_visual_index(self, document: Document) -> bool:
+        return self.store.path(IndexKey(document.sha256)).is_file()
+
+    def start_index_job(self, document: Document) -> IndexJob:
+        """Build the document's visual index in a background thread; one job at a time."""
+        if self.encoder is None:
+            raise RuntimeError("no encoder: start the app with --load-encoder to build visual indexes")
+        with self._jobs_lock:
+            if any(job.state == "running" for job in self.index_jobs.values()):
+                raise RuntimeError("another visual index is being built; wait for it to finish")
+            job = IndexJob(document.sha256, document.name, document.page_count)
+            self.index_jobs[document.sha256] = job
+
+        def progress(stage: str, done: int, total: int) -> None:
+            job.stage, job.done, job.total = stage, done, total
+
+        def work() -> None:
+            try:
+                self.build_visual_index(document, progress=progress)
+                job.state, job.stage = "done", "done"
+            except Exception as error:  # shown on the page and in the log; the app keeps answering with BM25
+                job.state, job.error = "failed", f"{type(error).__name__}: {error}"
+            job.finished = time.time()
+            self._log({"record": "index_job", **job.describe()})
+
+        threading.Thread(target=work, name=f"index-{document.sha256[:8]}", daemon=True).start()
+        return job
+
+    def save_zoom(self, zoom: ZoomResult) -> Path:
+        """Keep a zoom crop on disk (content-addressed) so the page can show it beside the trace."""
+        path = self.data_dir / "zooms" / f"{zoom.sha256}.png"
+        if not path.is_file():
+            atomic_write_bytes(path, zoom.png)
+        return path
+
+    def zoom_png(self, sha256: str) -> bytes:
+        if not re.fullmatch(r"[0-9a-f]{64}", sha256 or ""):
+            raise ValueError("not a zoom identifier")
+        path = self.data_dir / "zooms" / f"{sha256}.png"
+        if not path.is_file():
+            raise FileNotFoundError("no such zoom crop")
+        return path.read_bytes()
 
     # --- asking ------------------------------------------------------------------------------------
 
@@ -428,8 +656,10 @@ class B1App:
         spent_before = self.spent_usd
         self._question = question  # for the attempt record written just before a live send
         try:
-            result = answer_question_b1(document.path, question, create, primary_retriever=self.visual_retriever(document),
-                                        k=k, budget=budget, cache=self.cache)
+            with self._pdf_lock:  # the pinned pipeline extracts and renders the PDF itself
+                result = answer_question_b1(document.path, question, create,
+                                            primary_retriever=self.visual_retriever(document),
+                                            k=k, budget=budget, cache=self.cache)
         except ValueError as error:
             if "per-request ceiling" in str(error):
                 raise CostRefused(f"refused before any model call: {error} (per-request ceiling "
@@ -465,6 +695,84 @@ class B1App:
             session_ceiling_usd=self.session_ceiling_usd,
             identity_warning=identity_warning,
         )
+
+    def ask_agent(self, document: Document | str | Path, question: str) -> AgentAnswer:
+        """The optional agent mode: a bounded tool-using episode, warm-started with B1's top 4 pages.
+
+        Each model call is checked before it is sent: against the episode cap, the per-request
+        ceiling and the session's remaining budget. Its upper bound is charged before sending
+        (E8's rule). If the episode stops on an API error, B1 answers instead when the budget
+        allows, and the result says so.
+        """
+        document = document if isinstance(document, Document) else self.open_document(document)
+        question = str(question)
+        if not question.strip():
+            raise ValueError("the question is empty")
+        if len(question) > MAX_QUESTION_CHARS:
+            raise ValueError(f"the question has {len(question):,} characters; the limit is {MAX_QUESTION_CHARS:,}")
+        if round(self.session_ceiling_usd - self.spent_usd, 9) <= 0:
+            raise CostRefused(f"session ceiling reached (${self.spent_usd:.6f} of ${self.session_ceiling_usd:.2f}); no call made")
+        texts = self.page_texts(document)
+        bm25 = BM25Index(texts)
+        bm25_pages = [page for page, _ in bm25.rank(question)[:B1_K]]
+        retriever = self.visual_retriever(document)
+        try:  # the warm start is B1's retrieval: the visual ranking, or BM25 with the reason
+            ranking, retriever_name, fallback = retriever.rank(question), "visual", None
+        except (OSError, RuntimeError) as error:
+            ranking, retriever_name, fallback = bm25.rank(question), "bm25", f"{type(error).__name__}: {error}"
+        warm = [page for page, _ in ranking[:B1_K]]
+        environment = AppAgentDocument(self, document, retriever)
+        spent_before = self.spent_usd
+        self._question = question
+
+        def spend_guard(upper: float) -> None:
+            if not self.live:
+                return
+            with self._spend_lock:
+                remaining = round(self.session_ceiling_usd - self.spent_usd, 9)
+                if upper > self.per_request_ceiling_usd or upper > remaining:
+                    raise BudgetRefused(f"the next call could cost ${upper:.6f}: above the per-request ceiling "
+                                        f"${self.per_request_ceiling_usd:.6f} or the session's remaining ${remaining:.6f}")
+                self.spent_usd = round(self.spent_usd + upper, 9)
+            self._log({"record": "attempt", "mode": "live", "workflow": "agent", "question": question,
+                       "cost_upper_usd": round(upper, 9), "charged_usd": round(upper, 9),
+                       "session_spent_usd": self.spent_usd})
+
+        def on_call(record: dict[str, Any]) -> None:
+            self._log({"record": "agent_call", "mode": self.mode, "question": question, **record})
+
+        create = self.create if self.live else OfflineAgentReader(texts)
+        remaining = round(self.session_ceiling_usd - self.spent_usd, 9) if self.live else None
+        result = run_agent(question, environment, create, warm_pages=warm, retriever=retriever_name,
+                           retrieval_fallback_reason=fallback, limits=self.agent_limits, max_usd=remaining,
+                           spend_guard=spend_guard, on_call=on_call)
+        observed = round(result.cost_observed_usd, 9) if self.live else None
+        if self.live and observed is not None:
+            charged_so_far = self.spent_usd - spent_before
+            if observed > charged_so_far:  # the bound was too low (it should not be): charge the difference
+                self.spent_usd = round(self.spent_usd + observed - charged_so_far, 9)
+        fallback_answer, fallback_error = None, None
+        if result.aborted and result.aborted.startswith("api_error") and self.spent_usd < self.session_ceiling_usd:
+            try:
+                fallback_answer = self.ask(document, question)
+            except Exception as error:  # e.g. the API is still down: keep the agent's trace and say why B1 failed too
+                fallback_error = f"{type(error).__name__}: {str(error)[:300]}"
+                self._log({"record": "agent_fallback_failed", "question": question, "error": fallback_error})
+        charged = round(self.spent_usd - spent_before, 9)
+        identity_warning = None
+        if self.live:
+            others = [model for model in result.served_models if model != LUNA_PROFILE.model]
+            if others:
+                identity_warning = f"replies served by {others}, not the requested {LUNA_PROFILE.model!r}"
+        answer = AgentAnswer(result=result, document=document, mode=self.mode, bm25_pages=bm25_pages, charged_usd=charged,
+                             observed_usd=observed, session_spent_usd=self.spent_usd,
+                             session_ceiling_usd=self.session_ceiling_usd, identity_warning=identity_warning,
+                             b1_fallback=fallback_answer, b1_fallback_error=fallback_error)
+        self._log({"record": "agent_answer", "mode": self.mode, "charged_usd": charged, "observed_usd": observed,
+                   "session_spent_usd": self.spent_usd, "document_sha256": document.sha256,
+                   "identity_warning": identity_warning, **{k: v for k, v in answer.to_dict().items() if k != "fallback"},
+                   "fallback_used": fallback_answer is not None})
+        return answer
 
     def _log(self, record: dict[str, Any]) -> None:
         """Append one JSON line to the run log (append_run_log's format, plus mode and charge fields)."""
@@ -544,11 +852,42 @@ def _summary(answer: AppAnswer) -> str:
     return "\n".join(lines)
 
 
+def _agent_summary(answer: AgentAnswer) -> str:
+    """A short human-readable report of one agent episode, with its trace."""
+    result = answer.result
+    lines = []
+    if answer.offline:
+        lines.append("*** OFFLINE PLACEHOLDER: no model was called; the answer below is not a result ***")
+    shown = result.answer if result.error is None else f"(no valid answer: {result.error})"
+    lines += [
+        f"Document : {answer.document.name} ({answer.document.page_count} pages, sha256 {answer.document.sha256[:12]})",
+        f"Mode     : agent ({result.prompt_version}); warm start {result.warm_pages} from {result.retriever}"
+        + (f" (fallback: {result.retrieval_fallback_reason})" if result.retrieval_fallback_reason else ""),
+        f"Answer   : {shown if isinstance(shown, str) else json.dumps(shown, ensure_ascii=False)}",
+        f"Cited    : {result.cited_pages}; pages seen {result.pages_seen}",
+    ]
+    for item in result.evidence:
+        lines.append(f"Quote p.{item['page']}: {item['quote']!r}")
+    if result.calculation_id:
+        calc = result.calculations[result.calculation_id]
+        lines.append(f"Formula  : {calc['formula']} = {calc['result']} {calc['unit'] or ''} ({calc['substituted']})")
+    for step in result.steps:
+        lines.append(f"  step {step.call}: {step.action} {json.dumps(step.inputs.get('arguments', ''), default=str)[:120]}")
+    for warning in result.warnings:
+        lines.append(f"WARNING  : {warning}")
+    lines.append(f"Cost     : charged ${answer.charged_usd:.6f}; session ${answer.session_spent_usd:.6f} of "
+                 f"${answer.session_ceiling_usd:.2f}; {result.calls} calls, {result.latency_s:.1f} s")
+    if answer.b1_fallback is not None:
+        lines += ["--- the agent stopped on an API error; B1's answer follows ---", _summary(answer.b1_fallback)]
+    return "\n".join(lines)
+
+
 def _app_from_args(args) -> B1App:
     encoder = None
     if getattr(args, "load_encoder", False):
         # Checks the checkpoint with os.stat only; the model itself is loaded on first use.
-        encoder = ColQwen2Encoder(work_dir=Path(args.data_dir) / "encoder_work")
+        encoder = ColQwen2Encoder(work_dir=Path(args.data_dir) / "encoder_work", device=getattr(args, "device", "auto"),
+                                  condition=getattr(args, "encoder_condition", "e5"))
     return B1App(data_dir=args.data_dir, live=getattr(args, "live", False), encoder=encoder,
                  per_request_ceiling_usd=args.max_request_usd, session_ceiling_usd=args.session_ceiling_usd)
 
@@ -565,31 +904,56 @@ def main(argv: list[str] | None = None) -> int:
     ask.add_argument("question")
     ask.add_argument("--k", type=int, default=B1_K, help="pages read by the model (default %(default)s, as in B1)")
     ask.add_argument("--live", action="store_true", help="call gpt-6-luna (paid; needs OPENAI_API_KEY exported)")
+    ask.add_argument("--device", default="auto", choices=["auto", "cpu", "mps", "cuda"],
+                       help="encoder device (auto: Apple MPS on an M-series Mac, else the CPU)")
+    ask.add_argument("--encoder-condition", default="e5", choices=["e5", "cuda-torch2.14"],
+                       help="e5 (validated, default) or cuda-torch2.14 (Datalab A100: a declared new condition)")
     ask.add_argument("--load-encoder", action="store_true", help="allow loading ColQwen2 (4.4 GB) to encode a new question")
     ask.add_argument("--json", action="store_true", help="print the full result as JSON")
+    ask.add_argument("--agent", action="store_true", help="optional agent mode (bounded tools; B1 is the default)")
 
     index = commands.add_parser("index", help="build the visual index of a PDF")
     index.add_argument("pdf", type=Path)
     index.add_argument("--from-e5-cache", type=Path, nargs="?", const=DEFAULT_E5_CACHE, default=None,
                        help="import notebook 04's embeddings (development documents; default %(const)s)")
+    index.add_argument("--device", default="auto", choices=["auto", "cpu", "mps", "cuda"],
+                       help="encoder device (auto: Apple MPS on an M-series Mac, else the CPU)")
+    index.add_argument("--encoder-condition", default="e5", choices=["e5", "cuda-torch2.14"],
+                       help="e5 (validated, default) or cuda-torch2.14 (Datalab A100: a declared new condition)")
     index.add_argument("--load-encoder", action="store_true", help="encode with ColQwen2 (loads 4.4 GB; ~13 s per page on an M1)")
 
     serve = commands.add_parser("serve", help="start the local web UI on 127.0.0.1")
     serve.add_argument("--port", type=int, default=8765)
     serve.add_argument("--live", action="store_true", help="call gpt-6-luna (paid; needs OPENAI_API_KEY exported)")
+    serve.add_argument("--device", default="auto", choices=["auto", "cpu", "mps", "cuda"],
+                       help="encoder device (auto: Apple MPS on an M-series Mac, else the CPU)")
+    serve.add_argument("--encoder-condition", default="e5", choices=["e5", "cuda-torch2.14"],
+                       help="e5 (validated, default) or cuda-torch2.14 (Datalab A100: a declared new condition)")
     serve.add_argument("--load-encoder", action="store_true", help="allow loading ColQwen2 (4.4 GB) to encode new questions")
 
     args = parser.parse_args(argv)
     try:
         app = _app_from_args(args)
-        if args.command == "ask":
+        if args.command == "ask" and args.agent:
+            answer = app.ask_agent(args.pdf, args.question)
+            print(json.dumps(answer.to_dict(), indent=2, default=str) if args.json else _agent_summary(answer))
+            if answer.offline:
+                print("Offline mode: the episode used a placeholder reader, not a model.", file=sys.stderr)
+        elif args.command == "ask":
             answer = app.ask(args.pdf, args.question, k=args.k)
             print(json.dumps(answer.to_dict(), indent=2, default=str) if args.json else _summary(answer))
             if answer.offline:
                 print("Offline mode: the answer is a placeholder from OfflineB1Reader, not a model result.", file=sys.stderr)
         elif args.command == "index":
             document = app.open_document(args.pdf)
-            key = app.build_visual_index(document, e5_cache_dir=args.from_e5_cache)
+            started = time.perf_counter()
+
+            def progress(stage: str, done: int, total: int) -> None:
+                print(f"\r{stage}: {done}/{total} pages ({time.perf_counter() - started:.0f} s)", end="", file=sys.stderr,
+                      flush=True)
+
+            key = app.build_visual_index(document, e5_cache_dir=args.from_e5_cache, progress=progress)
+            print(file=sys.stderr)
             print(f"Visual index for {document.name}: {app.store.path(key)}")
         else:
             from .web import serve_forever

@@ -298,6 +298,11 @@ class VisualIndexStore:
             raise ValueError(f"{path.name}: page tensors do not match its page count {count}")
         return {p: validate_embedding(tensors[_page_name(p)], f"{path.name} page {p}") for p in range(1, count + 1)}
 
+    def stored_encoder(self, key: IndexKey) -> dict[str, Any]:
+        """The encoder description recorded in a stored index (device, condition, versions); {} when absent."""
+        _, metadata = decode_safetensors(self.path(key).read_bytes())
+        return json.loads(metadata.get("encoder") or "{}")
+
     def stored_png_sha256(self, key: IndexKey) -> list[str]:
         """The SHA-256 of each page image the stored embeddings were computed from (audit trail)."""
         _, metadata = decode_safetensors(self.path(key).read_bytes())
@@ -641,6 +646,46 @@ def _feature_stub(torch: Any) -> Any:
     return CachedVisionFeatures()
 
 
+# Encoder conditions. "e5" is the validated one (torch 2.15.0, the default). "cuda-torch2.14" is a DECLARED NEW
+# CONDITION for the Datalab A100: its driver (565) cannot run torch 2.15.0, so the newest CUDA 12 build of torch is
+# used. Everything else (checkpoint, processor, dtype, two passes) is E5's. It must be chosen explicitly, is recorded
+# in every index it builds, and its use needs the owner's approval; docs/PROGRESS.md records its parity check.
+ENCODER_CONDITIONS = {
+    "e5": {"torch": E5_ENCODER_IDENTITY["torch"], "devices": ("mps", "cpu", "cuda")},
+    "cuda-torch2.14": {"torch": "2.14.0", "devices": ("cuda",)},
+}
+
+
+def default_device() -> str:
+    """Apple MPS on an Apple-silicon Mac (where E5 encoded), otherwise the CPU. Decided without importing torch.
+
+    CUDA is never chosen automatically: the pinned torch 2.15.0 has no CUDA 12 build, and the
+    Datalab's driver supports CUDA 12 only (docs/ssp_cloud.md), so a GPU needs another torch,
+    which the identity check refuses as a new condition.
+    """
+    import platform
+
+    return "mps" if sys.platform == "darwin" and platform.machine() == "arm64" else "cpu"
+
+
+def cpu_quota() -> int:
+    """CPUs this process may use: the cgroup quota when one is set (containers), else the visible CPU count."""
+    try:
+        quota, period = Path("/sys/fs/cgroup/cpu.max").read_text().split()[:2]  # cgroup v2: "800000 100000" or "max ..."
+        if quota != "max":
+            return max(1, int(int(quota) // int(period)))
+    except (OSError, ValueError):
+        pass
+    try:
+        quota = int(Path("/sys/fs/cgroup/cpu/cpu.cfs_quota_us").read_text())  # cgroup v1
+        period = int(Path("/sys/fs/cgroup/cpu/cpu.cfs_period_us").read_text())
+        if quota > 0:
+            return max(1, quota // period)
+    except (OSError, ValueError):
+        pass
+    return max(1, len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 1))
+
+
 class ColQwen2Encoder:
     """ColQwen2 v1.0 page and query encoder, as notebook 04 ran it (bf16, sdpa, batch size 1).
 
@@ -672,10 +717,19 @@ class ColQwen2Encoder:
         model_dir: str | Path = DEFAULT_MODEL_DIR,
         *,
         work_dir: str | Path,
-        device: str = "mps",
+        device: str = "auto",
+        condition: str = "e5",
         load_model: Callable[[], Any] | None = None,
         load_processor: Callable[[], Any] | None = None,
     ):
+        device = default_device() if device == "auto" else device
+        if device not in ("mps", "cpu", "cuda") and not device.startswith("cuda:"):
+            raise ValueError(f"unknown encoder device {device!r} (auto, mps, cpu or cuda)")
+        if condition not in ENCODER_CONDITIONS:
+            raise ValueError(f"unknown encoder condition {condition!r} ({', '.join(ENCODER_CONDITIONS)})")
+        if device.split(":")[0] not in ENCODER_CONDITIONS[condition]["devices"]:
+            raise ValueError(f"encoder condition {condition!r} runs only on {ENCODER_CONDITIONS[condition]['devices']}")
+        self.condition = condition
         self.model_dir, self.work_dir, self.device = Path(model_dir), Path(work_dir), device
         self._load_model, self._load_processor = load_model, load_processor
         self.injected = load_model is not None  # tests: a fake model, no checkpoint and no identity checks
@@ -685,6 +739,8 @@ class ColQwen2Encoder:
                 raise RuntimeError(problem)
         settings = {"injected": "fake model (tests)"} if self.injected else dict(E5_ENCODER_IDENTITY)
         settings["device"] = device
+        if condition != "e5":  # the E5 condition keeps its feature-folder name; another condition gets its own
+            settings["condition"] = condition
         config_hash = hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:12]
         self.feature_dir = self.work_dir / f"{COLQWEN2_MODEL_ID.replace('/', '--')}@{COLQWEN2_REVISION[:12]}" / config_hash
         self.identity: dict[str, Any] | None = None
@@ -700,6 +756,11 @@ class ColQwen2Encoder:
             raise RuntimeError(f"the ColQwen2 encoder needs torch and safetensors (visualdoc-ai[visual]): {error}") from error
         if self.device == "mps" and not torch.backends.mps.is_available():
             raise RuntimeError("device 'mps' is not available; E5 encoded on Apple MPS (another device is a new condition)")
+        if self.device.startswith("cuda") and not torch.cuda.is_available():
+            raise RuntimeError(f"device {self.device!r} is not available with torch {torch.__version__}")
+        if self.device == "cpu" and torch.get_num_threads() > cpu_quota():
+            # More threads than the container's CPU quota throttle badly (Datalab: 8 cores of 256 visible).
+            torch.set_num_threads(cpu_quota())
         return torch, safetensors_torch
 
     def _verify_identity(self, torch: Any) -> None:
@@ -714,10 +775,11 @@ class ColQwen2Encoder:
             import transformers
         except ImportError as error:
             raise RuntimeError(f"the ColQwen2 encoder needs transformers 5.23.0: {error}") from error
-        check_library_versions(torch.__version__, transformers.__version__)
+        expected = {**E5_ENCODER_IDENTITY, "torch": ENCODER_CONDITIONS[self.condition]["torch"]}
+        check_library_versions(torch.__version__, transformers.__version__, expected)
         check_processor(self.processor())
         weights_sha256 = verified_weights_sha256(self.model_dir, self.work_dir / "weights_check.json")
-        self.identity = {**E5_ENCODER_IDENTITY, "weights_sha256": weights_sha256, "device": self.device}
+        self.identity = {**expected, "weights_sha256": weights_sha256, "device": self.device, "condition": self.condition}
 
     def _model(self) -> Any:
         if self._load_model is not None:
@@ -761,8 +823,14 @@ class ColQwen2Encoder:
         with Image.open(io.BytesIO(png)) as image:
             return image.convert("RGB")
 
-    def encode_pages(self, pngs: Mapping[int, bytes]) -> dict[int, np.ndarray]:
-        """{page: float32 (tokens, 128)} for the given page PNGs, by notebook 04's two passes."""
+    def encode_pages(self, pngs: Mapping[int, bytes], *,
+                     progress: Callable[[str, int, int], None] | None = None) -> dict[int, np.ndarray]:
+        """{page: float32 (tokens, 128)} for the given page PNGs, by notebook 04's two passes.
+
+        ``progress(stage, done, total)`` is called after each page of each pass (stage "vision" or
+        "language"), so a caller can show how far a long document has got.
+        """
+        report = progress or (lambda stage, done, total: None)
         if not pngs:
             raise ValueError("no page images to encode")
         torch, safetensors_torch = self._libraries()
@@ -784,12 +852,13 @@ class ColQwen2Encoder:
             gc.collect()
             visual.to(self.device)
             with torch.inference_mode():
-                for sha in need_vision:
+                for done, sha in enumerate(need_vision, 1):
                     batch = processor(images=[self._image(by_sha[sha])], return_tensors="pt")
                     features = visual(_unpadded_pixel_values(torch, batch).to(self.device),
                                       grid_thw=batch["image_grid_thw"].to(self.device), return_dict=True).pooler_output
                     _synchronize(torch, self.device)
                     atomic_write_bytes(feature_path(sha), safetensors_torch.save({"features": features.cpu().contiguous()}))
+                    report("vision", done, len(need_vision))
             del visual
             _release(torch, self.device)
 
@@ -801,10 +870,11 @@ class ColQwen2Encoder:
         model.to(self.device)
         encoded = {}
         with torch.inference_mode():
-            for sha, png in by_sha.items():
+            for done, (sha, png) in enumerate(by_sha.items(), 1):
                 batch = processor(images=[self._image(png)], return_tensors="pt").to(self.device)
                 stub.features = safetensors_torch.load_file(feature_path(sha))["features"].to(self.device)
                 encoded[sha] = self._encode_with(torch, model, batch).float().numpy()  # bf16 -> float32 is exact
+                report("language", done, len(by_sha))
         del model, stub
         _release(torch, self.device)
         for sha in by_sha:  # every page is encoded: the temporary features are no longer needed

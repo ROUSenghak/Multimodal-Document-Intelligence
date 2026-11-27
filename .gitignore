@@ -65,3 +65,10 @@ data/external/mmlongbench_doc/documents/
 data/external/omnidocbench/OmniDocBench.json
 # Hugging Face cache redirected into the project by notebooks (if any).
 .hf_cache/
+# FinanceBench PDFs (company filings; downloaded on approval by notebooks/11_financial_evaluation.ipynb)
+# and TAT-DQA document archives (CC BY 4.0). The small question/metadata JSON files stay trackable.
+data/external/financebench/pdfs/
+data/external/tatdqa/*.zip
+data/external/tatdqa/docs/
+# Owner-supplied scanned acceptance documents may contain personal data: never commit them.
+data/external/scanned_acceptance/

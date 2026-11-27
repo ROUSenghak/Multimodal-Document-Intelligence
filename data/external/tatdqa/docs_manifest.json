@@ -1,0 +1,35 @@
+{
+ "revision": "bc46208b22f0bfe47152c98fd0938d238ce868c2",
+ "archives": {
+  "dev": {
+   "zip_sha256": "0e463045f3f89dcfd0e7238480fc931bd5f301883d9a022d4bd54d3f9c3ee080",
+   "bytes": 155773433,
+   "entries": 856,
+   "suffixes": [
+    ".json",
+    ".pdf",
+    ".png"
+   ],
+   "first": [
+    "dev/",
+    "dev/1df5c844392a7823c038c5b8f0cec73d_1.png",
+    "dev/97db84852731c69b87b7967d1f117ff2.json"
+   ]
+  },
+  "test": {
+   "zip_sha256": "83c3baf38102fe5b17041efe41ea770912e6afa32eb603fece5337318259ffc8",
+   "bytes": 173931848,
+   "entries": 892,
+   "suffixes": [
+    ".json",
+    ".pdf",
+    ".png"
+   ],
+   "first": [
+    "test/",
+    "test/5e06ef4f2fa578664ca61a5d2a5f676e.json",
+    "test/0551beccb943904e051f6f2a1519bd3a.pdf"
+   ]
+  }
+ }
+}

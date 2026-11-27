@@ -10,6 +10,7 @@ The repository is also a research record. Eleven pre-registered experiments (E0�
 > - **E9 (adaptive evidence acquisition): done** on development data, verdict `no_meaningful_gain`; B1 is unchanged.
 > - **E10 (agentic reader): done** on development data (2026-11-27). The agent searches with its own queries: +8 questions net in both replicates (45 → 53 of 102), evidence recall of the pages seen 0.726 → 0.866. The frozen verdict is `regression` by the broken-ratio rule (AGb: 17 fixed, 9 broken). B1 is unchanged (`experiments/frozen/e10/`).
 > - **Application** (CLI and local web page around B1): built, and revised after an independent review (`docs/application.md`).
+> - **v1.0 (in progress, 2026-11-27):** a human-supervised financial document assistant. B1 stays the default. An optional bounded agent adds page search, page text, region zoom from the PDF and a deterministic calculator, with full execution traces. Scope, contract and stop rules: `docs/v1_implementation_contract.md`; usage and deployment: `docs/application.md` §7–8. Its financial evaluation (notebook 11) is prepared and awaits approval; no paid call has been made.
 
 ---
 

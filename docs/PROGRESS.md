@@ -13,10 +13,74 @@ The single place that records what is done, what is running, what each decision 
 | E9 Stage 2 (354 calls) | **done: `no_meaningful_gain`** (S-v1). B1 unchanged. Independent audit 47/47. S-v2 labelled by the owner (`e9_scoring_v2`): A1 − B1s +0.020, verdict unchanged | `experiments/frozen/e9/`, notebook 08 |
 | E10 agentic reader (spec `25cd488`, smoke, 354-item run) | **done: `regression`** by the frozen broken-ratio rule (AGb 17 fixed / 9 broken), with +8 questions net in both replicates (45 → 53 of 102) and evidence recall of pages seen 0.726 → 0.866. B1 unchanged. Audit 31/31 (32/32 with the package sums). S-v2 labelled by the owner (`e10_scoring_v2`): +0.089 [+0.017, +0.177], p 0.025, verdict unchanged. $0.473 | `experiments/frozen/e10/`, notebook 10 |
 | Application (B1 with live ColQwen2, cache, CLI, UI) | **built, reviewed, verified live.** 200 tests pass. Three live calls reproduced frozen E8 L-B1 requests, tokens and answers exactly. The live *encoder* is checked by notebook 09's parity gate | `src/visualdoc/{visual_index,app,web}.py`, commit `041827f` |
+| VisualDoc AI v1.0 (financial assistant, optional bounded agent) | **built offline; evaluation prepared, not run.** 353 tests: 352 pass, 1 known x86 OCR failure. End-to-end check on an unseen mixed PDF through the real server passed. GPU encoder parity gate **failed** (81/118). No paid call | `docs/v1_implementation_contract.md`, `docs/application.md` §7–8, notebook 11 |
 | Final held-out evaluation | **done, audited, frozen** (`c6c450d`). C1 B1 0.427; C2 `visual_retrieval_confirmed` (+0.119); C3 `a1_gain_supported` (+0.021, secondary). $0.993 | `experiments/frozen/final/` |
 | Documentation (README, architecture, report, reproducibility, demo) | written; final-evaluation results are still to be added | `README.md`, `docs/{research_report,architecture,reproducibility}.md` |
 
 ## Decisions and their reasons
+
+### 2026-11-27 — v1.0 financial evaluation: approvals, downloads, eligibility, protocol frozen (no paid call)
+
+- **Owner approvals:**
+  - the GPU index route (encoder condition `cuda-torch2.14`, whose parity gate failed);
+  - the downloads;
+  - a $5.00 ceiling;
+  - the commit of the spec.
+
+  **Not yet approved:** the smoke and full runs.
+- **Downloads, each verified against its source:**
+  - 78 FinanceBench PDFs (159 MB), each equal to its git blob at commit `cc39aeb4`. Manifest: `data/external/financebench/pdf_manifest.json`.
+  - TAT-DQA dev and test archives (156 and 174 MB), each equal to its LFS SHA-256 at revision `bc46208b`, extracted with a path check. Manifest: `data/external/tatdqa/docs_manifest.json`.
+  - The PDFs and archives are git-ignored.
+- **Eligibility,** a pre-registered rule decided by page count before any system output:
+  - FinanceBench evidence pages are confirmed to be zero-indexed by the PDF text: 167 votes for the 1-based conversion vs 39 against.
+  - **108 of 137 evaluation questions are eligible** (63 filings, 27 companies).
+  - **29 are excluded by the 200-page limit:** 13 filings of 213–549 pages, 21 % of the sample. This is a scope limitation to report.
+- **TAT-DQA has no scanned subset.** The 190 sampled test documents (212 pages) all have a text layer; none is image-only. Scanned validation therefore rests on the owner's acceptance set.
+- **Protocol frozen:** `experiments/specs/fin_eval_v1.json`, commit `21774cc`. It pins the application code by SHA-256; the paid gate refuses to run if the code changes without a recorded deviation.
+- **Indexing (no API call):** about 7,200 FinanceBench pages and about 215 TAT-DQA pages on the A100, through notebook 11's index cell in `.venv-cu126`.
+
+### 2026-11-27 — v1.0: offline implementation of the financial assistant (no paid call)
+
+- **Scope (owner brief).** The product is a human-supervised assistant for English financial documents of up to 200 pages: digital, legible scanned or mixed. B1 stays the unchanged default. An optional bounded agent adds six tools: search, read, page text, region zoom, a deterministic calculator and finish. Contract: `docs/v1_implementation_contract.md`; it replaces §4–6 of `docs/financial_application_assessment.md`.
+- **Built.**
+  - `src/visualdoc/{agent,tools,calculator}.py`, new.
+  - `app.py`: agent mode, background index jobs, zoom crops, B1 fallback on an API error, one PyMuPDF lock.
+  - `web.py`: workflow selector, document panel with an index button, trace, calculation and zoom views.
+  - `visual_index.py`: device `auto`, the CPU quota, a progress callback, a declared encoder condition.
+  - Notebook 11 and the draft spec `experiments/specs/fin_eval_v1.json`.
+  - The five pinned B1 modules are unchanged (`test_b1` passes).
+- **Independent code review** by a separate agent: 14 findings. Fixed and covered by tests:
+  - a B1 fallback that let an API error escape;
+  - a % answer accepted 100× off;
+  - an invented negative sign accepted;
+  - a quote that borrowed a number from another line;
+  - calculations made only of literals;
+  - an episode stopping without a finish when the budget was low (the reserve is now sized to the largest step, and the session's remainder caps the episode);
+  - exceptions escaping the loop;
+  - evidence on uncited pages;
+  - extra forced calls;
+  - PyMuPDF used from two threads;
+  - an index reused across encoder conditions.
+
+  Not changed: `GET` of a library document registers it (low risk, local only), and query embeddings are not keyed by encoder condition.
+- **Tests.** 353: 352 pass. The one failure is the known x86 OCR pin of `bdf54dxa.pdf` p.11 (2026-11-26 entry). New files: `test_calculator.py` (71 + regressions), `test_tools.py`, `test_agent.py`, `test_app_v1.py`.
+- **End-to-end check, real encoder, offline readers.**
+  - The document was a never-seen 4-page synthetic annual report: 3 digital pages and 1 image-only cash-flow page.
+  - Uploaded through the web server and indexed with ColQwen2 on the Datalab CPU (E5 condition).
+  - Questions answered in B1 and agent modes. Visual retrieval ranked the right statement first for all 3 questions, including the scanned page, and the page, trace and zoom routes rendered.
+  - This is a workflow check, not an accuracy result.
+- **Measured infrastructure facts.**
+  - **CPU indexing: about 115 s per page** (1 page 118 s, 4 pages 469 s; AMD EPYC 7702, 8-core quota, no native bf16). A 200-page filing takes about 6 h.
+  - **A100 MIG `1g.5gb` slice: about 0.7 s per page** with `.venv-cu126` (torch 2.14.0+cu126), with a peak of 3.2 GB.
+- **GPU encoder parity gate: FAILED.**
+  - The gate was stated before the run, with E10's thresholds: top-4 set equal for at least 90 % of the 118 development questions, and recall@4 within 0.02.
+  - E5's archived renders were encoded on the GPU (pages and queries).
+  - Result: top-4 set equal **81/118 = 0.686**; mean top-4 overlap 3.69; recall@4 **0.736 vs 0.726** (+0.010).
+  - Rankings therefore differ from E5's more than E10's CPU query encoder did (113/118), although evidence recall is not lower.
+  - The declared condition `cuda-torch2.14` exists in code (opt-in, recorded in each index, never mixed with E5 indexes), but it is **not** a validated substitute.
+  - CPU page encoding on x86 has not been parity-checked either (647 pages would take about 21 h).
+- **Blocker for the evaluation.** FinanceBench's roughly 76 filings would need about 9,000 pages of indexing: about 12 days on the CPU, about 2 h on the GPU. The owner's options are in the summary of 2026-11-27.
 
 ### 2026-11-27 — S-v2 owner labels: all pending blind items labelled
 

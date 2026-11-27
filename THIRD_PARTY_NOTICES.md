@@ -42,6 +42,18 @@ Detailed provenance and current rights assessments are recorded in
   history); source revision, checksum and download command are in
   `data/external/README.md`.
 
+- FinanceBench (Patronus AI, `github.com/patronus-ai/financebench`, commit
+  `cc39aeb4`): the open-source sample's question and document metadata files are
+  tracked in `data/external/financebench/` (CC BY-NC 4.0 per its Hugging Face
+  card; the GitHub repository has no LICENSE file). Islam et al., "FinanceBench:
+  A New Benchmark for Financial Question Answering", arXiv:2311.11944. The PDFs
+  are third-party company filings, downloaded on demand and git-ignored.
+- TAT-DQA (NExT++, `huggingface.co/datasets/next-tat/TAT-DQA`, revision
+  `bc46208b`): the question and gold files are tracked in `data/external/tatdqa/`
+  (CC BY 4.0). Zhu et al., "Towards Complex Document Understanding By Discrete
+  Reasoning", ACM MM 2022. The document archives are downloaded on demand and
+  git-ignored.
+
 Do not add private, confidential, or rights-restricted documents to the
 repository. A top-level project license should be added only after the owner
 chooses one and confirms that it applies to project-authored code rather than
