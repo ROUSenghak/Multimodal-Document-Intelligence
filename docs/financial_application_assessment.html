@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.38">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>financial_application_assessment</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="financial_application_assessment_files/libs/clipboard/clipboard.min.js"></script>
+<script src="financial_application_assessment_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="financial_application_assessment_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="financial_application_assessment_files/libs/quarto-html/popper.min.js"></script>
+<script src="financial_application_assessment_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="financial_application_assessment_files/libs/quarto-html/anchor.min.js"></script>
+<link href="financial_application_assessment_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="financial_application_assessment_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="financial_application_assessment_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="financial_application_assessment_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="financial_application_assessment_files/libs/bootstrap/bootstrap-aaf59d18b0b9ae9240d82c2d2c315964.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+
+</head>
+
+<body class="fullcontent quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content">
+
+
+
+
+<section id="financial-document-intelligence-assessment-and-implementation-proposal" class="level1">
+<h1>Financial document intelligence: assessment and implementation proposal</h1>
+<p><strong>Status:</strong> proposal, not approved. Nothing in it has been built, downloaded at scale or paid for. <strong>Written:</strong> 2026-11-27, after E10 and the S-v2 labels (commit <code>78296de</code>). <strong>Scope of the request:</strong> move VisualDoc AI from general document QA to a financial document application (annual reports, 10-Ks, financial statements; digital, scanned and mixed PDFs), with QA, evidence retrieval, structured extraction, deterministic calculation and bounded agentic workflows.</p>
+<p>Every number below comes from a frozen package, from the public metadata of a dataset, or is marked as an estimate. Section 0 gives the conclusions. The other sections hold the evidence behind them.</p>
+<hr>
+<section id="conclusions" class="level2">
+<h2 class="anchored" data-anchor-id="conclusions">0. Conclusions</h2>
+<ol type="1">
+<li><strong>The pivot is feasible, but the project’s evidence does not show that B1 is good at finance.</strong> Financial reports were B1’s <strong>weakest</strong> held-out document type. B1 answered 0.338 of 77 questions, against 0.427 overall. On these reports, visual retrieval’s advantage over OCR + BM25 almost disappears: +0.026, against +0.119 overall. These are descriptive subgroup figures from the frozen final evaluation, on 9 documents.</li>
+<li><strong>E10’s agent gained nothing on the two development 10-Ks.</strong> It scored 11/31 in both replicates, the same as B1s, with 2 fixed and 2 broken questions in each. This is despite evidence recall of the pages seen rising from 0.548 to 0.73. All of E10’s +8 net questions came from non-financial documents.</li>
+<li><strong>The financial bottleneck is not mainly retrieval.</strong> It is choosing the right line items, following the metric’s definition and computing correctly. Of B1’s 20 wrong answers on those 31 questions:
+<ul>
+<li>11 were abstentions where the evidence was missing;</li>
+<li>9 were wrong values read from pages that held at least part of the evidence: 5 used the wrong definition of a line item (what counts as “debt” or “equity”), 3 had a scale, sign or ratio error, and 1 gave an incomplete list.</li>
+</ul>
+When the agent found the missing pages, it turned 10 of the 11 abstentions into answers, but only 2 of them were correct. The other 8 were <strong>confidently wrong numbers</strong>, mostly ratios computed under a different convention (average or ending balances, which items count as debt).</li>
+<li><strong>So the work must target calculation and metric definitions, not more search.</strong> Concretely:
+<ul>
+<li>the reader names its operands, with a page and a quote for each;</li>
+<li>Python does the arithmetic;</li>
+<li>a small, explicit metric registry fixes the conventions;</li>
+<li>wrong numbers are treated as worse than abstentions.</li>
+</ul>
+E7 is a warning here: its calculator, bundled with three other changes, helped only one question, and 14 of 19 requested calculations were malformed. The calculator must therefore be tested alone, on its own data.</li>
+<li><strong>B1 stays the validated baseline, unchanged.</strong> The financial system is <strong>B1-F</strong>: B1 plus financial intake (longer documents, printed page labels, scanned-page profiling). Its retrieval and reading are byte-for-byte B1’s. Each addition (calculation contract, escalation agent, extraction) is a separate, pre-registered decision. Each is dropped if it fails its rule. E10’s frozen <code>regression</code> verdict means an agent cannot be the default without new evidence.</li>
+<li><strong>Data.</strong>
+<ul>
+<li>FinanceBench’s open sample (150 questions) is the right long-document benchmark, but it <strong>overlaps the consumed MMLongBench-Doc test pool</strong>. All 8 MMLongBench-Doc 10-Ks are FinanceBench documents. 10 FinanceBench questions sit on 6 pool documents, and one of them is a near-verbatim copy of a pool question. These must be excluded, which leaves 140 questions on 78 documents from 31 companies.</li>
+<li>TAT-DQA (CC BY 4.0) is right for reading and arithmetic, not for retrieval: its documents have at most 3 pages.</li>
+<li>Neither benchmark gives a trustworthy set of genuinely scanned financial documents. That set has to be built (§3).</li>
+</ul></li>
+<li><strong>The statistical power is low, and this must be said up front.</strong> A held-out FinanceBench split of about 100 questions gives intervals of roughly ±0.10. The final evaluation can confirm large effects and estimate accuracy. It cannot rank small improvements. This is a reason to stop experimenting early, not to collect more favourable samples.</li>
+<li><strong>Cost.</strong>
+<ul>
+<li>API: about <strong>$3–5</strong> in total, with a <strong>$10</strong> ceiling proposed.</li>
+<li>Compute: A100 indexing of about 10,000–15,000 pages, a few hours (estimate; measured in Stage 0).</li>
+<li>Effort: about <strong>25–30 developer-days</strong>, plus <strong>10–15 owner hours</strong> of annotation and blind labelling, within a <strong>6-week time box</strong>.</li>
+</ul></li>
+</ol>
+<p><strong>Recommendation:</strong> go ahead with the pivot, but as an application project with a fixed end: - one baseline measurement; - at most two component decisions (calculation, then escalation); - one scanned-document validation; - engineering; - one frozen financial evaluation.</p>
+<p>If neither component passes its rule, ship B1-F with traces and the documented limits. Do not open a new research cycle.</p>
+<hr>
+</section>
+<section id="what-carries-over-to-the-financial-domain" class="level2">
+<h2 class="anchored" data-anchor-id="what-carries-over-to-the-financial-domain">1. What carries over to the financial domain</h2>
+<section id="components" class="level3">
+<h3 class="anchored" data-anchor-id="components">1.1 Components</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Component</th>
+<th>Status for finance</th>
+<th>Evidence and caveat</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Five pinned B1 modules (<code>documents</code>, <code>retrieval</code>, <code>answering</code>, <code>citations</code>, <code>pipeline</code>)</td>
+<td><strong>Reuse unchanged</strong></td>
+<td>They define B1; parity tests protect them. Financial behaviour is added around them, never inside</td>
+</tr>
+<tr class="even">
+<td>Page images at 768 px, image-only reading (E1, E3)</td>
+<td>Reuse; <strong>check on dense tables</strong></td>
+<td>Validated on mixed documents. 10-K statements are dense, small-font tables. Whether 768 px is enough there is unknown. The held-out Table subgroup is 0.367, below the overall 0.427. Stage 0 records reading errors attributable to legibility; changing the resolution is <em>not</em> planned (it would be a new model comparison)</td>
+</tr>
+<tr class="odd">
+<td>ColQwen2 retrieval, BM25 fallback (E5, E6, final C2)</td>
+<td>Reuse</td>
+<td>Confirmed overall, but only +0.026 on held-out financial reports. On text-dense 10-Ks, BM25 is nearly as good, so a BM25 fallback when no GPU index exists costs little <em>for finance</em>. That is a useful operating fact, not a reason to compare retrievers again</td>
+</tr>
+<tr class="even">
+<td>Reader <code>gpt-6-luna</code>, contract b1, strict schema, abstention (E8)</td>
+<td>Reuse</td>
+<td>No other reader is compared. The alias is unpinnable: record the served model per call, as now</td>
+</tr>
+<tr class="odd">
+<td>Citation check, quote and numeric grounding (<code>citations.py</code>)</td>
+<td>Reuse, with a <strong>new role</strong></td>
+<td>E8 found grounding a poor correctness signal <em>for answers</em>. For <strong>operands</strong> (a number quoted from a page), numeric grounding is a direct check that the number exists on that page. That is a different and more appropriate use</td>
+</tr>
+<tr class="even">
+<td><code>Budget</code>, cost guards, reply caches, run log (<code>pipeline</code>, <code>app</code>)</td>
+<td>Reuse</td>
+<td>Become the execution trace of the workflows</td>
+</tr>
+<tr class="odd">
+<td>Visual index store, encoder identity checks (<code>visual_index</code>)</td>
+<td>Reuse with <strong>one change</strong></td>
+<td>The identity check pins torch 2.15.0, which cannot use the Datalab GPU (driver 565). A financial index needs a <em>declared</em> second encoder condition (torch 2.14 + CUDA, x86 renders), recorded in every index (§6)</td>
+</tr>
+<tr class="even">
+<td>CLI and local web page (<code>app</code>, <code>web</code>)</td>
+<td>Reuse, extend</td>
+<td>Page cap 200 → about 400; trace and calculation display; financial guards</td>
+</tr>
+<tr class="odd">
+<td>Notebook-first experiments, specs, frozen packages, audits</td>
+<td>Reuse as is</td>
+<td>The financial track follows the same protocol</td>
+</tr>
+<tr class="even">
+<td><code>parsing.py</code>, <code>archive/</code></td>
+<td>Not used</td>
+<td>Historical</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="findings" class="level3">
+<h3 class="anchored" data-anchor-id="findings">1.2 Findings</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Finding</th>
+<th>Applies?</th>
+<th>How it shapes the proposal</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Visual retrieval beats OCR + BM25 (E5/E6, final C2)</td>
+<td><strong>Weakly</strong> for finance (+0.026 held out, descriptive)</td>
+<td>Keep ColQwen2 as default for continuity and for scanned or chart pages; don’t sell it as the financial advantage</td>
+</tr>
+<tr class="even">
+<td>Image only ≥ image + text (E3)</td>
+<td>Probably</td>
+<td>Not re-tested. The calculation contract reads images and asks for quotes, so no text is added to the prompt</td>
+</tr>
+<tr class="odd">
+<td>Extract-then-answer regressed (E7)</td>
+<td><strong>Yes: the central warning</strong></td>
+<td>Don’t decompose reading into per-page fact extraction. Calculation happens <em>after</em> a single B1-style read, over operands the reader names, and is tested alone</td>
+</tr>
+<tr class="even">
+<td>One read of top 4; no adaptive deepening (E9; C3 small held-out gain)</td>
+<td>Yes</td>
+<td>No deeper fixed reading. A1’s held-out gain cannot be adopted (pool rule)</td>
+</tr>
+<tr class="odd">
+<td>Agentic search finds missing evidence, but breaks easy questions (E10)</td>
+<td>Partly</td>
+<td>Its mechanism worked on 10-Ks (recall +0.18), but answers did not improve, and abstentions became wrong numbers. Escalation runs only when B1-F abstains or lacks an operand. The final answer is read in B1’s mode, and B1-F’s reply is kept as a fallback</td>
+</tr>
+<tr class="even">
+<td>The agent’s own call-1 stop is a better router than E9’s U3 (E10, exploratory)</td>
+<td>Yes</td>
+<td>Route on the reader’s own signal (abstention or missing operand), not on retrieval scores</td>
+</tr>
+<tr class="odd">
+<td>Session drift: 4–7 flips between identical runs</td>
+<td>Yes</td>
+<td>Two replicates for every paid arm; same-session controls</td>
+</tr>
+<tr class="even">
+<td>Accuracy falls with evidence spread: 54 % (1 page) → 13 % (4+ pages)</td>
+<td><strong>Strongly</strong>: ratios need 2–4 statements</td>
+<td>Multi-operand questions are where calculation and escalation should help, and where failure is most likely</td>
+</tr>
+<tr class="odd">
+<td>Answer-format scoring artefacts (E10 mmlb-1025)</td>
+<td><strong>Strongly</strong>: units, scales, signs, percentages</td>
+<td>A financial scorer that normalises scale and percentage forms, pre-registered before any run (§5.3)</td>
+</tr>
+</tbody>
+</table>
+<hr>
+</section>
+</section>
+<section id="financial-datasets-access-annotations-licences-cost-overlap" class="level2">
+<h2 class="anchored" data-anchor-id="financial-datasets-access-annotations-licences-cost-overlap">2. Financial datasets: access, annotations, licences, cost, overlap</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Dataset</th>
+<th>What it tests</th>
+<th>Size and access (checked 2026-11-27)</th>
+<th>Licence</th>
+<th>Fit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>FinanceBench</strong>, open sample (Patronus AI)</td>
+<td>Long-document QA on real filings: retrieval, extraction, calculation, some judgement</td>
+<td>150 questions; 84 documents, 32 companies; 50 each of metrics-generated, domain-relevant and novel-generated; 112 on 10-Ks, 15 on 10-Qs, 14 on earnings releases, 9 on 8-Ks. Evidence: text, full-page text and a <strong>zero-indexed</strong> page number. 115 questions have 1 evidence item, 31 have 2, 4 have 3. PDFs in the GitHub repo: 368 files, 0.71 GB, all born-digital company filings. The full 10,231-question set is commercial and available under licence only</td>
+<td>HF card: <strong>CC BY-NC 4.0</strong>. The GitHub repo has no LICENSE file. The PDFs are third-party company documents</td>
+<td><strong>Primary long-document benchmark</strong>, after excluding the overlap</td>
+</tr>
+<tr class="even">
+<td><strong>TAT-DQA</strong> (NExT++)</td>
+<td>Reading and arithmetic over tables and text, with scale</td>
+<td>16,558 questions on 2,758 documents (3,067 pages). Documents are at most 3 pages; about 85 % are one page. Annotations: <code>answer_type</code> (span, spans, arithmetic, counting), <code>derivation</code> (e.g.&nbsp;<code>200,657-50,565</code>), <code>scale</code> (thousand to percent), and OCR blocks with boxes. Test gold is published (<code>tatdqa_dataset_test_gold.json</code>). Zips: train 1.17 GB, dev 156 MB, test 174 MB. Pages are born-digital or image-based with commercial OCR; the proportion is not stated</td>
+<td><strong>CC BY 4.0</strong></td>
+<td><strong>Reading and calculation only</strong>. Its gold derivations test operand selection and arithmetic directly. It cannot test retrieval</td>
+</tr>
+<tr class="odd">
+<td>MMLongBench-Doc financial reports</td>
+<td>Long-document QA</td>
+<td>11 documents, 117 questions. <strong>2 are development</strong> (AMAZON_2017_10K, COSTCO_2021_10K: 31 answerable questions, with frozen B1s and agent replies); <strong>9 are in the consumed test pool</strong></td>
+<td>CC BY-NC 4.0 (as recorded in the README)</td>
+<td>Development only: the 31 questions, at $0 since their replies are frozen. The 9 pool documents must never be used to tune</td>
+</tr>
+<tr class="even">
+<td>DocFinQA</td>
+<td>FinQA questions (7,437) with full-filing context</td>
+<td>Distributed as long text; PDF availability not verified</td>
+<td>Paper CC BY-NC-SA; dataset licence not verified</td>
+<td><strong>Not now</strong>: text context does not exercise the visual path</td>
+</tr>
+<tr class="odd">
+<td>FinMMDocR (AAAI 2026)</td>
+<td>Bilingual multimodal financial numerical reasoning</td>
+<td>1,200 questions, 837 documents averaging 50.8 pages. English part re-annotated from DocMath-Eval CompLong; Chinese from research reports</td>
+<td>Not verified</td>
+<td>Future: a second long-document check once the licence and access are confirmed</td>
+</tr>
+<tr class="even">
+<td>FinRAGBench-V</td>
+<td>Financial visual RAG with visual citations</td>
+<td>51,219 English and 60,780 Chinese pages; QA size not verified</td>
+<td>Paper CC BY 4.0; dataset not verified</td>
+<td>Future</td>
+</tr>
+<tr class="odd">
+<td>Kleister-Charity</td>
+<td>Key-field extraction (income, spending, date, name) from UK charity annual reports</td>
+<td>2,788 reports, 61,643 pages; splits 1,729 / 440 / 609; test gold hidden. PDFs via git-annex, 12 GB in all, 2.23 GB for dev-0 + test-A. OCR provided, so many documents are scans</td>
+<td><strong>No licence found</strong></td>
+<td>Candidate for <strong>genuinely scanned extraction</strong>, only if the licence is confirmed in writing</td>
+</tr>
+</tbody>
+</table>
+<section id="overlap-with-mmlongbench-doc-checked-metadata-only" class="level3">
+<h3 class="anchored" data-anchor-id="overlap-with-mmlongbench-doc-checked-metadata-only">2.1 Overlap with MMLongBench-Doc (checked, metadata only)</h3>
+<ul>
+<li>The MMLongBench-Doc paper states that its documents include ones from DUDE, SlideVQA, ChartQA and <strong>FinanceBench</strong>, and that 184 of its questions were derived from those datasets.</li>
+<li><strong>All 8 MMLongBench-Doc 10-Ks are FinanceBench documents.</strong> Two are development documents; six are pool documents: 3M_2018, ACTIVISIONBLIZZARD_2019, ADOBE_2015, BESTBUY_2023, NETFLIX_2015 and NIKE_2021.</li>
+<li>FinanceBench’s open sample has <strong>13 questions on these 8 documents</strong>: 3 on development documents and 10 on pool documents.</li>
+<li>A string-similarity check against the MMLongBench-Doc questions of the same document, printing scores only:
+<ul>
+<li>one pool-document question is near-verbatim (0.99);</li>
+<li>two others are close paraphrases (0.73 and 0.74).</li>
+<li>This check is recorded in <code>experiments/test_pool_ledger.md</code>.</li>
+</ul></li>
+<li><strong>Rule proposed.</strong>
+<ul>
+<li>Exclude the 10 questions on the 6 pool documents entirely.</li>
+<li>The 3 questions on AMAZON_2017 and COSTCO_2021 may be used for development.</li>
+<li>The five pool companies that have <em>other</em> filings in the sample (3M, Adobe, Best Buy, Netflix, Nike) go to the development split, never the test split.</li>
+<li>That leaves <strong>140 questions, 78 documents, 31 companies</strong>.</li>
+</ul></li>
+<li>TAT-DQA documents are short anonymised excerpts. A page could, in principle, come from a pool company’s report, but no pool question can be reused, and TAT-DQA is not used for retrieval. The risk is negligible and is noted.</li>
+</ul>
+</section>
+<section id="splits-frozen-before-any-system-output-is-computed" class="level3">
+<h3 class="anchored" data-anchor-id="splits-frozen-before-any-system-output-is-computed">2.2 Splits (frozen before any system output is computed)</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Split</th>
+<th>Content</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Fin-dev</td>
+<td>The 31 MMLongBench-Doc 10-K questions (frozen replies); FinanceBench questions of a seeded company-level draw of about 30 % (plus the five pool-linked companies), about 40–45 questions; TAT-DQA dev, seeded sample of 300</td>
+<td>All development, prompts, registry, thresholds</td>
+</tr>
+<tr class="even">
+<td>Fin-test</td>
+<td>The remaining FinanceBench companies, about 95–100 questions; TAT-DQA test, seeded sample of 500 with published gold; the scanned test set (§3)</td>
+<td><strong>Once</strong>, in the final financial evaluation</td>
+</tr>
+</tbody>
+</table>
+<p>The split is by company, seeded, and committed with its hash before any PDF is read. After the final evaluation, Fin-test becomes a used pool with its own ledger, as MMLongBench-Doc did.</p>
+</section>
+<section id="download-and-compute-footprint" class="level3">
+<h3 class="anchored" data-anchor-id="download-and-compute-footprint">2.3 Download and compute footprint</h3>
+<ul>
+<li><strong>Downloads:</strong>
+<ul>
+<li>FinanceBench: the PDFs of the 78 documents. Their size is unknown until listed; the whole folder is 0.71 GB.</li>
+<li>TAT-DQA: dev + test, about 330 MB.</li>
+<li>Kleister: dev-0 + test-A, 2.23 GB, only if the licence is cleared.</li>
+<li>The Datalab has 77 GB free.</li>
+</ul></li>
+<li><strong>Index storage:</strong> the final pool index used about 1.0 GB for 5,554 pages (about 180 KB per page). 10,000–15,000 pages of filings would need about 2–3 GB.</li>
+</ul>
+<hr>
+</section>
+</section>
+<section id="validating-digital-and-genuinely-scanned-documents" class="level2">
+<h2 class="anchored" data-anchor-id="validating-digital-and-genuinely-scanned-documents">3. Validating digital and genuinely scanned documents</h2>
+<p>B1 reads page images, and ColQwen2 retrieves from images. So, in principle, a scan affects B1 less than an OCR pipeline. OCR still matters in three places: - the BM25 fallback; - quote and numeric grounding; - the operand check of the calculation contract.</p>
+<p>Validation must measure the visual path <em>and</em> those checks. It must also use genuine scans, not synthetic noise.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Evidence</th>
+<th>What it isolates</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>A. Born-digital</strong></td>
+<td>Baseline</td>
+<td>FinanceBench (all born-digital), TAT-DQA digital pages</td>
+</tr>
+<tr class="even">
+<td><strong>B. TAT-DQA image-based pages</strong></td>
+<td>Real image-only financial pages with gold answers, at no annotation cost</td>
+<td>At Stage 0, profile every page with the app’s own rule (fewer than 30 native words means OCR). Report digital and image-based subsets separately. If the image-based subset of the test sample has fewer than 50 questions, say so; don’t enlarge it by hand-picking</td>
+</tr>
+<tr class="odd">
+<td><strong>C. Paired print-and-scan</strong></td>
+<td>The scan effect alone, the same questions on the same pages</td>
+<td>A seeded draw of 12 Fin-test FinanceBench questions whose evidence is 1–2 pages: print the evidence pages, scan them at 200–300 dpi on an office scanner and splice them back into the PDF. This creates a genuine <strong>mixed</strong> document. Compare digital and scanned versions of the same questions. About 2 owner hours</td>
+</tr>
+<tr class="even">
+<td><strong>D. Real scanned filings</strong></td>
+<td>Real-world conditions: skew, stamps, low contrast, older typography</td>
+<td>12–15 genuinely scanned financial statements, drawn by a pre-registered random rule from a public source. Candidates: UK Companies House paper-filed accounts, or Kleister-Charity if its licence is confirmed. The owner writes 3–4 questions per document before any system run, and other annotators are welcome: totals, one ratio, one “not answerable”. About 45–60 questions; 6–8 owner hours. Check the source’s reuse terms first. These documents can contain personal data (signatures, names): keep them local and never commit them</td>
+</tr>
+<tr class="odd">
+<td>E. Synthetic degradation</td>
+<td>—</td>
+<td>Allowed only as a smoke test of the code path. <strong>Never</strong> reported as scanned validation</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Acceptance for scanned support</strong> (pre-registered): - In paired set C, accuracy falls by at most 0.10 from digital to scanned. - Citation validity stays ≥ 0.99. - Operand numeric grounding on scanned pages is reported, and any drop is explained. - In set D, accuracy is reported with its interval, and no failure mode appears that set A lacks (e.g.&nbsp;systematic scale errors from OCR).</p>
+<p>If these fail, the application labels scanned documents as <strong>reduced reliability</strong> and turns off the calculation contract for pages with OCR text below a confidence threshold. That threshold is fixed on dev, not on test.</p>
+<hr>
+</section>
+<section id="minimal-architecture" class="level2">
+<h2 class="anchored" data-anchor-id="minimal-architecture">4. Minimal architecture</h2>
+<pre><code>PDF ─► intake (new, outside the pinned modules)
+         • validate, SHA-256, page count ≤ ~400 (config)
+         • per page: born-digital / scanned (native words &lt; 30) → document = digital | scanned | mixed
+         • printed page labels (PyMuPDF get_label) beside physical numbers
+         • visual index on the A100 (declared condition F-env), else BM25 with the reason shown
+   │
+   ▼
+B1-F core = B1, byte for byte: ColQwen2 top 4 → one gpt-6-luna read, contract b1
+   │
+   ├─ if the answer needs no calculation ──────────────────────────► verify (B1 citation + grounding)
+   │
+   ├─ Stage-1 candidate: contract f1 = b1 + optional `calculation`
+   │      {metric_id | expression, operands[{name, value, unit, scale, period, page, quote}]}
+   │      Python: Decimal arithmetic over the named operands (AST whitelist, no eval)
+   │      checks: each operand's number is grounded on its page; units and scales agree;
+   │              the metric registry's definition is shown with the result
+   │
+   └─ Stage-2 candidate: bounded escalation, only when the read abstains or an operand is missing
+          search_pages(query) / read_pages(≤4) / finish   (E10 tools, ≤ 6 calls, ≤ 12 pages, cost-checked)
+          final answer read in B1 mode over the pages chosen; the B1-F reply is kept if escalation fails
+   │
+   ▼
+result: answer | computed value with formula, operands, pages, quotes | "Not answerable"
+        + execution trace (steps, pages seen, calls, cost, served model, checks)
+
+Extraction workflow (deterministic orchestration, not an agent):
+  fixed queries for the three primary statements → read each statement's pages with a fixed field schema
+  → table of {field, value, scale, period, page, quote} → accounting-identity checks
+    (assets = liabilities + equity; cash flow sections sum to the change in cash)</code></pre>
+<p><strong>Why this is minimal.</strong> - One model. - No new retriever, no OCR-text-in-prompt and no planner. - The only loop is E10’s, run only when the reader itself signals that it is missing evidence. - Everything else is deterministic Python, so it can be unit-tested exhaustively. - “Agentic” here means bounded tool use with a visible trace. It does not mean an open-ended planner.</p>
+<p><strong>What it takes from E10.</strong> - Keep <code>search_pages</code> returning numbers only. - Warm-start from B1’s top 4. - Route on the model’s own stopping signal. - Read the final answer in B1’s mode, to remove the “different reading” breaks (mmlb-0201, mmlb-1014). - Keep the B1 reply as a fallback. - Treat “Not answerable → wrong number” as a cost: the finance-specific failure seen in §0.3.</p>
+<p><strong>Metric registry.</strong> About 20 definitions, each with formula, components and convention: - ROA, ROE, margins, current ratio, debt/EBITDA, DPO, effective tax rate, growth; - the convention states, for example, ending or average balances, and which line items count as debt.</p>
+<p>The definitions are written from standard textbook conventions, <em>not</em> fitted to FinanceBench references. When a question names a metric, the reader must use the registry’s definition, and the app shows it. A reference that uses another convention is scored wrong (strict), and the error analysis counts it as <code>convention</code> rather than hiding it.</p>
+<hr>
+</section>
+<section id="supported-tasks-operating-conditions-acceptance-criteria-limits" class="level2">
+<h2 class="anchored" data-anchor-id="supported-tasks-operating-conditions-acceptance-criteria-limits">5. Supported tasks, operating conditions, acceptance criteria, limits</h2>
+<section id="supported-tasks-v1" class="level3">
+<h3 class="anchored" data-anchor-id="supported-tasks-v1">5.1 Supported tasks (v1)</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Task</th>
+<th>Example</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Fact lookup</td>
+<td>“Total liabilities, FY2021, in millions?”</td>
+<td>Value with scale, page, quote</td>
+</tr>
+<tr class="even">
+<td>Deterministic calculation from reported figures</td>
+<td>“Debt-to-EBITDA, FY2017?”</td>
+<td>Value, formula and convention, operands with page and quote</td>
+</tr>
+<tr class="odd">
+<td>Evidence retrieval</td>
+<td>“Where is the effective tax rate reconciliation?”</td>
+<td>Ranked pages with thumbnails</td>
+</tr>
+<tr class="even">
+<td>Structured extraction of primary-statement fields</td>
+<td>12 fields: revenue, operating income, net income, total assets, total liabilities, equity, cash, operating cash flow, capex, long-term debt, shares outstanding, diluted EPS</td>
+<td>Table with page, quote, period, scale and identity checks</td>
+</tr>
+<tr class="odd">
+<td>Short narrative lookup</td>
+<td>“What does the company say drives its results?”</td>
+<td>Answer with quote (B1 as is)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Not supported in v1:</strong> - opinions and judgements (“is this company capital-intensive?” can be answered only as evidence plus the figures, with no verdict); - forecasts and investment advice; - multi-document or multi-company comparison; - XBRL; - non-English documents (OCR is English only); - handwriting; - documents over the page cap; - password-protected PDFs.</p>
+</section>
+<section id="operating-conditions" class="level3">
+<h3 class="anchored" data-anchor-id="operating-conditions">5.2 Operating conditions</h3>
+<ul>
+<li>One PDF per question, up to about 400 pages.</li>
+<li>English.</li>
+<li>Digital, scanned or mixed.</li>
+<li>Visual index on the A100 (condition F-env), or BM25 with the reason shown.</li>
+<li><code>gpt-6-luna</code> with a per-request and session ceiling.</li>
+<li>Local use: the web page binds to 127.0.0.1.</li>
+</ul>
+</section>
+<section id="acceptance-criteria" class="level3">
+<h3 class="anchored" data-anchor-id="acceptance-criteria">5.3 Acceptance criteria</h3>
+<p><strong>Functional.</strong> These must all pass; they are tested in <code>pytest</code>: - Calculator: 100 % correct on a unit-test table, including Decimal rounding, scale conversion, sign and percentage forms. It refuses non-whitelisted expressions. - Every computed answer shows formula, operands, pages and quotes. Every number shown in the result is either quoted from a cited page or computed from such numbers. - Citation validity ≥ 0.99, schema validity 1.00 and no unbounded loop: hard caps are enforced, and a test proves the forced finish. - A complete trace is stored for every answer. - Ingest-to-first-answer and indexing time are <em>measured and documented</em> for a 200-page 10-K on the A100. - The page-label map is correct on 3 annotated 10-Ks.</p>
+<p><strong>Quality.</strong> Each rule is pre-registered and decided on Fin-dev only: - <strong>Stage 1 (calculation contract vs B1-F):</strong> - adopt if gain ≥ +0.05 on Fin-dev numerical questions; - broken ≤ fixed / 2 in both replicates; - the wrong-answer rate on unanswerable and abstained questions does not rise. - <strong>Stage 2 (escalation vs the Stage-1 winner):</strong> - the same rule, plus p90 cost ≤ $0.01 and p90 latency ≤ 30 s; - <strong>B1-F must not lose more than 2 questions it answered correctly</strong>, which is E10’s failure mode. - <strong>Scanned support:</strong> §3. - <strong>Extraction:</strong> - field-level exact match after scale normalisation, on 10 dev and 10 test filings annotated by the owner; - identity checks raise no false alarm on correct extractions.</p>
+<p><strong>Final financial evaluation</strong> (Fin-test, once). This is estimation, not a target to hit: - accuracy of the shipped configuration with a company-cluster interval; - the contrast with B1-F in the same session; - the wrong-answer rate, the correct-abstention rate and the scanned results.</p>
+<p><strong>Product claim gate.</strong> Fixed before the run, not tuned: - If answerable accuracy is below 0.40, the application is presented as an <strong>evidence finder with assisted answers</strong>: pages, quotes and computed values to be checked by the user. It is not presented as an autonomous QA system. - At or above 0.40, it may be called a QA assistant, still with the documented limits.</p>
+</section>
+<section id="limitations-to-state-from-day-one" class="level3">
+<h3 class="anchored" data-anchor-id="limitations-to-state-from-day-one">5.4 Limitations to state from day one</h3>
+<ul>
+<li><strong>Small test sets.</strong> About 100 long-document questions on 20-odd companies, so intervals are about ±0.10.</li>
+<li><strong>Benchmark conventions.</strong> FinanceBench references follow their own metric conventions; a strict scorer counts convention differences as wrong.</li>
+<li><strong>Licences.</strong> FinanceBench and MMLongBench-Doc are CC BY-NC 4.0. Results are non-commercial research evidence; commercial use needs the licensed FinanceBench or other data.</li>
+<li><strong>The reader.</strong> It is an unpinnable alias, and session drift of 4–7 flips per 100 questions is normal.</li>
+<li><strong>Development reuse.</strong> The 31 MMLongBench-Doc 10-K questions are already development data used by E6–E10.</li>
+<li><strong>Scanned evidence.</strong> Scanned results rest on 12 paired and about 50 real questions: indicative, not conclusive.</li>
+<li><strong>A new environment.</strong> F-env (x86 renders, CUDA encoder) is a new condition. B1’s frozen numbers are not re-derived in it; B1-F is re-measured.</li>
+</ul>
+</section>
+<section id="future-work-not-in-this-plan" class="level3">
+<h3 class="anchored" data-anchor-id="future-work-not-in-this-plan">5.5 Future work (not in this plan)</h3>
+<ul>
+<li>FinMMDocR or FinRAGBench-V as a second long-document benchmark, once licences are confirmed.</li>
+<li>Multi-document comparison across periods or peers.</li>
+<li>XBRL cross-checks for US filers.</li>
+<li>French reports (OCR model and annotation).</li>
+<li>A <code>zoom</code> tool for dense tables, if Stage 0 shows legibility errors.</li>
+<li>The licensed FinanceBench set for commercial validation.</li>
+</ul>
+<hr>
+</section>
+</section>
+<section id="implementation-changes-and-roadmap" class="level2">
+<h2 class="anchored" data-anchor-id="implementation-changes-and-roadmap">6. Implementation changes and roadmap</h2>
+<section id="changes" class="level3">
+<h3 class="anchored" data-anchor-id="changes">6.1 Changes</h3>
+<p>These need explicit owner approval under <code>AGENTS.md</code>, because they extend the application beyond its approved modules.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Change</th>
+<th>Where</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Financial data notebooks and experiments</td>
+<td><code>notebooks/11_financial_baseline.ipynb</code> (data, splits, scorer S-F, B1-F baseline, scanned profiling); <code>12_financial_components.ipynb</code> (Stage 1, Stage 2); <code>13_financial_final.ipynb</code> (scanned validation, final evaluation)</td>
+<td>Notebook-first, with specs in <code>experiments/specs/</code>, frozen packages and audits as before</td>
+</tr>
+<tr class="even">
+<td>Financial scorer S-F</td>
+<td>notebook 11, then frozen</td>
+<td>Scale and percentage normalisation; numeric match at the reference’s precision (or 1 % relative tolerance, fixed in the spec); blind owner labels for text answers. S-v1 stays for MMLongBench-Doc</td>
+</tr>
+<tr class="odd">
+<td><code>src/visualdoc/finance.py</code> (new)</td>
+<td>contract f1 parser, Decimal calculator (AST whitelist), metric registry, unit and scale normaliser, identity checks</td>
+<td>Pure Python, exhaustively unit-tested</td>
+</tr>
+<tr class="even">
+<td><code>src/visualdoc/agent.py</code> (new, Stage 2 only if adopted)</td>
+<td>E10’s loop, ported from notebook 10, with the routing and fallback rules</td>
+<td>Only if Stage 2 passes</td>
+</tr>
+<tr class="odd">
+<td><code>app.py</code></td>
+<td><code>MAX_PDF_PAGES</code> configurable (default 400); page labels; scanned profile in the result; routes to f1 / escalation; extraction command</td>
+<td>The pinned modules stay untouched; <code>test_b1</code> keeps passing</td>
+</tr>
+<tr class="even">
+<td><code>visual_index.py</code></td>
+<td>A second declared encoder identity (F-env: torch 2.14.0+cu126, CUDA, x86 renders), stored in each index. The E5 identity is unchanged and still the default for MMLongBench-Doc work</td>
+<td>A GPU index is never mixed with E5 or M1 indices</td>
+</tr>
+<tr class="odd">
+<td><code>web.py</code></td>
+<td>Show formula, operands, convention and trace; scanned-reliability label; extraction table</td>
+<td>Same security model</td>
+</tr>
+<tr class="even">
+<td>Guards</td>
+<td>Refuse Fin-test documents in the app during development, as with the MMLongBench-Doc pool</td>
+<td>By SHA-256, since the PDFs are downloaded</td>
+</tr>
+<tr class="odd">
+<td>Docs</td>
+<td><code>docs/financial_application.md</code>, PROGRESS entries, ledger for Fin-test</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="roadmap-with-stopping-criteria" class="level3">
+<h3 class="anchored" data-anchor-id="roadmap-with-stopping-criteria">6.2 Roadmap with stopping criteria</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Stage</th>
+<th>Work</th>
+<th>Cost</th>
+<th>Decision and stop rule</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>0. Data and baseline</strong> (week 1–2)</td>
+<td>Download FinanceBench PDFs (78 docs) and TAT-DQA dev+test; exclude overlap; freeze splits; measure page counts and A100 indexing speed; profile scanned pages; write S-F; <strong>run B1-F (B1 unchanged) on Fin-dev</strong>, 2 replicates; error taxonomy (retrieval / definition / arithmetic / scale / format)</td>
+<td>about $0.4</td>
+<td><strong>Gate.</strong> If retrieval misses cause most Fin-dev errors <em>and</em> definitions or arithmetic cause few, skip Stage 1 and go straight to Stage 2. If indexing a 200-page filing takes more than 30 min on the A100, use BM25 for long filings and document it</td>
+</tr>
+<tr class="even">
+<td><strong>1. Calculation contract</strong> (week 2–3)</td>
+<td>f1 contract + calculator + registry; Fin-dev (FinanceBench + MMLongBench 10-K numeric questions) and TAT-DQA dev; 2 replicates vs B1-F</td>
+<td>about $1</td>
+<td>Adopt by the §5.3 rule. At most <strong>one</strong> revision, pre-registered before its rerun. If it still fails, the calculator ships only as a <em>display</em> of user-checkable arithmetic, not as the answer path</td>
+</tr>
+<tr class="odd">
+<td><strong>2. Escalation</strong> (week 3–4)</td>
+<td>E10 loop with routing, B1-mode final read, fallback; Fin-dev, 2 replicates</td>
+<td>about $0.5</td>
+<td>Adopt by the §5.3 rule. At most one revision. If it fails, no agent: the app offers “search more pages” as a <strong>manual</strong> user action that shows the trace</td>
+</tr>
+<tr class="even">
+<td><strong>3. Scanned validation</strong> (week 4)</td>
+<td>Build sets C and D (owner); run the shipped configuration on dev-labelled parts; fix the OCR-confidence threshold on dev</td>
+<td>about $0.3</td>
+<td>§3 acceptance. If it fails, apply the reduced-reliability label; no further scanned work in this plan</td>
+</tr>
+<tr class="odd">
+<td><strong>4. Application</strong> (week 4–5)</td>
+<td><code>finance.py</code>, app/web integration, extraction workflow, tests, docs</td>
+<td>$0 (offline tests; 3 live smoke calls with approval)</td>
+<td>All functional criteria pass</td>
+</tr>
+<tr class="even">
+<td><strong>5. Final financial evaluation</strong> (week 6)</td>
+<td>Spec frozen first; one session on Fin-test (FinanceBench test, TAT-DQA test sample, scanned test parts); arms: B1-F and the shipped configuration; audit; freeze</td>
+<td>about $1–2</td>
+<td>Report only. <strong>No tuning afterwards.</strong> Product claim gate (§5.3)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Global stop rules:</strong> - The time box is 6 weeks, and the API ceiling is $10 cumulative. - No stage is reopened after its package is frozen. - No new model, retriever or resolution comparisons. - No sample is enlarged, replaced or filtered after a system output on it has been seen. - If the time box ends early, skip to Stage 5 with whatever has passed.</p>
+<hr>
+</section>
+</section>
+<section id="compute-api-cost-and-effort" class="level2">
+<h2 class="anchored" data-anchor-id="compute-api-cost-and-effort">7. Compute, API cost and effort</h2>
+<section id="compute" class="level3">
+<h3 class="anchored" data-anchor-id="compute">7.1 Compute</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Item</th>
+<th>Estimate</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Pages to index</td>
+<td>10,000–15,000</td>
+<td>78 FinanceBench filings (MMLongBench-Doc’s financial reports average about 190 pages; 10-Qs and earnings releases are shorter); scanned sets are small. <strong>Measure in Stage 0</strong></td>
+</tr>
+<tr class="even">
+<td>A100 indexing</td>
+<td>A few hours in total (<em>unmeasured</em>; expected well under 1 s per page)</td>
+<td>M1 GPU: 9.5 s per page (final pool). CPU encoding of pages was never measured on the Datalab; with an 8-core quota, CPU indexing would likely take days, so the GPU is needed</td>
+</tr>
+<tr class="odd">
+<td>Query encoding</td>
+<td>1.6 s per question on CPU (E10)</td>
+<td>Fine for interactive use</td>
+</tr>
+<tr class="even">
+<td>Storage</td>
+<td>about 2–3 GB of embeddings plus about 1 GB of PDFs and zips</td>
+<td>77 GB free</td>
+</tr>
+<tr class="odd">
+<td>Constraints</td>
+<td>The A100 is shared; pause the service when idle. The storage gateway blocks PDF uploads from outside, so download inside the Datalab. <code>OPENAI_BASE_URL</code> is empty, so use the existing fallback. Never re-run notebooks 00/04 without protecting the M1 renders</td>
+<td><code>docs/ssp_cloud.md</code>, memory</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="api-cost" class="level3">
+<h3 class="anchored" data-anchor-id="api-cost">7.2 API cost</h3>
+<p>List price, based on observed costs: B1 is about $0.0004 per question and the E10 agent about $0.0017.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 27%">
+<col style="width: 36%">
+<col style="width: 36%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Stage</th>
+<th style="text-align: right;">Calls (approx.)</th>
+<th style="text-align: right;">Estimate</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0 baseline (Fin-dev about 45 + TAT-DQA 300, × 2)</td>
+<td style="text-align: right;">700</td>
+<td style="text-align: right;">$0.35</td>
+</tr>
+<tr class="even">
+<td>1 calculation contract (about 370 questions × 2 arms × 2)</td>
+<td style="text-align: right;">1,500</td>
+<td style="text-align: right;">$0.9</td>
+</tr>
+<tr class="odd">
+<td>2 escalation (about 75 questions × 2, about 3 calls each)</td>
+<td style="text-align: right;">450</td>
+<td style="text-align: right;">$0.5</td>
+</tr>
+<tr class="even">
+<td>3 scanned (about 75 questions × 2 conditions)</td>
+<td style="text-align: right;">150</td>
+<td style="text-align: right;">$0.1</td>
+</tr>
+<tr class="odd">
+<td>5 final (about 100 + 500 + 60 questions × 2 arms)</td>
+<td style="text-align: right;">1,400</td>
+<td style="text-align: right;">$1–2</td>
+</tr>
+<tr class="even">
+<td>Smokes and contingency</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">$1</td>
+</tr>
+<tr class="odd">
+<td><strong>Total</strong></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"><strong>$3–5</strong> (ceiling $10)</td>
+</tr>
+</tbody>
+</table>
+<p>Application use after delivery: about $0.0005 per simple question and about $0.002–0.004 when escalation or calculation runs.</p>
+</section>
+<section id="effort" class="level3">
+<h3 class="anchored" data-anchor-id="effort">7.3 Effort</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 27%">
+<col style="width: 36%">
+<col style="width: 36%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Work</th>
+<th style="text-align: right;">Developer-days</th>
+<th style="text-align: right;">Owner hours</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Stage 0: data, splits, scorer, baseline, taxonomy</td>
+<td style="text-align: right;">5–6</td>
+<td style="text-align: right;">2 (taxonomy review)</td>
+</tr>
+<tr class="even">
+<td>Stage 1: contract, calculator, registry, tests, experiment</td>
+<td style="text-align: right;">4–5</td>
+<td style="text-align: right;">1–2 (blind labels)</td>
+</tr>
+<tr class="odd">
+<td>Stage 2: port E10 loop, routing, experiment</td>
+<td style="text-align: right;">3–4</td>
+<td style="text-align: right;">1–2</td>
+</tr>
+<tr class="even">
+<td>Stage 3: sets C and D, run</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">8–10 (scanning, questions)</td>
+</tr>
+<tr class="odd">
+<td>Stage 4: application, extraction, UI, tests, docs</td>
+<td style="text-align: right;">7–8</td>
+<td style="text-align: right;">1 (extraction annotations: 20 filings × 12 fields, about 3 h if included)</td>
+</tr>
+<tr class="even">
+<td>Stage 5: spec, run, audit, write-up</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr class="odd">
+<td><strong>Total</strong></td>
+<td style="text-align: right;"><strong>24–28</strong></td>
+<td style="text-align: right;"><strong>15–20</strong></td>
+</tr>
+</tbody>
+</table>
+<hr>
+</section>
+</section>
+<section id="decisions-needed-from-the-owner" class="level2">
+<h2 class="anchored" data-anchor-id="decisions-needed-from-the-owner">8. Decisions needed from the owner</h2>
+<ol type="1">
+<li>Approve the pivot as a 6-week, $10 application project with the stop rules in §6.2.</li>
+<li>Approve the application extensions in §6.1 (<code>AGENTS.md</code> requires it).</li>
+<li>Approve the Stage-0 downloads: FinanceBench PDFs for 78 documents and TAT-DQA dev+test, about 0.5–1 GB.</li>
+<li>Approve F-env, the CUDA encoder as a declared new condition, for financial indices.</li>
+<li>Choose the source for real scanned documents (Companies House accounts, or Kleister-Charity if its licence can be confirmed), and commit the owner time for sets C and D.</li>
+<li>Accept the product claim gate (0.40) and the strict treatment of metric-convention differences.</li>
+</ol>
+</section>
+<section id="sources" class="level2">
+<h2 class="anchored" data-anchor-id="sources">Sources</h2>
+<ul>
+<li>Frozen packages: <code>experiments/frozen/final/tables/evaluation_summary.json</code> (subgroups); <code>experiments/frozen/e10/tables/evaluation_per_question.csv</code> and <code>full_*/items.jsonl</code> (financial subset, §0); <code>experiments/frozen/e7/README.md</code>.</li>
+<li>FinanceBench: https://github.com/patronus-ai/financebench (data files read 2026-11-27); https://huggingface.co/datasets/PatronusAI/financebench; arXiv 2311.11944.</li>
+<li>TAT-DQA: https://nextplusplus.github.io/TAT-DQA/; https://huggingface.co/datasets/next-tat/TAT-DQA.</li>
+<li>MMLongBench-Doc sources: https://arxiv.org/html/2407.01523.</li>
+<li>DocFinQA: https://arxiv.org/abs/2401.06915.</li>
+<li>FinMMDocR: https://arxiv.org/html/2512.24903v1.</li>
+<li>FinRAGBench-V: https://arxiv.org/abs/2505.17471.</li>
+<li>Kleister-Charity: https://github.com/applicaai/kleister-charity.</li>
+</ul>
+</section>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
