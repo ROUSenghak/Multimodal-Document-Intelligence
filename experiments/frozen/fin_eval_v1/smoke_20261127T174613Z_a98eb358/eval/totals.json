@@ -1,0 +1,14 @@
+{
+ "run": "smoke_20261127T174613Z_a98eb358",
+ "spec_sha256": "7485b1682579fa9b7e0f20f095f7d39541b6f173561cf9a340ec4dc7c73d1ab8",
+ "episodes": 12,
+ "blocks": 6,
+ "api_calls": 26,
+ "charged_usd": 0.042887,
+ "observed_usd": 0.013137,
+ "owner_queue_items": 0,
+ "owner_labels_present": 0,
+ "arithmetic_ok": {
+  "AGa": "2/2"
+ }
+}

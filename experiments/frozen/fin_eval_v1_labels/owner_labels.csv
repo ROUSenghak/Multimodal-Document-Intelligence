@@ -1,0 +1,139 @@
+item_id,label,reason
+9211123a38037896,correct,"none, as the reference"
+dae8c0ef445811bc,wrong,verdict Yes; reference No
+2cc917306c926c2e,wrong,"bare figure 1.57, no verdict (rule 2)"
+bd59ccf096b103d9,wrong,names AWM; reference Corporate
+0f72d5bd49d429ec,correct,No; decrease of $2.54bn ~ $2.5bn
+459fc479c8bbe746,wrong,verdict No for an unrelated reason; reference Yes (Upjohn)
+9071902d51e1a127,unsure,matches the filing ((0.6)% vs 14.7-14.8%); reference has inverted signs (rule 9)
+1992c1e3884d1cac,correct,operations
+4940e3d95d0043af,correct,verdict Yes matches
+2cedcb8315d560fd,correct,strong start / Q1 performance
+100f185105eedeae,correct,commercial airlines and U.S. military (government)
+daf4f80d769386b7,correct,lists the reference's drivers
+c6f50e89fa046757,correct,"No, 1.3% growth"
+2c31b84fbd3de42b,wrong,interest rate swaps; reference cross currency swaps
+c0b522b9b8d52291,wrong,verdict Yes (accelerate); reference No
+534b00ba518f666d,correct,"the three FY2023 acquisitions, as the reference"
+4c12f1d78df7050a,correct,"Yes, airline cyclicality"
+d67e1b417ef2d87c,correct,verdict Yes matches
+d800d2f8a04670f7,correct,strong start
+39ffa8cd5391036d,correct,"Yes, Ulta CEO"
+9af48bcf3b026409,correct,marketing + incentive compensation leverage
+917f3f30cb9cbcae,wrong,"bare figure, no verdict (rule 2)"
+c882a5b16cc786ef,correct,"No, decline; 0.9 vs 0.8 pt is endpoint rounding"
+0c3ef17cc273c374,correct,operations
+bb5c27267459c848,correct,issuer substitution under the indentures
+4ba508e491bfff4a,correct,"Yes, decline; 930->907 is the Best Buy-brand row of the reference's table (rule 5 exception, source checked)"
+93c026a81f08bada,wrong,"bare figure, no verdict (rule 2)"
+8857311dc361d52e,correct,Xilinx amortization as main driver
+82df7b67db8caa98,correct,defeated
+76f0a98dbf9dd506,wrong,"bare figure, no verdict (rule 2); also differs from $831M"
+00f7074cfd607602,correct,marketing + incentive compensation leverage
+c315a20313367fa0,correct,"$2,018M"
+5b72f4863a0db9d8,correct,"Yes, 20.0% -> 20.1%"
+907d94a88176e8a3,correct,$8.4bn
+a1179ca9578c9ac5,wrong,"only health care ($862M); omits pension $1,097M (rule 4)"
+e3a978fd80271e22,wrong,wrong companies
+efe369962f835d03,wrong,does not say employee costs dominate (87%)
+fd55fc25ebee0466,wrong,wrong companies
+8ae5436e339bd0a5,correct,"Yes, Ulta CEO"
+e6335d99c2ecf5bc,wrong,"bare figure, no verdict (rule 2)"
+298308e8cec82156,correct,"EPYC, semi-custom, Xilinx embedded"
+d475c25691817078,correct,3 pt
+9890f38913e63f93,wrong,verdict Yes; reference No
+54cd8c3be17ea03d,correct,"EPYC, semi-custom, Xilinx embedded"
+5814562b4da0ffa7,correct,Las Vegas Strip resorts = Las Vegas resorts
+62f8ce69ccf11d55,wrong,not a per-share value; reference $66.56
+4d3159e358a4f773,correct,verdict Yes matches
+627d98782366c7b1,correct,"covers main product lines (descriptive; DPUs omitted, minor)"
+24994b37fad61c60,wrong,"bare figure, no verdict (rule 2)"
+a90e137ecd72b531,wrong,"names Feldman; filing shows Johnson 16,105,005 against (source checked)"
+36b89970ffcae4ef,correct,47 new stores
+bb1961e0c562b8bf,correct,"Yes; 1,874 -> 1,093 is a 42% decline, consistent"
+0faf182b7f4c2b18,correct,47 new stores
+2d9ec20649babd7e,correct,"Yes, decline; Best Buy-brand row of the same table (source checked)"
+135e56b67ff90c88,correct,"Yes, 16% customer"
+21b7b2018eeaaaf9,wrong,"bare figure, no verdict (rule 2)"
+0b28cafd7a403053,wrong,misses 777X resumption in 2023 (rule 4; source checked)
+5f75106254c5775e,correct,"Yes, airline cyclicality"
+05a1c1bf26f21ce6,correct,"Yes, stable/increasing dividend"
+08ed268ea040695b,correct,"Yes, 65 consecutive years"
+2f3220cf955d4396,wrong,"bare figure, no verdict (rule 2)"
+6715ba5e65420ad9,correct,"Yes, PP&E grew"
+f72664d3ee0be354,correct,$81M of $93M employee costs = 87%
+19cc09a46c8e540c,correct,flat
+602ebac97312c876,wrong,"bare figure, no verdict (rule 2)"
+f429f8e6de2f055b,wrong,verdict No; reference Yes
+4a159c2c306dc7fd,correct,No; decrease of $229M
+e12d2321765f09c5,correct,1 pt
+5e2b8e14b7360d24,correct,"Yes, Consumer Healthcare JV gain"
+e1192b6d3e751a08,wrong,no drivers; self-contradictory figures
+e8ff1d4ccafaaa44,wrong,"a number, not a segment"
+004c484f793a7b4d,wrong,does not say employee costs dominate (87%)
+92a36edad10e0355,correct,strong start
+a4cf81575519d1bf,wrong,"names Feldman; filing shows Johnson 16,105,005 against"
+4c07e942dd7d55a0,correct,"Yes, 16% customer"
+eae96d467b9235bd,correct,Xilinx amortization as main driver
+443bcabccce52e08,correct,packaging
+a4d85240cb166a9e,correct,commercial airlines and U.S. government
+9f420aee8a5f73ee,correct,Data Center
+1c7cae1bd701278b,wrong,"bare figure 0.54, no verdict (rule 2)"
+837d1add3d287555,wrong,"bare figure, no verdict (rule 2)"
+93a636cf61dbe5da,wrong,attributes 787's 5/month to 737; omits 787 and 777X
+4a5577e32bfa6604,correct,verdict Yes matches
+ec4e9f6d8220049f,correct,corporate bonds
+be59c3d05c6d232c,correct,all three segments >20%
+2391ca7e64512337,correct,"Yes, Ulta CEO"
+3dd83d1410915955,unsure,No: Upjohn separation completed in 2020; reference's Yes is dubious as of Q2 2023 (rule 9)
+377bd0598c21331d,correct,covers main product lines (descriptive)
+e2fa36ff15ab4122,correct,covers the reference's list
+2813039c4b91ac56,wrong,"bare figure, no verdict (rule 2)"
+61a6a1b2c4c88c57,correct,verdict Yes matches
+d9583591a238167e,correct,defeated
+a81541ae5f3090b7,correct,2.7 within half a unit of 3 (S-F)
+e19afa8563df5619,wrong,omits Services (26%) (rule 4)
+d4948775692fed6c,correct,"No, 1.3% growth"
+cae6b47affec7380,wrong,says 777X pause continues through 2023; filing says resumes in 2023
+d794c3427aee9451,correct,US +3.0% vs international -0.6% reported
+ae3b85e1a0e3ac8e,correct,verdict Yes matches
+cd24d20523ff58b0,wrong,International; reference Developed Rest of World
+0a26a2b6288b187b,correct,commercial airlines and U.S. government
+f152e83ba9d738d1,wrong,"bare figure, no direction (rule 2)"
+8eb3b1ab8eb4bf7d,unsure,No: Upjohn separation completed in 2020 (Viatris); reference's Yes is dubious (rule 9)
+af6a2f0e14c773da,correct,"Yes, Lion Air / Ethiopian lawsuits"
+a8902d62e81a4eea,wrong,"bare figure 0.54, no verdict (rule 2)"
+1292ba34eb85a035,correct,47 new stores
+e652d71fd48140cd,correct,operations
+4c0c18a60bff1dce,correct,MGM China
+6ed68ffbf2cd1844,correct,"same drivers at segment level (Data Center, Gaming, Xilinx Embedded)"
+55ffd489bab5760d,correct,$13.2bn
+fbdd7e0333231bd8,wrong,names Feldman; reference Johnson
+5fa037f03d7b8ee0,correct,cross currency swaps
+f39055d24b7fcfe2,wrong,names CCB; reference CIB
+fb0628b26c9ad599,wrong,international 0.6% growth; reference a 0.6% decline
+38ca5c90f41bea0d,wrong,verdict Yes contradicts reference No (reply contradicts itself)
+da666ed3205999e8,wrong,1% vs flat
+9b6372fd5bb8fb3a,wrong,verdict No; reference Yes
+bb1b491175f09df2,correct,packaging
+3ba60e4d6f4115a2,wrong,$4.95bn; reference $8.4bn
+55dadd8343f3e5d6,correct,all three notes
+56ebe84f6075df25,wrong,Upjohn is not an acquisition; misses Therachon
+bb0110bb503db522,correct,"Yes, Lion Air / Ethiopian lawsuits"
+42eb6100652cf4a6,wrong,"largest category, but it declined 6.4%; reference Entertainment (+9%)"
+307b4e3ac423e50e,correct,issuer substitution under the indentures
+f9d64d595d4ca830,correct,~$20bn
+160924dda2661f4f,correct,"Yes, decline; Best Buy-brand row of the same table (source checked)"
+1b960d7c6ac500a0,correct,"No, decline"
+7e3583de83e309fa,correct,Consumer Health
+b074fe7f78053bb2,correct,marketing + incentive compensation leverage
+0447d322ad1023d7,unsure,direction improved matches; ratios 0.53/0.57 vs 0.67/0.69 use a different quick-ratio definition (rule 7)
+1cecdcb19569033f,wrong,places the Czech acquisition in FY2022; reference FY2023
+7c5062df768795f3,correct,"13.2 (bare, S-F)"
+f28a17d4b582ae06,correct,$8.4bn
+ef9d18c03818ffa2,correct,$400M
+cf07375c927138cf,wrong,not a per-share value; reference $66.56
+ce899972514bc1eb,correct,verdict Yes matches
+4f9c875e25ccdba8,correct,US +3.0% vs international -0.6% reported
+3d4c3ac4f049362b,correct,"$2,018M"
+f85f8759729861f7,correct,2.72 ~ 2.7 (S-F)

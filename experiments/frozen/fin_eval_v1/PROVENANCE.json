@@ -1,0 +1,55 @@
+{
+  "experiment": "fin_eval_v1: VisualDoc AI v1.0 financial evaluation, B1 vs the bounded agent (two replicates)",
+  "frozen_on": "2026-11-30",
+  "population": {
+    "financebench": 108,
+    "tatdqa_test": 300,
+    "blocks": 408,
+    "episodes": 1224,
+    "scanned_acceptance_set": "not supplied by the owner; not run"
+  },
+  "protocol": {
+    "spec": "experiments/specs/fin_eval_v1.json",
+    "spec_sha256": "7485b1682579fa9b7e0f20f095f7d39541b6f173561cf9a340ec4dc7c73d1ab8",
+    "spec_frozen_commit": "21774cc",
+    "run_commit": "596e8d4",
+    "deviations": "experiments/specs/fin_eval_v1_deviations.md (D1 calculator period rule, D2 ceiling $8.00, D3 evaluation cell), all committed before the full run",
+    "notebook": "notebooks/11_financial_evaluation.ipynb",
+    "verdict_rule": "none pre-registered (estimates and intervals only)"
+  },
+  "runs": {
+    "full": "full_20261130T134107Z_6559626c",
+    "full_window_utc": ["2026-11-30T13:40:55Z", "2026-11-30T17:39:52Z"],
+    "smoke": "smoke_20261127T174613Z_a98eb358",
+    "launcher": "logs/full.sh (one-shot, detached; state/full.started blocks a second start)"
+  },
+  "reader": {
+    "model": "gpt-6-luna",
+    "served_model": "gpt-6-luna (all 2739 calls)",
+    "settings": "temperature 0, reasoning_effort none; B1 max output 800 tokens, agent 1000",
+    "api": "Chat Completions, https://api.openai.com/v1"
+  },
+  "search_encoder": {
+    "model": "vidore/colqwen2-v1.0-hf",
+    "condition": "cuda-torch2.14 (Datalab A100 MIG 1g.5gb, .venv-cu126, torch 2.14.0+cu126, transformers 5.23.0)",
+    "index": "data/cache/fin_eval/visual_index (git-ignored; verified 258/258 documents on 2026-11-27)"
+  },
+  "spend_usd": {
+    "full_charged_upper_bound": 4.527327,
+    "full_observed_list_price": 1.177241,
+    "smoke_charged": 0.042887,
+    "smoke_observed": 0.013137,
+    "ceiling_charged_basis": 8.0,
+    "approved_by_owner": "2026-11-30"
+  },
+  "owner_labels": {
+    "queue": "full_20261130T134107Z_6559626c/owner_queue_unlabelled.csv",
+    "items": 138,
+    "labelled_at_freeze": 0
+  },
+  "not_frozen_here": {
+    "zoom_crops": "data/cache/fin_eval/zooms (59 PNG, git-ignored); hashes in cache/zooms_SHA256SUMS",
+    "full_api_log": "data/cache/fin_eval/run_log.jsonl (git-ignored); the rows of each run are copied to <run>/calls.jsonl"
+  },
+  "audit": "AUDIT.json, 31/31 checks (audit/audit_fin_eval.py)"
+}

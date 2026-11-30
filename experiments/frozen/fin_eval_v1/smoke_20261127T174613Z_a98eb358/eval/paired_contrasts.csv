@@ -1,0 +1,3 @@
+dataset,contrast,items_complete,items_awaiting_label,delta,ci_low,ci_high,p_sign_flip,fixed,broken,n
+financebench,AGa - B1,3,0,0.3333333333333333,0.0,0.5,1.0,1,0,3
+tatdqa,AGa - B1,3,0,0.0,0.0,0.0,1.0,0,0,3

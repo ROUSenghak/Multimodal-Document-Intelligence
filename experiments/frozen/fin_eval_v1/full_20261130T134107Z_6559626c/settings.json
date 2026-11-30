@@ -1,0 +1,4086 @@
+{
+ "mode": "full",
+ "spec_sha256": "7485b1682579fa9b7e0f20f095f7d39541b6f173561cf9a340ec4dc7c73d1ab8",
+ "blocks": [
+  {
+   "block": 1,
+   "dataset": "tatdqa",
+   "item": "bce47f713082f00a3cc8e788d578b74b",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 2,
+   "dataset": "tatdqa",
+   "item": "da795d5dcdfcb9ec1a8958e78961e6d9",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 4,
+   "dataset": "tatdqa",
+   "item": "b2a59da57ce3afdcdf9ff0c3ca6aad02",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 5,
+   "dataset": "financebench",
+   "item": "financebench_id_03718",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 6,
+   "dataset": "tatdqa",
+   "item": "f2fe29ddabd4d939646a0c71704b60aa",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 7,
+   "dataset": "tatdqa",
+   "item": "d69865210d52b32a2d2aaa4cf64116d8",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 8,
+   "dataset": "financebench",
+   "item": "financebench_id_00606",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 9,
+   "dataset": "tatdqa",
+   "item": "e53ab7e2d14c6360f1da8d7d34223f35",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 10,
+   "dataset": "tatdqa",
+   "item": "7d26ba6ef5c6202999c0593a1ec5c6d6",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 11,
+   "dataset": "financebench",
+   "item": "financebench_id_00746",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 12,
+   "dataset": "tatdqa",
+   "item": "21c1bde581a56a21ce469b737287734d",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 13,
+   "dataset": "financebench",
+   "item": "financebench_id_03856",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 14,
+   "dataset": "tatdqa",
+   "item": "674fab11d7c05176edd76cbfb08bd9e1",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 15,
+   "dataset": "tatdqa",
+   "item": "4ca03fcf2aa315e12e8225c44a28879c",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 16,
+   "dataset": "financebench",
+   "item": "financebench_id_08286",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 17,
+   "dataset": "tatdqa",
+   "item": "2d38fe94784e6bd8c829289e25502e89",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 18,
+   "dataset": "tatdqa",
+   "item": "1e80db274ddc2d5ebbb38aa4a7765c20",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 19,
+   "dataset": "tatdqa",
+   "item": "7c510956809977a550837006a464fd91",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 20,
+   "dataset": "tatdqa",
+   "item": "453b8a60fb94433861e353dbe1805ca2",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 23,
+   "dataset": "tatdqa",
+   "item": "e2feec99bc3b99c450a0ad1ef83bbc8a",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 24,
+   "dataset": "financebench",
+   "item": "financebench_id_02419",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 25,
+   "dataset": "tatdqa",
+   "item": "2b708ec2125318b21345dbb0d5fd631c",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 26,
+   "dataset": "tatdqa",
+   "item": "538be33c722b209d5505a3e0cb3b6064",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 27,
+   "dataset": "financebench",
+   "item": "financebench_id_04171",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 28,
+   "dataset": "tatdqa",
+   "item": "257f1ac496b0609c4149220dab7301e2",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 30,
+   "dataset": "tatdqa",
+   "item": "4a1c277abf7bb1e3a8683e0ebab8f891",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 31,
+   "dataset": "financebench",
+   "item": "financebench_id_09724",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 32,
+   "dataset": "tatdqa",
+   "item": "b7956e54597e51fdf9dfea1b83dcf31d",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 33,
+   "dataset": "tatdqa",
+   "item": "bcba320bf4bd22f19e19cdbac95eeff8",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 34,
+   "dataset": "financebench",
+   "item": "financebench_id_00382",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 35,
+   "dataset": "tatdqa",
+   "item": "04f084b9665a36a3ccea9dfe47fcad18",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 36,
+   "dataset": "tatdqa",
+   "item": "164087aa6f7682c089f0c2afcec69549",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 37,
+   "dataset": "tatdqa",
+   "item": "6b326af0c7494b104f38ad2dfc765500",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 38,
+   "dataset": "tatdqa",
+   "item": "1e0a408ae2fec3becc6f29fdfb70a715",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 39,
+   "dataset": "tatdqa",
+   "item": "ed068893e5c7da139200fb442044ba9a",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 40,
+   "dataset": "tatdqa",
+   "item": "19a4b89feeadbb2152e3e9ab73281f41",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 41,
+   "dataset": "tatdqa",
+   "item": "aa1d57b98bd03270a6d3ade357b5ee51",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 42,
+   "dataset": "tatdqa",
+   "item": "b0f6ee92b99fe21c6833c4a291da8e07",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 43,
+   "dataset": "financebench",
+   "item": "financebench_id_01488",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 44,
+   "dataset": "tatdqa",
+   "item": "8176dee841d69cfef751dd38abceb91a",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 46,
+   "dataset": "tatdqa",
+   "item": "69cd1d0d58cd57f71468c04c3c22d6ad",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 47,
+   "dataset": "tatdqa",
+   "item": "acf5fdb8be289c36f97930c4fcf72942",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 48,
+   "dataset": "tatdqa",
+   "item": "92bf47a24098856b240bf55e27b2a4c7",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 49,
+   "dataset": "tatdqa",
+   "item": "34a544721ab7683ac3a3eb9109456529",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 50,
+   "dataset": "financebench",
+   "item": "financebench_id_02024",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 51,
+   "dataset": "financebench",
+   "item": "financebench_id_01346",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 52,
+   "dataset": "tatdqa",
+   "item": "2df5086d76d9cb82d007d208a95e03bf",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 54,
+   "dataset": "tatdqa",
+   "item": "33142b16bcad6493ac8a973e9f75307f",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 55,
+   "dataset": "tatdqa",
+   "item": "f1ad514cecb6925a4206c5a886d645ef",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 56,
+   "dataset": "financebench",
+   "item": "financebench_id_00684",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 57,
+   "dataset": "tatdqa",
+   "item": "cae49496d2fc55436a2bb9d00df5dcec",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 58,
+   "dataset": "tatdqa",
+   "item": "adc3b71f6883dd42f4a6ddbf93f95da0",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 59,
+   "dataset": "financebench",
+   "item": "financebench_id_01930",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 60,
+   "dataset": "financebench",
+   "item": "financebench_id_01163",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 62,
+   "dataset": "tatdqa",
+   "item": "e41cf5e4fafa3f1d4d6f209c28291f34",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 63,
+   "dataset": "tatdqa",
+   "item": "0e740b6e068f8796e830afbf53d713ae",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 64,
+   "dataset": "tatdqa",
+   "item": "4b1be2c26a3f6df52ebb093c1394c219",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 65,
+   "dataset": "tatdqa",
+   "item": "3b32e1487061bfef3f2feb6a577f52de",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 66,
+   "dataset": "financebench",
+   "item": "financebench_id_00215",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 67,
+   "dataset": "tatdqa",
+   "item": "f1e7eb2dd0a63f22a1cc526fc593583e",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 68,
+   "dataset": "financebench",
+   "item": "financebench_id_04254",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 69,
+   "dataset": "tatdqa",
+   "item": "caeea9961d64518ca17e1c937d85c3d3",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 70,
+   "dataset": "tatdqa",
+   "item": "fb3233062b3733891ac2c0b9ad6e5d75",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 71,
+   "dataset": "tatdqa",
+   "item": "c656e057384ee1ac9563ce0437695523",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 73,
+   "dataset": "tatdqa",
+   "item": "e90582d9e4a6b07f6ba3a53e55b3d669",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 74,
+   "dataset": "tatdqa",
+   "item": "5ee6d0e48011866fc81f79f6bc0c3967",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 75,
+   "dataset": "financebench",
+   "item": "financebench_id_10285",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 76,
+   "dataset": "tatdqa",
+   "item": "ba4d1603666b347b325b7f9f31573bc8",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 77,
+   "dataset": "financebench",
+   "item": "financebench_id_01491",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 78,
+   "dataset": "financebench",
+   "item": "financebench_id_00288",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 79,
+   "dataset": "tatdqa",
+   "item": "22869fbea2bc86a141760ce9a81655b7",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 81,
+   "dataset": "tatdqa",
+   "item": "e65ec12a72ff750b30cc6177c8bb1899",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 82,
+   "dataset": "tatdqa",
+   "item": "ff7c1241d60558b35e99fe40fb20634d",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 83,
+   "dataset": "tatdqa",
+   "item": "bfa59cdb9860b60f23097cf93a0d53f9",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 84,
+   "dataset": "tatdqa",
+   "item": "941e08f0c9de256e74de7472019108e7",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 85,
+   "dataset": "tatdqa",
+   "item": "d2b7bc9e9acf6d3d002ea610fcd94b2d",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 86,
+   "dataset": "tatdqa",
+   "item": "f42bc5c0d0e50325be339ba6c2b4679a",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 87,
+   "dataset": "tatdqa",
+   "item": "5745196398b3689e34ad6098849b0269",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 88,
+   "dataset": "tatdqa",
+   "item": "90171f039b2b0af836e5594a59a87061",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 89,
+   "dataset": "tatdqa",
+   "item": "3bed05f9d97830572944c41f44e1784c",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 90,
+   "dataset": "tatdqa",
+   "item": "cb98a5845e486af8c03c95d863e49ec2",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 91,
+   "dataset": "tatdqa",
+   "item": "dde55142a54afa45adb02c4c1b56cebb",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 92,
+   "dataset": "tatdqa",
+   "item": "d21a09aa5feb3b37282f60848873e80e",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 94,
+   "dataset": "financebench",
+   "item": "financebench_id_00394",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 95,
+   "dataset": "financebench",
+   "item": "financebench_id_00299",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 96,
+   "dataset": "financebench",
+   "item": "financebench_id_00757",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 98,
+   "dataset": "tatdqa",
+   "item": "941d5dd463779070499ea058ec309fdb",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 99,
+   "dataset": "tatdqa",
+   "item": "92809a192aaf228d0c2ffab4a3730112",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 100,
+   "dataset": "tatdqa",
+   "item": "ad4fca09bbdeabb41f53b6a635834ef4",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 101,
+   "dataset": "tatdqa",
+   "item": "38174239d86b0583704faaee667b8465",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 102,
+   "dataset": "tatdqa",
+   "item": "261f089f925f41cf6f3a62b0e870858d",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 103,
+   "dataset": "financebench",
+   "item": "financebench_id_00839",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 104,
+   "dataset": "financebench",
+   "item": "financebench_id_01482",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 105,
+   "dataset": "financebench",
+   "item": "financebench_id_00585",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 106,
+   "dataset": "financebench",
+   "item": "financebench_id_03282",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 107,
+   "dataset": "financebench",
+   "item": "financebench_id_00702",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 109,
+   "dataset": "tatdqa",
+   "item": "ecf10c3ee91104a1f1e1e7385207e986",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 110,
+   "dataset": "financebench",
+   "item": "financebench_id_03031",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 111,
+   "dataset": "tatdqa",
+   "item": "3e95ce02cee8705baa3929045190803c",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 112,
+   "dataset": "tatdqa",
+   "item": "c0f850593350bd8776f80b40b644394d",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 113,
+   "dataset": "tatdqa",
+   "item": "550270d36f84104f8fb1b6cdc253c9b1",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 115,
+   "dataset": "tatdqa",
+   "item": "4dcb5786a1d46ccef164d9683d82024c",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 116,
+   "dataset": "financebench",
+   "item": "financebench_id_00917",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 117,
+   "dataset": "tatdqa",
+   "item": "1c018f70da0669d8b807e3e339b1933a",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 118,
+   "dataset": "tatdqa",
+   "item": "0589a3d4e18b828ea209dbfde73fdfc6",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 119,
+   "dataset": "tatdqa",
+   "item": "fdf9d0686f654620bfba01887a19d482",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 120,
+   "dataset": "tatdqa",
+   "item": "cee92c640ea9dff7f45d88cb473918e1",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 121,
+   "dataset": "tatdqa",
+   "item": "96035218ccce75bb4fb942af908495bd",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 122,
+   "dataset": "tatdqa",
+   "item": "083a3c3e78dfce4f66329e4c6165fb0f",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 123,
+   "dataset": "tatdqa",
+   "item": "97af9ba38b492fba7365a31477b5d218",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 124,
+   "dataset": "financebench",
+   "item": "financebench_id_01148",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 125,
+   "dataset": "tatdqa",
+   "item": "54ff3c7940ee85a3a1ab2a9e6c2b9f47",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 126,
+   "dataset": "tatdqa",
+   "item": "b45096147f3ef94ea034ba13671f3bce",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 127,
+   "dataset": "tatdqa",
+   "item": "97bd54f9e3a19194e08d60efcd8bacc6",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 128,
+   "dataset": "financebench",
+   "item": "financebench_id_00956",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 129,
+   "dataset": "financebench",
+   "item": "financebench_id_03531",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 130,
+   "dataset": "tatdqa",
+   "item": "45f09c693d54605341cb3d4bc198028a",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 131,
+   "dataset": "tatdqa",
+   "item": "b4da673b9f60e715f0d11c8c6355335b",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 132,
+   "dataset": "tatdqa",
+   "item": "1a1686826d991480019617b394396bcd",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 133,
+   "dataset": "tatdqa",
+   "item": "37eca418fd6c32c8be5aabde50adf196",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 134,
+   "dataset": "tatdqa",
+   "item": "56d9aa6afc1e09a1727aacc4c0435d45",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 135,
+   "dataset": "tatdqa",
+   "item": "761b0a082c3f0bc26c7f46e225625c65",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 136,
+   "dataset": "financebench",
+   "item": "financebench_id_04103",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 137,
+   "dataset": "tatdqa",
+   "item": "6359e9e55dce2c82a905cbd706157b0f",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 138,
+   "dataset": "tatdqa",
+   "item": "8672c940043ce90c4ab20460bcd7d856",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 139,
+   "dataset": "tatdqa",
+   "item": "8152fda50946d68c571959b7a2f28400",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 140,
+   "dataset": "tatdqa",
+   "item": "d06c686c798b7f12bb3217764a542527",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 141,
+   "dataset": "tatdqa",
+   "item": "1c1e1404389b5bf45037cc2e5900ba0e",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 142,
+   "dataset": "tatdqa",
+   "item": "7bba9531b1b9454bc77bfb38eeb570eb",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 144,
+   "dataset": "tatdqa",
+   "item": "a91f446212a41e5cd7d9e4eb3201408b",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 145,
+   "dataset": "financebench",
+   "item": "financebench_id_02981",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 146,
+   "dataset": "financebench",
+   "item": "financebench_id_00724",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 147,
+   "dataset": "tatdqa",
+   "item": "b32fbe08970b3b75ffdf4fae1bd17ed5",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 148,
+   "dataset": "tatdqa",
+   "item": "778142aab02a00d46b51c30091282bcf",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 149,
+   "dataset": "financebench",
+   "item": "financebench_id_00563",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 150,
+   "dataset": "tatdqa",
+   "item": "1a8d3dfa32a1e5e9b7b819fc471eafb7",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 151,
+   "dataset": "tatdqa",
+   "item": "bb760b7ecb4da859b857504164f4f398",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 152,
+   "dataset": "tatdqa",
+   "item": "bd0f932ec78b1a427866fa1296bc9536",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 154,
+   "dataset": "financebench",
+   "item": "financebench_id_06741",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 155,
+   "dataset": "financebench",
+   "item": "financebench_id_01198",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 156,
+   "dataset": "tatdqa",
+   "item": "10e3df9f6f165a446ad57ee5b9a1a1ad",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 157,
+   "dataset": "tatdqa",
+   "item": "0ff4afd650a5c72654aaa7c456cc7acb",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 159,
+   "dataset": "financebench",
+   "item": "financebench_id_03471",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 160,
+   "dataset": "tatdqa",
+   "item": "5121d00e4ac7e32d485d5f858f98bf6c",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 161,
+   "dataset": "financebench",
+   "item": "financebench_id_10499",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 163,
+   "dataset": "financebench",
+   "item": "financebench_id_06272",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 164,
+   "dataset": "financebench",
+   "item": "financebench_id_00807",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 165,
+   "dataset": "financebench",
+   "item": "financebench_id_00711",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 166,
+   "dataset": "tatdqa",
+   "item": "51bb4b74b6aaf4b922f04c3a180f3ef5",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 168,
+   "dataset": "tatdqa",
+   "item": "f6ff4d80f77fa971f45181d74143fe64",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 169,
+   "dataset": "tatdqa",
+   "item": "cdc4cb1874608297abf646a419466cb9",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 170,
+   "dataset": "tatdqa",
+   "item": "cab49a1f876963ed0269f717d565764e",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 171,
+   "dataset": "tatdqa",
+   "item": "247b29ff672119850a618a5e59edf29e",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 172,
+   "dataset": "tatdqa",
+   "item": "64c7630614968a36948c32c6b9046e35",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 173,
+   "dataset": "tatdqa",
+   "item": "5fbdfcb6a47b1714e3887cbfbd07bbb3",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 174,
+   "dataset": "tatdqa",
+   "item": "be7455024560f1e4fa6eea9d7d9f043f",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 175,
+   "dataset": "financebench",
+   "item": "financebench_id_01928",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 176,
+   "dataset": "tatdqa",
+   "item": "ffaeaa885f86bb9a34c7e987bedd4c0d",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 177,
+   "dataset": "tatdqa",
+   "item": "d91c6fd1744c86a2d69e606d5fbc864b",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 178,
+   "dataset": "financebench",
+   "item": "financebench_id_01484",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 179,
+   "dataset": "tatdqa",
+   "item": "99fc3dcbdfd2b2064b05c3163c392b0d",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 180,
+   "dataset": "financebench",
+   "item": "financebench_id_00995",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 181,
+   "dataset": "tatdqa",
+   "item": "14c6f0d59d7287cb1068e488da6a68ed",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 182,
+   "dataset": "tatdqa",
+   "item": "f887be399e155f5b72bea92210d080ec",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 183,
+   "dataset": "financebench",
+   "item": "financebench_id_00438",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 184,
+   "dataset": "tatdqa",
+   "item": "439b9a0e06b60878cdf976ad20ebca74",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 185,
+   "dataset": "tatdqa",
+   "item": "b2d71998bec64fb234c7b0f93a8ed6d3",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 186,
+   "dataset": "financebench",
+   "item": "financebench_id_01858",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 187,
+   "dataset": "tatdqa",
+   "item": "767ff18f6ca39a8ab83765bc72336a68",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 188,
+   "dataset": "financebench",
+   "item": "financebench_id_02119",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 189,
+   "dataset": "financebench",
+   "item": "financebench_id_00603",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 190,
+   "dataset": "tatdqa",
+   "item": "2238ca90aabc62318904de41b636cb91",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 191,
+   "dataset": "tatdqa",
+   "item": "2870200c1799c44402bc9135e7b68daf",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 192,
+   "dataset": "tatdqa",
+   "item": "1f2a210cb1aea186cb4cfe4e515200ca",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 193,
+   "dataset": "financebench",
+   "item": "financebench_id_00601",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 196,
+   "dataset": "tatdqa",
+   "item": "a0e58bcedbc82076f12bdbef7c585f7a",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 197,
+   "dataset": "tatdqa",
+   "item": "f45439ae7479de537c0e217ff510c8ff",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 198,
+   "dataset": "tatdqa",
+   "item": "68324de273806811f1265d9f003869f7",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 199,
+   "dataset": "financebench",
+   "item": "financebench_id_01474",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 200,
+   "dataset": "tatdqa",
+   "item": "7218d43d1c9d66badcf6f782891abd1f",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 201,
+   "dataset": "financebench",
+   "item": "financebench_id_01911",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 202,
+   "dataset": "tatdqa",
+   "item": "301267d446d625f23b6fe34ab2ea3d46",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 203,
+   "dataset": "tatdqa",
+   "item": "03579c594a67694969eec518db122b36",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 204,
+   "dataset": "tatdqa",
+   "item": "115c71e96bff99cbdbd4c7dff344e673",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 205,
+   "dataset": "financebench",
+   "item": "financebench_id_00651",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 206,
+   "dataset": "tatdqa",
+   "item": "31a78c37b86b0c1ac0dc4732131233e1",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 207,
+   "dataset": "tatdqa",
+   "item": "a232d237c226f8bcfdabfd8daad919fc",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 208,
+   "dataset": "tatdqa",
+   "item": "410a3757eb1cd3cc6f683369a8f9f790",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 209,
+   "dataset": "tatdqa",
+   "item": "d3916f1eb990b4f3086630052d8d8216",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 210,
+   "dataset": "tatdqa",
+   "item": "ac543087b7cc0bc8ab7cc531f117e33f",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 211,
+   "dataset": "tatdqa",
+   "item": "f1e72cf56934e53d66461e6e345778eb",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 212,
+   "dataset": "financebench",
+   "item": "financebench_id_00216",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 213,
+   "dataset": "tatdqa",
+   "item": "5da5c8d73c3c37c90a98aecb193f42df",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 214,
+   "dataset": "financebench",
+   "item": "financebench_id_01079",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 215,
+   "dataset": "tatdqa",
+   "item": "18215b5f92b53e7dc9e7af68725e9905",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 216,
+   "dataset": "tatdqa",
+   "item": "366592e678b67560622c816b4199b9fa",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 217,
+   "dataset": "tatdqa",
+   "item": "ca3b22acafffb620d3deda515bbccf57",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 218,
+   "dataset": "tatdqa",
+   "item": "d5456ca70e50cb5a4a03b3cacb4c16e4",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 219,
+   "dataset": "tatdqa",
+   "item": "e76b38c1454e7f17d0c2892c73b97a63",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 220,
+   "dataset": "tatdqa",
+   "item": "28cfe0e549e18323cd9f1b0f1f49d85f",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 221,
+   "dataset": "financebench",
+   "item": "financebench_id_00859",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 222,
+   "dataset": "tatdqa",
+   "item": "f9b4661a1bafc824ab65e2b0f06ff408",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 223,
+   "dataset": "tatdqa",
+   "item": "f55ccd949b0a3dd30fbc4839cbafaf59",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 225,
+   "dataset": "tatdqa",
+   "item": "43558cd1737dec09eeca71cf7bed5ff2",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 226,
+   "dataset": "financebench",
+   "item": "financebench_id_07661",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 227,
+   "dataset": "tatdqa",
+   "item": "e622ad62ef2f1691f1efa1041dce4caf",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 228,
+   "dataset": "tatdqa",
+   "item": "be8db915b2ba42bab344fdd800b051e5",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 229,
+   "dataset": "tatdqa",
+   "item": "62afbd1d4e987a0cb3193b11523d0dfd",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 231,
+   "dataset": "tatdqa",
+   "item": "a3cf146e980b2ff2f80d9784df890ffe",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 233,
+   "dataset": "tatdqa",
+   "item": "7ea23fac5abbbb07a0d6f77a15340f22",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 234,
+   "dataset": "tatdqa",
+   "item": "586b24199ab25b1747ae3573492f1ccb",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 235,
+   "dataset": "tatdqa",
+   "item": "818ebfade2f5f388d98b53264bb3828c",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 236,
+   "dataset": "tatdqa",
+   "item": "2e9c9c0802108074fb0a3ba6dd007dca",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 237,
+   "dataset": "financebench",
+   "item": "financebench_id_02416",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 238,
+   "dataset": "financebench",
+   "item": "financebench_id_10136",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 239,
+   "dataset": "tatdqa",
+   "item": "969b3cf6be0471769793bb547619c228",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 240,
+   "dataset": "financebench",
+   "item": "financebench_id_00882",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 241,
+   "dataset": "tatdqa",
+   "item": "88ad3ad09c49794a4f9eb1e793dddb79",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 242,
+   "dataset": "tatdqa",
+   "item": "d36fbc7164815665e51507e087e10e21",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 244,
+   "dataset": "tatdqa",
+   "item": "ed4499c93941e3a171f0eb13065db6df",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 245,
+   "dataset": "financebench",
+   "item": "financebench_id_01902",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 246,
+   "dataset": "tatdqa",
+   "item": "fc58bb9998b44e3423e5f6aa7df7b028",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 247,
+   "dataset": "tatdqa",
+   "item": "db7ae0b97bdd12d5450ddffb65c38b55",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 248,
+   "dataset": "tatdqa",
+   "item": "a97fbfe924092a6c5a4986926b369287",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 249,
+   "dataset": "tatdqa",
+   "item": "469d98ce33076fd2f2c7edb96cead1ba",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 250,
+   "dataset": "tatdqa",
+   "item": "395eb8fd76d91164ae7c37657920dbfd",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 251,
+   "dataset": "financebench",
+   "item": "financebench_id_04302",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 252,
+   "dataset": "tatdqa",
+   "item": "3b20cbd48416759c1c82b014f5c3514c",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 253,
+   "dataset": "tatdqa",
+   "item": "f150122a8ccd8e76585d982c10a41e79",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 254,
+   "dataset": "tatdqa",
+   "item": "9e911ea40c0dbbf82a7b521e15d35903",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 255,
+   "dataset": "financebench",
+   "item": "financebench_id_01912",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 256,
+   "dataset": "tatdqa",
+   "item": "ff8dbc3324ba94ad452c188825534276",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 257,
+   "dataset": "tatdqa",
+   "item": "42b385a45fc0870e69eff4601efcea81",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 258,
+   "dataset": "tatdqa",
+   "item": "4cbfb35edba50a8f1b0181f045efabae",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 259,
+   "dataset": "financebench",
+   "item": "financebench_id_01091",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 260,
+   "dataset": "financebench",
+   "item": "financebench_id_07507",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 261,
+   "dataset": "tatdqa",
+   "item": "fb3e2a1e1353832d9701476cc0b8952f",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 262,
+   "dataset": "tatdqa",
+   "item": "4bfbc20a3b2a7e77c346635c47a0a326",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 263,
+   "dataset": "financebench",
+   "item": "financebench_id_04700",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 264,
+   "dataset": "tatdqa",
+   "item": "75b650843c8490b8e97800106458054e",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 265,
+   "dataset": "tatdqa",
+   "item": "859f3272b66f2fe0319ad90d99a02725",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 266,
+   "dataset": "tatdqa",
+   "item": "9e40289691711fd382cca12084f46319",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 267,
+   "dataset": "tatdqa",
+   "item": "5aaaa565f283fe137e37587c4264d3a5",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 268,
+   "dataset": "financebench",
+   "item": "financebench_id_00566",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 269,
+   "dataset": "tatdqa",
+   "item": "140f7329a84a94f9ec61c5814274584c",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 270,
+   "dataset": "tatdqa",
+   "item": "c4c9dd2c462a2e469412cea963f61218",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 271,
+   "dataset": "tatdqa",
+   "item": "db1107483af4d2c267972a5dcb6a86ca",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 272,
+   "dataset": "tatdqa",
+   "item": "8acd452c17247277e3357458a0eb40da",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 273,
+   "dataset": "tatdqa",
+   "item": "fc285c7ae9eda4ee2a46ae6427a34f8c",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 274,
+   "dataset": "tatdqa",
+   "item": "492f7928cab62a51877bac630a15982e",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 275,
+   "dataset": "tatdqa",
+   "item": "cd829f7a1d9f9794b89ff98c3abc5f3a",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 276,
+   "dataset": "tatdqa",
+   "item": "45a8bae7562a5f1dbdfcdf2dd4a8a104",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 277,
+   "dataset": "tatdqa",
+   "item": "e152392e929647248d77b6d3bf9f285b",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 278,
+   "dataset": "financebench",
+   "item": "financebench_id_03838",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 279,
+   "dataset": "tatdqa",
+   "item": "378e7d4145f1a55d9b9c3c256706ab27",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 280,
+   "dataset": "tatdqa",
+   "item": "a2aee8fbc00c2c220a8cb7e5214fc17e",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 281,
+   "dataset": "tatdqa",
+   "item": "880f3d970b2e7e51e2d2200733264b72",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 282,
+   "dataset": "financebench",
+   "item": "financebench_id_04412",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 283,
+   "dataset": "financebench",
+   "item": "financebench_id_00460",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 284,
+   "dataset": "tatdqa",
+   "item": "d81b95d99cd4fac56194b2143cfaa925",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 285,
+   "dataset": "financebench",
+   "item": "financebench_id_00283",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 286,
+   "dataset": "tatdqa",
+   "item": "9615d75024879105384e2f8820df7f1b",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 287,
+   "dataset": "tatdqa",
+   "item": "89d314a16898cd5fe0f8abcd43cec4f5",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 288,
+   "dataset": "financebench",
+   "item": "financebench_id_03849",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 289,
+   "dataset": "tatdqa",
+   "item": "e6d189392b0cb93ce9c8d10a29a37005",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 290,
+   "dataset": "tatdqa",
+   "item": "9056a1ff4e2facdb93f139a8f7c60a65",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 291,
+   "dataset": "financebench",
+   "item": "financebench_id_01290",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 292,
+   "dataset": "tatdqa",
+   "item": "c2e7eda7147e8c3a9b1f6b230d869de3",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 294,
+   "dataset": "tatdqa",
+   "item": "8492e266df026d393f47f6e4a33642b9",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 295,
+   "dataset": "tatdqa",
+   "item": "ba2db0dc8a45d38829ca800e93081bdf",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 296,
+   "dataset": "tatdqa",
+   "item": "44c87be78fc887a1b92b03c2fe97aacf",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 297,
+   "dataset": "tatdqa",
+   "item": "9f2faec4a47ac9adf6366f5ac272ed5e",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 298,
+   "dataset": "tatdqa",
+   "item": "fb6d26cc34253714ca09a623b7cadaa7",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 299,
+   "dataset": "tatdqa",
+   "item": "18420916fc7aca096e629c0d2e1d83ed",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 300,
+   "dataset": "tatdqa",
+   "item": "28261ac496f91f891d967a13c5f69a55",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 301,
+   "dataset": "tatdqa",
+   "item": "9d1eabd611d608784ff672dab17ca222",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 302,
+   "dataset": "tatdqa",
+   "item": "4402d5c57f53d23d6bdfe28ffdca56cb",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 303,
+   "dataset": "tatdqa",
+   "item": "fa64104d2b254454e60202e0c24ff9dc",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 304,
+   "dataset": "tatdqa",
+   "item": "63fffb36e0042affba1d4d1af514000c",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 305,
+   "dataset": "tatdqa",
+   "item": "a606d27bdaff64483afbf0eedd327de5",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 306,
+   "dataset": "tatdqa",
+   "item": "c8495e802204f9dedbf0be6a56b8cc5f",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 307,
+   "dataset": "tatdqa",
+   "item": "414b4ef29d5fb8114a86f0d8a33ddace",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 308,
+   "dataset": "tatdqa",
+   "item": "f89b68a5ad4dbadaedd8cea443ebce4c",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 309,
+   "dataset": "tatdqa",
+   "item": "b4470f5ef49cd05739b7bdf49a8ad6d4",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 310,
+   "dataset": "tatdqa",
+   "item": "cd4b68e7bb55520f49b0829cdf99ba1f",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 311,
+   "dataset": "financebench",
+   "item": "financebench_id_00080",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 312,
+   "dataset": "tatdqa",
+   "item": "8672104278996c87094a74016c6e2ffb",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 313,
+   "dataset": "financebench",
+   "item": "financebench_id_04660",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 315,
+   "dataset": "tatdqa",
+   "item": "1a255e23c871b9768bf623d2e1d55ea3",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 316,
+   "dataset": "tatdqa",
+   "item": "31690db112b0158f1066cb7bc8a4b196",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 317,
+   "dataset": "tatdqa",
+   "item": "c068041c9dd065c112e70e2a7902d5c0",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 318,
+   "dataset": "tatdqa",
+   "item": "e73e1106a4481d755a214d18e515052e",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 319,
+   "dataset": "tatdqa",
+   "item": "b4fe187360f1b3c591ace5616652de34",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 320,
+   "dataset": "tatdqa",
+   "item": "39ddcf06e1f70990754df910ce82d4ca",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 321,
+   "dataset": "tatdqa",
+   "item": "bbe3841c8b26497b20d8b187fb0a5876",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 322,
+   "dataset": "tatdqa",
+   "item": "bc518157d2271cd6bc9d7e34b94daba6",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 323,
+   "dataset": "tatdqa",
+   "item": "c91185569a4dee8ffc347ca66f16797e",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 324,
+   "dataset": "tatdqa",
+   "item": "2b2ae07714542bdb9e149e6dfeb94d5c",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 325,
+   "dataset": "tatdqa",
+   "item": "b6c20dd99217f7b378b036e06a9104dd",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 326,
+   "dataset": "tatdqa",
+   "item": "1d5aea847254a9c3a9771b7b1a9ae40b",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 327,
+   "dataset": "tatdqa",
+   "item": "92c70ed1c526199e5634e650dc585bb6",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 328,
+   "dataset": "tatdqa",
+   "item": "c10a228df13517c3f2312d1b281822f2",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 329,
+   "dataset": "tatdqa",
+   "item": "c3f167d0fa69423cf8289b65ff51bfa3",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 330,
+   "dataset": "tatdqa",
+   "item": "d633fb7c75f19f95fc12d94db81cfd18",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 331,
+   "dataset": "financebench",
+   "item": "financebench_id_00669",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 332,
+   "dataset": "financebench",
+   "item": "financebench_id_00822",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 333,
+   "dataset": "financebench",
+   "item": "financebench_id_00591",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 334,
+   "dataset": "tatdqa",
+   "item": "cbd8dbbfd83ed80e7407cf242fb462d7",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 335,
+   "dataset": "tatdqa",
+   "item": "4d01ba962642e28c284761f7f8edde1e",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 336,
+   "dataset": "financebench",
+   "item": "financebench_id_01279",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 337,
+   "dataset": "tatdqa",
+   "item": "4c9ee3a62029fd94fd8978737cb3276a",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 338,
+   "dataset": "tatdqa",
+   "item": "db7c302d1e4c5bd19dba0aa072dddfb8",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 339,
+   "dataset": "tatdqa",
+   "item": "99e126d3fa147205801f585122a185e0",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 340,
+   "dataset": "tatdqa",
+   "item": "e602e37b68c7bd220e11cc8e92443e1c",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 341,
+   "dataset": "tatdqa",
+   "item": "5bd7ea8469c87b6cde53c6c825d5e8e0",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 342,
+   "dataset": "tatdqa",
+   "item": "6d013bccee58f84baaba0c4db185638b",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 343,
+   "dataset": "tatdqa",
+   "item": "4e9a626a215b7ae7fadf51fe9008af70",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 344,
+   "dataset": "financebench",
+   "item": "financebench_id_03473",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 345,
+   "dataset": "financebench",
+   "item": "financebench_id_04854",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 346,
+   "dataset": "tatdqa",
+   "item": "1b4108dfea9cc5047328dbdc7d31e766",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 347,
+   "dataset": "tatdqa",
+   "item": "375cec088614265ac90eee5635125b50",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 348,
+   "dataset": "tatdqa",
+   "item": "654817e4e8755bc7c2059eaac4935247",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 349,
+   "dataset": "financebench",
+   "item": "financebench_id_00302",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 350,
+   "dataset": "tatdqa",
+   "item": "dc79b98af1a6a083c53ee4ee3a2c0f2c",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 351,
+   "dataset": "tatdqa",
+   "item": "b67b0fd4c4ce82e751f38b17ba47c85c",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 352,
+   "dataset": "tatdqa",
+   "item": "f15999bcda751371eeb89a7a17122509",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 353,
+   "dataset": "tatdqa",
+   "item": "3866ee2e9510647061e1bbc60e0baa24",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 354,
+   "dataset": "financebench",
+   "item": "financebench_id_00941",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 356,
+   "dataset": "tatdqa",
+   "item": "9587343e21d8d01ebac0c6ef5472dc3a",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 357,
+   "dataset": "financebench",
+   "item": "financebench_id_00605",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 358,
+   "dataset": "tatdqa",
+   "item": "f5dc025c5e3b7b49a4b72f32a4ef78fb",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 359,
+   "dataset": "tatdqa",
+   "item": "9dda554c4eea89b852b47ca6b7bd6d55",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 360,
+   "dataset": "financebench",
+   "item": "financebench_id_01487",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 361,
+   "dataset": "tatdqa",
+   "item": "aed11f116a0b4b2cbddaf5e095c59153",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 362,
+   "dataset": "financebench",
+   "item": "financebench_id_10130",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 363,
+   "dataset": "financebench",
+   "item": "financebench_id_00494",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 364,
+   "dataset": "tatdqa",
+   "item": "2947e0d29c04b67fb325542e66c1c027",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 365,
+   "dataset": "tatdqa",
+   "item": "c05690e3ad65a07ef1df2905bd899139",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 366,
+   "dataset": "tatdqa",
+   "item": "544a8b8b0d243e3d3e5c6199ccf968df",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 367,
+   "dataset": "financebench",
+   "item": "financebench_id_01935",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 368,
+   "dataset": "tatdqa",
+   "item": "51af14d5cc53971b2408222f61104ee3",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 369,
+   "dataset": "financebench",
+   "item": "financebench_id_00464",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 370,
+   "dataset": "tatdqa",
+   "item": "d8e5bb0f3e0dd8972af287969c7ed718",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 371,
+   "dataset": "financebench",
+   "item": "financebench_id_01490",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 372,
+   "dataset": "financebench",
+   "item": "financebench_id_00678",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 373,
+   "dataset": "financebench",
+   "item": "financebench_id_00705",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 374,
+   "dataset": "tatdqa",
+   "item": "c9e84f7cba3dea8ec062cf4f1117edfe",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 375,
+   "dataset": "tatdqa",
+   "item": "b9bdfe0738767c12fcc4c79ab2b35fdd",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 376,
+   "dataset": "tatdqa",
+   "item": "0103b1e44ef0047d788e2cd47d5e7f8c",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 377,
+   "dataset": "tatdqa",
+   "item": "0b268aa13efe3e52409849e3cd1b711c",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 378,
+   "dataset": "tatdqa",
+   "item": "8eb759d145aa8fecc782bc92a0b92b1f",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 379,
+   "dataset": "tatdqa",
+   "item": "93d44e0df8d4de33d1a01d7df9960dfb",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 380,
+   "dataset": "financebench",
+   "item": "financebench_id_05718",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 381,
+   "dataset": "financebench",
+   "item": "financebench_id_00005",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 382,
+   "dataset": "financebench",
+   "item": "financebench_id_04784",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 383,
+   "dataset": "tatdqa",
+   "item": "5c1951e48fc9af2e845a98a93f63e711",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 384,
+   "dataset": "financebench",
+   "item": "financebench_id_03882",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 385,
+   "dataset": "tatdqa",
+   "item": "12706693199fd774f07989b1362d92ea",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 386,
+   "dataset": "tatdqa",
+   "item": "57e30b53726681ba8cf4e09b08d135ab",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 387,
+   "dataset": "tatdqa",
+   "item": "76fcf6b0bf227d2e506aee1910f497cf",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 388,
+   "dataset": "tatdqa",
+   "item": "5d6d3236d5522bd0285655a76feff18a",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 389,
+   "dataset": "tatdqa",
+   "item": "5de6da668a88fedc4adf1fb99af17431",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 390,
+   "dataset": "tatdqa",
+   "item": "dcf3008c61d97c04c7dd9fc741aa28af",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 391,
+   "dataset": "tatdqa",
+   "item": "114006f0423a8985c53cc8f3f90a3edf",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 392,
+   "dataset": "tatdqa",
+   "item": "3111bd0fd3138287e5e124b10d7f9b18",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 394,
+   "dataset": "tatdqa",
+   "item": "9e3547e9fa6ea1ebd5e33d4cc13cd494",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 395,
+   "dataset": "tatdqa",
+   "item": "96001639694bbc41d94c31107a8ae0ea",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 396,
+   "dataset": "tatdqa",
+   "item": "4e47154be32857052c94badee723e437",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 397,
+   "dataset": "tatdqa",
+   "item": "6c585271e74c8cc6d967b2296a727986",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 398,
+   "dataset": "tatdqa",
+   "item": "5daf2c91d3b8cacd5370d907d95f0e96",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 399,
+   "dataset": "tatdqa",
+   "item": "0a7767ec26c3d679e7e1cb78b9aa155a",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 400,
+   "dataset": "financebench",
+   "item": "financebench_id_00222",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 401,
+   "dataset": "tatdqa",
+   "item": "5df9d6b9c0dda5ed0517d87d86dc6d0b",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 402,
+   "dataset": "tatdqa",
+   "item": "6eb998188752bbe35e723cadd8b492e8",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 403,
+   "dataset": "tatdqa",
+   "item": "e198d6dc9f95e12d962246c0c5fe5c3f",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 404,
+   "dataset": "tatdqa",
+   "item": "9e6ca7d2aed6e8449e3010e00665c10b",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 405,
+   "dataset": "tatdqa",
+   "item": "15f17f90e7f8f4fa381627277244c930",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 406,
+   "dataset": "tatdqa",
+   "item": "2e7d0e6099ef5431e0ce2ca15d0cc9d9",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 407,
+   "dataset": "financebench",
+   "item": "financebench_id_00407",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 408,
+   "dataset": "financebench",
+   "item": "financebench_id_00517",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 409,
+   "dataset": "tatdqa",
+   "item": "cd2b485f2b5b6b11298c3fbdb51eb7ef",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 410,
+   "dataset": "tatdqa",
+   "item": "ea04ef99bd2e5a0ec0abda707cb3b52a",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 411,
+   "dataset": "financebench",
+   "item": "financebench_id_01476",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 412,
+   "dataset": "financebench",
+   "item": "financebench_id_00552",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 413,
+   "dataset": "tatdqa",
+   "item": "32cb94c563c3916f04128616e2daf764",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 414,
+   "dataset": "tatdqa",
+   "item": "72c929e4a9b0f9d67fbb36053b1f7ae8",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 415,
+   "dataset": "tatdqa",
+   "item": "121bb93b555953a400fa69759f06e298",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 416,
+   "dataset": "tatdqa",
+   "item": "d82ccbf862bbea0c2a60bf0f08df9c5d",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 417,
+   "dataset": "tatdqa",
+   "item": "dcb13c20ecad9283e7858b374a7fd7ad",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 418,
+   "dataset": "financebench",
+   "item": "financebench_id_01936",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 419,
+   "dataset": "financebench",
+   "item": "financebench_id_02608",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 420,
+   "dataset": "tatdqa",
+   "item": "200c49c9af38ccc05eb04a1b4f96e34c",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 421,
+   "dataset": "tatdqa",
+   "item": "606638be4fabfb030bc7605fce54eea1",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 423,
+   "dataset": "tatdqa",
+   "item": "5b58316f57ec99ca775af0bdce0b849f",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 424,
+   "dataset": "tatdqa",
+   "item": "c337578f8b48abe45e5b94bf7c50bd59",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 425,
+   "dataset": "tatdqa",
+   "item": "a64fcaa5b8d251906fe0ee2eb98bf789",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 426,
+   "dataset": "tatdqa",
+   "item": "b61dee37148951299cb73427e1e23dbd",
+   "arms": [
+    "AGb",
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 427,
+   "dataset": "financebench",
+   "item": "financebench_id_04417",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 428,
+   "dataset": "tatdqa",
+   "item": "24021e3ead6a74ff7d07f1af02068bed",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 429,
+   "dataset": "financebench",
+   "item": "financebench_id_00521",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 430,
+   "dataset": "tatdqa",
+   "item": "43c792d0803c8cd37130be5e06db5ebc",
+   "arms": [
+    "B1",
+    "AGb",
+    "AGa"
+   ]
+  },
+  {
+   "block": 431,
+   "dataset": "tatdqa",
+   "item": "849f7583cad2db9f290b1c2fc45ad332",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 432,
+   "dataset": "financebench",
+   "item": "financebench_id_00799",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  },
+  {
+   "block": 433,
+   "dataset": "tatdqa",
+   "item": "d2d871c75dd5388cca621066931c2725",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 434,
+   "dataset": "tatdqa",
+   "item": "f6647f46037f82005ef3f04cda1052d3",
+   "arms": [
+    "AGa",
+    "B1",
+    "AGb"
+   ]
+  },
+  {
+   "block": 435,
+   "dataset": "tatdqa",
+   "item": "c22c73c764d0e502810da5391f4538ad",
+   "arms": [
+    "AGb",
+    "AGa",
+    "B1"
+   ]
+  },
+  {
+   "block": 436,
+   "dataset": "tatdqa",
+   "item": "ea536b3ee6ad542b8ba6ac286f69708a",
+   "arms": [
+    "B1",
+    "AGa",
+    "AGb"
+   ]
+  },
+  {
+   "block": 437,
+   "dataset": "tatdqa",
+   "item": "5002aeb4d7417fa1b0b5dca12923bdbd",
+   "arms": [
+    "AGa",
+    "AGb",
+    "B1"
+   ]
+  }
+ ]
+}
