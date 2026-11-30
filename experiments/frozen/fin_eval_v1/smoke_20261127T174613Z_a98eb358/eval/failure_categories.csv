@@ -1,0 +1,5 @@
+dataset,failure,AGa,B1
+financebench,abstained_evidence_partly_seen,0,1
+financebench,abstained_evidence_seen,1,0
+financebench,wrong_evidence_not_seen,0,1
+tatdqa,wrong_span,1,1

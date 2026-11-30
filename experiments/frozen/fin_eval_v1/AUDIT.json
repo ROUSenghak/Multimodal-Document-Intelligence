@@ -1,0 +1,162 @@
+{
+ "package": "experiments/frozen/fin_eval_v1",
+ "passed": 31,
+ "total": 31,
+ "checks": [
+  {
+   "check": "spec sha256 in settings equals the committed spec",
+   "ok": true,
+   "detail": "7485b1682579fa9b7e0f20f095f7d39541b6f173561cf9a340ec4dc7c73d1ab8"
+  },
+  {
+   "check": "totals.json names the same spec",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "every measured module matches the spec's code fingerprint",
+   "ok": true,
+   "detail": "11 files"
+  },
+  {
+   "check": "settings mode is full",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "408 blocks",
+   "ok": true,
+   "detail": "408"
+  },
+  {
+   "check": "108 FinanceBench + 300 TAT-DQA blocks",
+   "ok": true,
+   "detail": "{'tatdqa': 300, 'financebench': 108}"
+  },
+  {
+   "check": "each block lists the 3 arms once",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1224 episode records",
+   "ok": true,
+   "detail": "1224"
+  },
+  {
+   "check": "episodes executed exactly in the seeded block and arm order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "no item repeated across blocks",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "every episode status ok",
+   "ok": true,
+   "detail": "Counter({'ok': 1224})"
+  },
+  {
+   "check": "every episode live (no offline placeholder)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "no B1 reply-cache hit (all fresh requests)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "each agent episode starts from B1's retrieved pages of the same block",
+   "ok": true,
+   "detail": "816/816"
+  },
+  {
+   "check": "agent calls per episode <= 8",
+   "ok": true,
+   "detail": "max 8"
+  },
+  {
+   "check": "agent charged per episode <= $0.03 cap",
+   "ok": true,
+   "detail": "max 0.023171"
+  },
+  {
+   "check": "calls log: attempts = agent calls + B1 answers",
+   "ok": true,
+   "detail": "{'attempt': 2739, 'answer': 408, 'agent_call': 2331, 'agent_answer': 816}"
+  },
+  {
+   "check": "api_calls in totals equals attempts",
+   "ok": true,
+   "detail": "2739"
+  },
+  {
+   "check": "every call served by gpt-6-luna",
+   "ok": true,
+   "detail": "{'gpt-6-luna': 2739}"
+  },
+  {
+   "check": "every agent call status ok",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "charged sum equals totals.json",
+   "ok": true,
+   "detail": "4.527327"
+  },
+  {
+   "check": "observed sum equals totals.json",
+   "ok": true,
+   "detail": "1.177241"
+  },
+  {
+   "check": "charged sum equals the episodes' charged sum",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "session spend under the $8.00 ceiling",
+   "ok": true,
+   "detail": "4.527327"
+  },
+  {
+   "check": "episodes.csv has 1224 rows",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "summary counts equal the episode table",
+   "ok": true,
+   "detail": "{'tatdqa/B1': {'wrong': 128, 'correct': 140, 'abstained': 26, 'error': 6}, 'tatdqa/AGb': {'wrong': 89, 'correct': 180, 'abstained': 31}, 'tatdqa/AGa': {'wrong': 94, 'correct': 173, 'abstained': 33}, 'financebench/B1': {'abstained': 47, 'pending': 47, 'wrong': 10, 'correct': 4}, 'financebench/AGb': {'wrong': 11, 'abstained': 13, 'correct': 17, 'pending': 67}, 'financebench/AGa': {'abstained': 16, 'pending': 68, 'correct': 17, 'wrong': 7}}"
+  },
+  {
+   "check": "TAT-DQA AG - B1 recomputed",
+   "ok": true,
+   "detail": "0.1217"
+  },
+  {
+   "check": "TAT-DQA replicate agreement recomputed",
+   "ok": true,
+   "detail": "0.9500"
+  },
+  {
+   "check": "owner queue has no arm column",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "owner queue unlabelled",
+   "ok": true,
+   "detail": "138"
+  },
+  {
+   "check": "owner queue size consistent with episodes awaiting a label (queue <= episodes)",
+   "ok": true,
+   "detail": "queue 138, episodes awaiting 182"
+  }
+ ]
+}

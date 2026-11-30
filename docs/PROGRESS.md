@@ -13,11 +13,34 @@ The single place that records what is done, what is running, what each decision 
 | E9 Stage 2 (354 calls) | **done: `no_meaningful_gain`** (S-v1). B1 unchanged. Independent audit 47/47. S-v2 labelled by the owner (`e9_scoring_v2`): A1 − B1s +0.020, verdict unchanged | `experiments/frozen/e9/`, notebook 08 |
 | E10 agentic reader (spec `25cd488`, smoke, 354-item run) | **done: `regression`** by the frozen broken-ratio rule (AGb 17 fixed / 9 broken), with +8 questions net in both replicates (45 → 53 of 102) and evidence recall of pages seen 0.726 → 0.866. B1 unchanged. Audit 31/31 (32/32 with the package sums). S-v2 labelled by the owner (`e10_scoring_v2`): +0.089 [+0.017, +0.177], p 0.025, verdict unchanged. $0.473 | `experiments/frozen/e10/`, notebook 10 |
 | Application (B1 with live ColQwen2, cache, CLI, UI) | **built, reviewed, verified live.** 200 tests pass. Three live calls reproduced frozen E8 L-B1 requests, tokens and answers exactly. The live *encoder* is checked by notebook 09's parity gate | `src/visualdoc/{visual_index,app,web}.py`, commit `041827f` |
-| VisualDoc AI v1.0 (financial assistant, optional bounded agent) | **built; smoke passed all 4 gates; deviations D1–D3 and the full run approved 2026-11-30.** Smoke, 6 development questions: B1 3/6, AGa 4/6 correct. The calculator refused a correctly sourced FinanceBench ratio (period rule), so the agent abstained. 353 tests: 352 pass, 1 known x86 OCR failure. GPU encoder parity gate **failed** (81/118). $0.042887 charged | `docs/v1_implementation_contract.md`, `docs/application.md` §7–8, notebook 11, `experiments/runs/fin_eval/smoke_20261127T174613Z_a98eb358/` |
+| VisualDoc AI v1.0 (financial assistant, optional bounded agent) | **full evaluation done, audited 31/31, frozen (2026-11-30); FinanceBench owner labels pending.** TAT-DQA (300): B1 46.7 %, AGa 57.7 %, AGb 60.0 %; AG − B1 **+12.2 pts** [+6.6, +17.6], p 6e-5. FinanceBench (108): 138 blind items await labels; bounds B1 3.7–47.2 %, AG 15.7–78.7 %; evidence recall of pages seen 0.45 → 0.83. $4.527 charged / $1.177 observed | `experiments/frozen/fin_eval_v1/`, notebook 11, `experiments/specs/fin_eval_v1_deviations.md` |
 | Final held-out evaluation | **done, audited, frozen** (`c6c450d`). C1 B1 0.427; C2 `visual_retrieval_confirmed` (+0.119); C3 `a1_gain_supported` (+0.021, secondary). $0.993 | `experiments/frozen/final/` |
 | Documentation (README, architecture, report, reproducibility, demo) | written; final-evaluation results are still to be added | `README.md`, `docs/{research_report,architecture,reproducibility}.md` |
 
 ## Decisions and their reasons
+
+### 2026-11-30 — v1.0 financial evaluation: full run executed, audited and frozen
+
+- **Run.** `full_20261130T134107Z_6559626c`, commit `596e8d4`, 13:40:55–17:39:52 UTC.
+  - 1,224 episodes (408 blocks × B1, AGa, AGb), all `ok`.
+  - 2,739 calls, all served by `gpt-6-luna`.
+  - No retry, cache hit or stop-rule event.
+  - $4.527327 charged of the $8.00 ceiling; $1.177241 observed.
+- **Frozen package:** `experiments/frozen/fin_eval_v1/`. It holds the raw episodes, the per-call log, the evaluation tables before labels, the blind owner queue, the smoke run, the executed notebooks and the logs. Its independent audit passes 31/31 checks.
+- **TAT-DQA (complete).** B1 140/300, AGa 173/300, AGb 180/300.
+  - AG − B1: +0.122 [+0.066, +0.176], p 6e-5.
+  - 53 questions fixed and 16 broken in both replicates. The replicates agree on 95 % of questions.
+  - B1's 66 arithmetic errors fall to 8–9 with the calculator. The agent adds span errors (58/56 vs 47) and abstentions.
+- **FinanceBench (provisional).** 138 blind items await the owner's labels.
+  - On the 39 questions resolved in all arms: AG − B1 +0.333 [+0.216, +0.463], with 11 fixed and 0 broken. This subset favours the agent, because B1's abstentions resolve without a label.
+  - B1 abstains on 47 questions, 41 of them with no evidence page among its top 4. Agent search raises evidence recall of pages seen from 0.452 to 0.832.
+- **Product findings, not fixed** (the protocol is frozen; candidates for v1.0.1):
+  - **Long dot-leader quotes.** 6 B1 replies hit the 800-token limit. Slow fuzzy quote matching causes the 3,146 s and 536 s agent episodes.
+  - **Calculator refusals.** 60 % of calculator calls are refused, mostly by the provenance checks.
+- **Reporting gaps:**
+  - the spec's secondary TAT-DQA "official-style EM" was never implemented, so it is not reported;
+  - no scanned acceptance set was supplied.
+- **Next for the owner:** label `owner_queue_unlabelled.csv` (`correct` / `wrong` / `unsure`). The evaluation cell then gives the final FinanceBench numbers.
 
 ### 2026-11-30 — v1.0 financial evaluation: owner approvals, deviations D1–D3, protocol amended before the full run
 
@@ -425,6 +448,7 @@ The single place that records what is done, what is running, what each decision 
 | 2026-11-26 | Final evaluation smoke + full | 6 + 2,079 | 0.003216 + 0.990233 = **0.993449** | 2.50 |
 | 2026-11-27 | E10 smoke (26 calls + 1 failed locally) + full (899 calls) | 27 + 899 | 0.017513 (charged) + 0.455862 = **0.473375** | 3.50 |
 | 2026-11-27 | v1.0 fin_eval smoke (B1 + AGa, 6 questions) | 26 | 0.042887 charged (0.013137 observed) | 5.00 (session) |
+| 2026-11-30 | v1.0 fin_eval full (B1 + AGa + AGb, 408 questions) | 2,739 | **1.177241 observed** (4.527327 charged) | 8.00 (session, charged) |
 
 E9's cumulative ceiling is **$0.50** (authorised by the owner on 2026-11-25). Planned upper bound: smoke $0.006847 + full $0.368866.
 

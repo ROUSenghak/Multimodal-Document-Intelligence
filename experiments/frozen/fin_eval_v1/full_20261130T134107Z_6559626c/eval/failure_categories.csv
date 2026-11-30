@@ -1,0 +1,16 @@
+dataset,failure,AGa,AGb,B1
+financebench,abstained_evidence_not_seen,3,2,41
+financebench,abstained_evidence_partly_seen,0,1,3
+financebench,abstained_evidence_seen,13,10,3
+financebench,awaiting_owner_label,68,67,47
+financebench,wrong_evidence_not_seen,0,1,1
+financebench,wrong_evidence_partly_seen,1,1,1
+financebench,wrong_evidence_seen,6,9,8
+tatdqa,abstained,33,31,26
+tatdqa,api_or_schema_error,0,0,6
+tatdqa,wrong_arithmetic_no_calculator,8,9,66
+tatdqa,wrong_count_no_calculator,3,3,4
+tatdqa,wrong_interpretation,9,6,0
+tatdqa,wrong_multi-span,11,10,11
+tatdqa,wrong_operands,5,5,0
+tatdqa,wrong_span,58,56,47

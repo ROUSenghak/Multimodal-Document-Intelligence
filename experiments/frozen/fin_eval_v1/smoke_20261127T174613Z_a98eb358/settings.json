@@ -1,0 +1,60 @@
+{
+ "mode": "smoke",
+ "spec_sha256": "b344772f381298239e133ce70ee409a9a34ac3f9ef51a6f89df92efa03b9a6f9",
+ "blocks": [
+  {
+   "block": 1,
+   "dataset": "financebench",
+   "item": "financebench_id_04209",
+   "arms": [
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 2,
+   "dataset": "financebench",
+   "item": "financebench_id_06655",
+   "arms": [
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 3,
+   "dataset": "financebench",
+   "item": "financebench_id_08135",
+   "arms": [
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 4,
+   "dataset": "tatdqa",
+   "item": "06aa7448872c1790d211b4667b887fb8",
+   "arms": [
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 5,
+   "dataset": "tatdqa",
+   "item": "e5e47a2544311aea645e6bf651145372",
+   "arms": [
+    "B1",
+    "AGa"
+   ]
+  },
+  {
+   "block": 6,
+   "dataset": "tatdqa",
+   "item": "c65b3b88c5fe3795af2283d0c44451ac",
+   "arms": [
+    "B1",
+    "AGa"
+   ]
+  }
+ ]
+}

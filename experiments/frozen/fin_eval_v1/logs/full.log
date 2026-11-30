@@ -1,0 +1,34 @@
+[NbConvertApp] Converting notebook notebooks/11_financial_evaluation.ipynb to notebook
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+Error in pixScaleAreaMap: pixd too small
+Error in pixClone: pixs not defined
+Error in pixCopyText: pixd not defined
+Error in pixCopyInputFormat: pixd not defined
+Scaling pix of size 17, 1559 by factor 0.0230917 made null pix!!
+Bad pix from ImageData!
+Line cannot be recognized!!
+Error in pixScaleAreaMap: pixd too small
+Error in pixClone: pixs not defined
+Error in pixCopyText: pixd not defined
+Error in pixCopyInputFormat: pixd not defined
+Scaling pix of size 17, 1559 by factor 0.0230917 made null pix!!
+Bad pix from ImageData!
+Line cannot be recognized!!
+Error in pixScaleAreaMap: pixd too small
+Error in pixClone: pixs not defined
+Error in pixCopyText: pixd not defined
+Error in pixCopyInputFormat: pixd not defined
+Scaling pix of size 17, 1559 by factor 0.0230917 made null pix!!
+Bad pix from ImageData!
+Line cannot be recognized!!
+Error in pixScaleAreaMap: pixd too small
+Error in pixClone: pixs not defined
+Error in pixCopyText: pixd not defined
+Error in pixCopyInputFormat: pixd not defined
+Scaling pix of size 17, 1559 by factor 0.0230917 made null pix!!
+Bad pix from ImageData!
+Line cannot be recognized!!
+[NbConvertApp] Writing 170015 bytes to notebooks/.11_full_run.ipynb
+[NbConvertApp] Converting notebook notebooks/11_financial_evaluation.ipynb to notebook
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+[NbConvertApp] Writing 149009 bytes to notebooks/.11_full_eval.ipynb
