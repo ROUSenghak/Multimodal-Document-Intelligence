@@ -91,6 +91,23 @@ Its review is in `docs/PROGRESS.md` (2026-11-30).
   - the owner queue dropping items once they were labelled.
 - **Not changed:** the scorer, the samples, the block order, the arms and the statistics' seeds and draws.
 
+## D4: FinanceBench blind labels assigned by Claude, not the owner (after the run)
+
+- **Decided by** the owner on 2026-11-30, after the full run: "can you label them for me".
+- **Change.** The frozen scoring rule names the owner as the blind labeller of the 138 queue items. Claude labelled them instead.
+- **How the labels were made:**
+  - a rubric was written before the queue was read, and its clarifications before any label;
+  - the queue shows no arm, and the item-to-arm mapping was not opened while labelling;
+  - seven disputed items were checked against the source filings;
+  - every label has a one-line reason.
+- **Unchanged:**
+  - the scorer, the queue and its blind design;
+  - the evaluation cell;
+  - the statistics;
+  - the frozen run package `experiments/frozen/fin_eval_v1/`.
+- **Result:** 87 correct, 47 wrong, 4 unsure. The labelled tables and a sensitivity analysis on the bare-figure rule are in `experiments/frozen/fin_eval_v1_labels/`.
+- **Limitation.** The labeller also built the system. The owner may review or replace any label; the tables are then recomputed by the same cell.
+
 ## Environment note (not a deviation)
 
 The Datalab removes kernels registered outside the persistent volume when the service restarts. The run kernel `visualdoc-cu126` (`.venv-cu126`, torch 2.14.0+cu126, the approved encoder condition) is re-registered before the full run, with `PYTHONPATH=src`. Its Python environment is unchanged.

@@ -13,11 +13,24 @@ The single place that records what is done, what is running, what each decision 
 | E9 Stage 2 (354 calls) | **done: `no_meaningful_gain`** (S-v1). B1 unchanged. Independent audit 47/47. S-v2 labelled by the owner (`e9_scoring_v2`): A1 − B1s +0.020, verdict unchanged | `experiments/frozen/e9/`, notebook 08 |
 | E10 agentic reader (spec `25cd488`, smoke, 354-item run) | **done: `regression`** by the frozen broken-ratio rule (AGb 17 fixed / 9 broken), with +8 questions net in both replicates (45 → 53 of 102) and evidence recall of pages seen 0.726 → 0.866. B1 unchanged. Audit 31/31 (32/32 with the package sums). S-v2 labelled by the owner (`e10_scoring_v2`): +0.089 [+0.017, +0.177], p 0.025, verdict unchanged. $0.473 | `experiments/frozen/e10/`, notebook 10 |
 | Application (B1 with live ColQwen2, cache, CLI, UI) | **built, reviewed, verified live.** 200 tests pass. Three live calls reproduced frozen E8 L-B1 requests, tokens and answers exactly. The live *encoder* is checked by notebook 09's parity gate | `src/visualdoc/{visual_index,app,web}.py`, commit `041827f` |
-| VisualDoc AI v1.0 (financial assistant, optional bounded agent) | **full evaluation done, audited 31/31, frozen (2026-11-30); FinanceBench owner labels pending.** TAT-DQA (300): B1 46.7 %, AGa 57.7 %, AGb 60.0 %; AG − B1 **+12.2 pts** [+6.6, +17.6], p 6e-5. FinanceBench (108): 138 blind items await labels; bounds B1 3.7–47.2 %, AG 15.7–78.7 %; evidence recall of pages seen 0.45 → 0.83. $4.527 charged / $1.177 observed | `experiments/frozen/fin_eval_v1/`, notebook 11, `experiments/specs/fin_eval_v1_deviations.md` |
+| VisualDoc AI v1.0 (financial assistant, optional bounded agent) | **full evaluation done, audited 31/31, frozen; FinanceBench labelled (D4, Claude at the owner's request) 2026-11-30.** TAT-DQA (300): B1 46.7 %, AG 57.7/60.0 %; AG − B1 **+12.2 pts** [+6.6, +17.6]. FinanceBench (108): B1 34.3 %, AG 52.3/56.2 %; AG − B1 **+19.5 pts** [+12.7, +26.9]; abstention 43.5 % → 12–15 %, incorrect answers 22 % → 31–32 %. $4.527 charged / $1.177 observed | `experiments/frozen/fin_eval_v1/`, `experiments/frozen/fin_eval_v1_labels/`, notebook 11 |
 | Final held-out evaluation | **done, audited, frozen** (`c6c450d`). C1 B1 0.427; C2 `visual_retrieval_confirmed` (+0.119); C3 `a1_gain_supported` (+0.021, secondary). $0.993 | `experiments/frozen/final/` |
 | Documentation (README, architecture, report, reproducibility, demo) | written; final-evaluation results are still to be added | `README.md`, `docs/{research_report,architecture,reproducibility}.md` |
 
 ## Decisions and their reasons
+
+### 2026-11-30 — v1.0 financial evaluation: FinanceBench labelled (deviation D4)
+
+- **Labeller.** The owner asked Claude to label the 138 blind queue items. This is recorded as D4 in `experiments/specs/fin_eval_v1_deviations.md`.
+  - The rubric was written first. The queue shows no arm, and the arm mapping was not opened while labelling.
+  - Seven disputed items were checked against the filings.
+  - Result: 87 correct, 47 wrong, 4 unsure. Each label has a reason.
+- **FinanceBench (108 questions).**
+  - Accuracy: B1 34.3 % [24.0, 44.5], AGa 52.3 % [44.1, 59.8], AGb 56.2 % [45.2, 66.1].
+  - **AG − B1 = +19.5 pts** [+12.7, +26.9], p 1e-4, on 105 questions. 19 fixed and 3 broken in both replicates.
+  - The gain comes from answering: abstention falls from 43.5 % to 12–15 %. The incorrect-answer rate rises from 22 % to 31–32 %.
+- **Sensitivity.** Counting the 6 bare-figure agent replies as correct gives AG − B1 +23.3 pts. The reported, strict rule is the conservative one for the agent.
+- **Package.** `experiments/frozen/fin_eval_v1_labels/`; the run package is unchanged. The owner may review any label: change `owner_labels.csv` and rerun the evaluation cell offline.
 
 ### 2026-11-30 — v1.0 financial evaluation: full run executed, audited and frozen
 
