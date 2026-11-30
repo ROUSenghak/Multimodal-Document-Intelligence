@@ -1,0 +1,4 @@
+# Streamlit demo UI (src/visualdoc/streamlit_app.py), installed into the GPU environment .venv-cu126
+# on 2026-11-30. Adds only new packages (altair, narwhals, pydeck, starlette, watchdog, ...); torch,
+# numpy, pandas and transformers are unchanged.
+streamlit==1.67.0

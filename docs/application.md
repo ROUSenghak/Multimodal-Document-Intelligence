@@ -253,3 +253,49 @@ The JSON API takes `"mode": "agent"` on `POST /api/ask`, and `POST`/`GET /api/in
 - `tests/test_tools.py`: zoom from the PDF, rotation, scanned pages, text truncation.
 - `tests/test_agent.py`: every tool, limit, invalid call and `finish` rule, with scripted models.
 - `tests/test_app_v1.py`: agent mode offline and with a mocked API, spending, B1 fallback, index jobs, encoder conditions, web routes.
+
+## 9. Streamlit demo (2026-11-30)
+
+A demo front end over `B1App`: `src/visualdoc/streamlit_app.py`. It is a new module that calls only the application's public methods, so every measured module, guard and check is unchanged.
+
+**Start** (GPU environment `.venv-cu126`; `pip install -r requirements/demo.txt` once):
+
+```bash
+scripts/run_demo.sh                    # offline: retrieval runs, answers are labelled placeholders
+VISUALDOC_LIVE=1 scripts/run_demo.sh   # live: paid calls to gpt-6-luna, session ceiling $1.00
+```
+
+The script prints the address to open. On the Datalab, that is the VS Code proxy address `…/proxy/8501/`.
+
+**What the page offers:**
+- **Documents:** five sample filings (AMD, Boeing, Microsoft and Nike 10-Ks, PepsiCo's Q1 2023 earnings release), or a PDF upload (50 MB, 200 pages).
+- **Visual index:** a build button with a progress bar. Questions use BM25 until the index exists.
+- **Questions:** example-question buttons, and a choice of B1 or the agent.
+- **Answers:** the cited pages, the citation check, time and cost, and tabs for:
+  - the evidence quotes;
+  - the pages read;
+  - the agent's steps;
+  - the calculator's operands, checks and refusals;
+  - zoomed regions.
+
+**Settings** (environment):
+
+| Variable | Effect | Default |
+|---|---|---|
+| `VISUALDOC_LIVE=1` | paid answers | offline |
+| `VISUALDOC_SESSION_CEILING_USD` | session ceiling on the charged upper bound | 1.00 |
+| `VISUALDOC_DEMO_DATA_DIR` | data folder | `data/cache/demo`, git-ignored |
+| `VISUALDOC_DEVICE` | encoder device | `cuda` when available |
+| `VISUALDOC_ENCODER_CONDITION` | encoder condition | `cuda-torch2.14` on the GPU |
+
+**Notes:**
+- **Sample indexes.** The five filings' visual indexes are byte copies of the fin_eval indexes (condition `cuda-torch2.14`) in `data/cache/demo/visual_index/`. On the A100, a new upload indexes in about 0.7 s per page.
+- **First question.** It loads the 4.4 GB encoder (about 30 s). Later questions encode in under a second.
+- **Proxy settings.** XSRF and CORS checks are disabled in the launcher, because the Datalab's authenticated proxy rewrites the request origin. Do not expose the port any other way.
+- **Not part of the evaluation.** The demo is a front end, not a measured system: fin_eval_v1 measured `B1App` directly.
+- **Checked offline (2026-11-30)** with Streamlit's `AppTest`:
+  - the page loads;
+  - B1 and agent episodes run with ColQwen2 visual retrieval on the GPU;
+  - the answer, metrics, tabs and page images render.
+
+  Live answers and access through the Datalab proxy are not yet checked.
