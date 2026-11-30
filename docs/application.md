@@ -183,7 +183,7 @@ PDF ──► B1's retrieval (ColQwen2, or BM25 with the reason) ──► top 4
 |---|---|
 | `agent.py` | The bounded loop (E10's design): one tool per call, strict tool schemas, budgets for calls, pages, zooms, text, calculations, time and cost (checked before every call), forced finish, `finish` validation, trace |
 | `tools.py` | `zoom_region`: a normalised box of the page image, re-rendered **from the PDF** at up to 4× (rotation-aware). `page_text_result`: the frozen text policy (native layer, OCR below 30 words), labelled when it comes from OCR |
-| `calculator.py` | Exact `Decimal` arithmetic over operands quoted from the document, after provenance (page seen, quote on the page, value in the quote and on the page), unit, currency, scale and period checks. Free expressions are parsed by a whitelist, never `eval`. 15 registry metrics state their definition and convention |
+| `calculator.py` | Exact `Decimal` arithmetic over operands quoted from the document, after provenance (page seen, quote on the page, value in the quote and on the page), unit, currency, scale and period checks (a free expression may mix periods only when every operand names its year, and is then flagged). Free expressions are parsed by a whitelist, never `eval`. 15 registry metrics state their definition and convention |
 
 **How to read an agent answer.** The page shows:
 - the answer and any warnings (an OCR page cited, a number not found on its page, a formula written by the model);

@@ -14,18 +14,17 @@
       "GPU index route (encoder condition cuda-torch2.14)",
       "FinanceBench PDF and TAT-DQA document downloads",
       "USD 5.00 cumulative ceiling",
-      "commit of this spec"
+      "commit of this spec",
+      "the smoke run (2026-11-27; ran once)",
+      "deviations D1-D3 and the full run (2026-11-30)"
     ],
-    "not_yet_approved": [
-      "the smoke run",
-      "the full run"
-    ]
+    "not_yet_approved": []
   },
   "code_sha256": {
     "src/visualdoc/agent.py": "c30d5a09203e73fb74a6ea650a57ae07b2f98049ad159306293e10ddcbafaac6",
     "src/visualdoc/answering.py": "7a7404f83ecf9fd15a2315d340f05ee7e3952de83d9d2f7066b1588900755c22",
     "src/visualdoc/app.py": "f361ca15cdb45e1882cb9db6eb80c882c7843aea1672eff73384e175d16910e3",
-    "src/visualdoc/calculator.py": "8d72003d0fae016d98d5e4953d38108690afded142bcc654c037a27ce33c9706",
+    "src/visualdoc/calculator.py": "f51477a2fa76fb2d49b362a8f943f6b67e69e798e308913684da943bb90e8435",
     "src/visualdoc/citations.py": "db2ce7188dfd14e6f68b27d7ad507a31b0955c3e5ee5805665c2b168bd980190",
     "src/visualdoc/documents.py": "1a8d4957d3ec9a7c101a90081f1175425b229a4ee355a21027e0ea7a6b451739",
     "src/visualdoc/pipeline.py": "491aadd22c90015cde212200f4742c483c33d40b5615008111d348564ad5318a",
@@ -229,15 +228,16 @@
     "claims": "estimates and intervals only; no adopt/reject verdict is pre-registered for v1.0 (contract §6)"
   },
   "budget": {
-    "ceiling_usd": 5.0,
-    "ceiling_approved": "owner, 2026-11-27",
+    "ceiling_usd": 8.0,
+    "ceiling_approved": "owner, 2026-11-27 ($5.00); raised to $8.00 by the owner on 2026-11-30 (deviation D2)",
     "expected_usd": 2.4301,
     "worst_case_usd": 26.7544,
     "per_question_upper_usd": {
       "B1": 0.0008,
       "AG": 0.03
     },
-    "expected_basis": "E10 observed costs x 1.5 (assumption for the larger toolset)"
+    "expected_basis": "E10 observed costs x 1.5 (assumption for the larger toolset)",
+    "ceiling_basis": "charged upper bound per call (the application's session accounting), not observed cost"
   },
   "stop_rules": [
     "the cumulative ceiling: refuse the call that could cross it",
@@ -260,8 +260,16 @@
   },
   "deviations": "written to experiments/specs/fin_eval_v1_deviations.md and committed before any result they could affect",
   "open_decisions": [
-    "approve the smoke run, then the full run",
     "confirm the owner-labelling load for FinanceBench text answers (does not change the frozen rule)",
     "the scanned acceptance set (TAT-DQA's sampled documents have no image-only page: 0 of 212 pages); if supplied, frozen as an addendum before any system output on it"
-  ]
+  ],
+  "amendments": {
+    "date": "2026-11-30",
+    "before_any_full_run_output": true,
+    "record": "experiments/specs/fin_eval_v1_deviations.md",
+    "frozen_spec_before_amendment_sha256": "b344772f381298239e133ce70ee409a9a34ac3f9ef51a6f89df92efa03b9a6f9",
+    "D1": "calculator: cross-period free expressions allowed when every operand's period names its year (code_sha256 of calculator.py updated)",
+    "D2": "session ceiling $5.00 -> $8.00 on the charged basis",
+    "D3": "notebook 11 evaluation cell written and validated on development data; descriptive failure categories and replicate agreement added"
+  }
 }

@@ -13,11 +13,75 @@ The single place that records what is done, what is running, what each decision 
 | E9 Stage 2 (354 calls) | **done: `no_meaningful_gain`** (S-v1). B1 unchanged. Independent audit 47/47. S-v2 labelled by the owner (`e9_scoring_v2`): A1 − B1s +0.020, verdict unchanged | `experiments/frozen/e9/`, notebook 08 |
 | E10 agentic reader (spec `25cd488`, smoke, 354-item run) | **done: `regression`** by the frozen broken-ratio rule (AGb 17 fixed / 9 broken), with +8 questions net in both replicates (45 → 53 of 102) and evidence recall of pages seen 0.726 → 0.866. B1 unchanged. Audit 31/31 (32/32 with the package sums). S-v2 labelled by the owner (`e10_scoring_v2`): +0.089 [+0.017, +0.177], p 0.025, verdict unchanged. $0.473 | `experiments/frozen/e10/`, notebook 10 |
 | Application (B1 with live ColQwen2, cache, CLI, UI) | **built, reviewed, verified live.** 200 tests pass. Three live calls reproduced frozen E8 L-B1 requests, tokens and answers exactly. The live *encoder* is checked by notebook 09's parity gate | `src/visualdoc/{visual_index,app,web}.py`, commit `041827f` |
-| VisualDoc AI v1.0 (financial assistant, optional bounded agent) | **built offline; evaluation prepared, not run.** 353 tests: 352 pass, 1 known x86 OCR failure. End-to-end check on an unseen mixed PDF through the real server passed. GPU encoder parity gate **failed** (81/118). No paid call | `docs/v1_implementation_contract.md`, `docs/application.md` §7–8, notebook 11 |
+| VisualDoc AI v1.0 (financial assistant, optional bounded agent) | **built; smoke passed all 4 gates; deviations D1–D3 and the full run approved 2026-11-30.** Smoke, 6 development questions: B1 3/6, AGa 4/6 correct. The calculator refused a correctly sourced FinanceBench ratio (period rule), so the agent abstained. 353 tests: 352 pass, 1 known x86 OCR failure. GPU encoder parity gate **failed** (81/118). $0.042887 charged | `docs/v1_implementation_contract.md`, `docs/application.md` §7–8, notebook 11, `experiments/runs/fin_eval/smoke_20261127T174613Z_a98eb358/` |
 | Final held-out evaluation | **done, audited, frozen** (`c6c450d`). C1 B1 0.427; C2 `visual_retrieval_confirmed` (+0.119); C3 `a1_gain_supported` (+0.021, secondary). $0.993 | `experiments/frozen/final/` |
 | Documentation (README, architecture, report, reproducibility, demo) | written; final-evaluation results are still to be added | `README.md`, `docs/{research_report,architecture,reproducibility}.md` |
 
 ## Decisions and their reasons
+
+### 2026-11-30 — v1.0 financial evaluation: owner approvals, deviations D1–D3, protocol amended before the full run
+
+- **Owner decisions (2026-11-30), after the smoke review below:**
+  - calculator option (b);
+  - session ceiling raised to $8.00 on the charged basis;
+  - the full run, to execute once all checks pass, with no tuning and no inspection of test questions beforehand.
+- **Deviations** (`experiments/specs/fin_eval_v1_deviations.md`, committed before the full run):
+  - **D1:** a free calculator expression may mix periods when every operand's period names its 4-digit year. The result is flagged with each operand's period. All other checks are unchanged. `calculator.py` fingerprint `8d72003d…` → `f51477a2…`; the other ten modules are byte-identical.
+  - **D2:** ceiling $5.00 → $8.00.
+  - **D3:** notebook 11's evaluation cell is written, with descriptive failure categories and replicate agreement added, and validated on the smoke run and synthetic records only.
+- **Checks before the freeze:**
+  - `pytest` in `.venv`: 363 pass, 1 known x86 OCR failure.
+  - The new calculator, replayed on every smoke `calculate` call against the real page text, computes the smoke DPO (93.86) and keeps the two other refusals.
+  - The notebook's evaluation of the smoke equals an independent scoring (B1 3/6, AGa 4/6).
+  - Notebook 11 runs top to bottom offline without errors.
+- **Protocol consistency (B1 vs agent), checked in the code:**
+  - **The same for all arms:**
+    - reader `gpt-6-luna` with the same request parameters (temperature 0, `reasoning_effort` none);
+    - the same 768-px page images;
+    - the same visual index and encoder condition `cuda-torch2.14`;
+    - the same documents and question strings;
+    - the same session and per-request ceilings;
+    - one scorer for every arm.
+  - **The agent starts from B1's top-4 pages.**
+  - **By design, the agent differs only in:** its tools, 1,000 output tokens (B1: 800) and a $0.03 per-episode cap.
+  - **AGa and AGb are independent live episodes:** the agent path does not use the reply cache.
+  - **Order:** arm order within each block, and block order, follow the frozen seed.
+- **Spec amended** (`experiments/specs/fin_eval_v1.json`): `code_sha256` for the calculator, `budget.ceiling_usd` 8.0, approvals, and an `amendments` record pointing to the SHA-256 of the version before the amendment (`b344772f…`).
+
+### 2026-11-30 — v1.0 financial evaluation: smoke run reviewed (development questions; no further paid call)
+
+- **Run.** Started by the detached pipeline on 2026-11-27 after the index check (258/258 documents, condition `cuda-torch2.14`): `experiments/runs/fin_eval/smoke_20261127T174613Z_a98eb358/`. 6 development questions (3 FinanceBench on `AMAZON_2017_10K` and `COSTCO_2021_10K`, 3 TAT-DQA dev), arms B1 and AGa, 26 API calls.
+- **Gates (spec `smoke.gates`): all 4 pass.**
+  - Schema-valid replies: 12/12, no reply or agent error, no fallback.
+  - Billed cost ≤ bound: observed ≤ charged on 12/12. Note: B1's charged bound on the 10-Ks ($0.00080–0.00081) is about 1 % above the spec's rounded planning figure ($0.0008); no effect on the gate.
+  - Served model `gpt-6-luna`: 12/12, no identity warning.
+  - Complete traces: every B1 trace has retrieve, read, verify; every agent trace has one step per call and ends in `finish`.
+- **Scores (S-F, notebook 11's own functions, offline).** Development data, so they tune nothing and claim nothing.
+
+  | Block | Question | Reference | B1 | AGa |
+  |---|---|---|---|---|
+  | 1 | Costco FY2021 total assets | 59,268 | correct | correct |
+  | 2 | Amazon FY2017 DPO (definition given) | 93.86 | abstained | abstained (forced finish, 8/8 calls) |
+  | 3 | Amazon FY2016→17 revenue change | 30.8 % | wrong (16.1) | **correct** (30.8, calculator) |
+  | 4 | TAT-DQA arithmetic | 57,553 thousand | correct | correct |
+  | 5 | TAT-DQA span: "distribution customers" | definition | wrong | wrong |
+  | 6 | TAT-DQA multi-span | 275,792; 282,950 thousand | correct | correct |
+
+- **What the smoke shows:**
+  - **Block 2: the calculator refused a correctly sourced calculation.** The agent found all five operands with valid quotes (AP 25,309 and 34,616; inventories 11,461 and 16,047; cost of sales 111,934) and the question's formula, which gives 365 × 29,962.5 / 116,520 = 93.86, the reference. Calls 4–6 were refused by check 4 ("a free expression needs one common period"); call 7 tried registry metric `days_payable_outstanding`, whose roles (ending AP, cost of sales) cannot express the question's definition. A calculation result cannot feed another calculation, so `average` cannot be combined with a flow. The episode ran out of calls and abstained: a safe failure, but a lost answer. Every FinanceBench metric defined over average balances and a period flow (DPO, DSO, inventory turnover, return on average assets) will meet the same refusal.
+  - **Block 3: the calculator's checks worked as designed.** B1 read the right figures (135,987 and 177,866) but did the arithmetic wrong (16.1 instead of 30.8; its grounding check failed). The agent's first calculation was refused for quotes not on the page; it extracted the page text, re-quoted and got 30.8.
+  - Block 4: one period refusal, then the registry metric `change` succeeded (one step lost).
+  - Block 5: both arms merged two definitions into one answer. Wrong under the frozen normalised exact match, and wrong in substance.
+- **Cost and projection for the full run** (108 eligible FinanceBench + 300 TAT-DQA questions; B1, AGa, AGb). The session ceiling is enforced on the **charged upper bound**, not on the observed cost.
+  - Smoke means: FinanceBench B1 $0.00081, AGa $0.0105 (range 0.0017–0.0172); TAT-DQA B1 $0.00053, AGa $0.0025.
+  - Projected charged: about **$4.0** against the $5.00 ceiling (FinanceBench $2.35, TAT-DQA $1.64). With every FinanceBench agent episode at the smoke maximum, it is $5.46, so the run could stop at the ceiling or at the 25 % projection check. Projected observed cost: about $1.1.
+  - The spec's expected $2.43 (E10 observed × 1.5) lies on the observed basis.
+- **Decisions for the owner before the full run** (none taken):
+  1. Run the calculator as frozen and report its period-rule refusals as a limitation, or record a pre-registered deviation that lets a free expression mix periods when every operand is labelled with its period (provenance checks unchanged), with tests and a new code hash, committed before the full run. The evidence is only this development smoke; no test question has been examined.
+  2. Keep the $5.00 ceiling or raise it on the charged basis.
+
+  Decided the same day: the pre-registered calculator deviation (D1) and an $8.00 ceiling (D2); see the entry above.
+- **Scoring code.** Notebook 11's evaluation cell is still a stub; the smoke was scored by a scratch script that runs the notebook's S-F cells unchanged. The full run needs that cell written before results are read.
 
 ### 2026-11-27 — v1.0 financial evaluation: approvals, downloads, eligibility, protocol frozen (no paid call)
 
@@ -360,6 +424,7 @@ The single place that records what is done, what is running, what each decision 
 | 2026-11-25 | Application live check | 3 | ≈ 0.0013 observed (≤ 0.0024 charged at the upper bound) | 0.01 |
 | 2026-11-26 | Final evaluation smoke + full | 6 + 2,079 | 0.003216 + 0.990233 = **0.993449** | 2.50 |
 | 2026-11-27 | E10 smoke (26 calls + 1 failed locally) + full (899 calls) | 27 + 899 | 0.017513 (charged) + 0.455862 = **0.473375** | 3.50 |
+| 2026-11-27 | v1.0 fin_eval smoke (B1 + AGa, 6 questions) | 26 | 0.042887 charged (0.013137 observed) | 5.00 (session) |
 
 E9's cumulative ceiling is **$0.50** (authorised by the owner on 2026-11-25). Planned upper bound: smoke $0.006847 + full $0.368866.
 

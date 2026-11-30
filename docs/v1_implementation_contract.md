@@ -69,9 +69,10 @@
     - mixed currencies are always refused;
     - a currency divided by the same currency gives a ratio.
   - **Scales:** each value is converted exactly with `Decimal`.
-  - **Periods:**
-    - a free expression needs one common period;
-    - comparisons across periods (change, percent change, average, growth) are available only as registry metrics, which declare their period roles.
+  - **Periods** (amended 2026-11-30, deviation D1 of `fin_eval_v1`):
+    - a free expression over one period runs as is;
+    - a free expression that mixes periods (e.g. an average of two year-end balances over a year's flow, as in days payable outstanding) runs only when every operand's period names its 4-digit year. Its result is flagged with each operand's period, so the user can check the alignment against the definition;
+    - registry metrics declare their period roles (current, prior), which are enforced.
 - **Expression mode.**
   - The expression is parsed by `ast` with a whitelist: `+ − × ÷`, unary minus, parentheses, operand ids and numeric literals (flagged).
   - Limits: at most 200 characters and depth 10.
@@ -148,7 +149,7 @@
 2. **Calculator.** Correct on a table of cases, including exact `Decimal` results, scales, negatives, percentages and rounding. It refuses:
    - every forbidden construct;
    - unit and currency mismatches;
-   - mixed periods in free expressions;
+   - mixed periods in free expressions unless every operand's period names its year (deviation D1);
    - unseen pages, quotes not on the page and values not in the quote's page;
    - division by zero.
 3. **Zoom.** The crop is rendered from the PDF, at a higher effective dpi than the page image, with the right region, size limits and clamping. Invalid boxes are refused.

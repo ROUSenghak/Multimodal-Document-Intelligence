@@ -18,8 +18,10 @@ Checks, in order:
    in the quote *and* in the page text (native layer or OCR). Without page text nothing
    can be verified, so the calculation is refused.
 4. Currencies, scales, periods: one currency per calculation; percent, ratio and days are
-   dimensionless and must be at scale "units"; a free expression needs one common period
-   (cross-period comparisons only through registry metrics, which declare period roles).
+   dimensionless and must be at scale "units". A free expression over one period runs as is; one
+   that mixes periods runs only when every operand's period names its 4-digit year, and its
+   result is flagged with each operand's period (deviation D1 of fin_eval_v1). Registry
+   metrics declare period roles (current, prior), which are enforced.
 5. Expression: parsed with ``ast`` and checked against a whitelist (``+ - * /``, unary
    ``+``/``-``, parentheses, operand ids, numeric literals); at most 200 characters, depth
    10 and 30 value nodes. Units are inferred dimensionally before any value is computed:
@@ -70,6 +72,7 @@ OPERAND_ID = re.compile(r"[a-z][a-z0-9_]{0,31}")
 _NUMBER = re.compile(r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+")
 _CURRENCY_SYMBOLS = "$€£¥"
 MODEL_FORMULA_FLAG = "formula supplied by the model: definition not validated"
+_PERIOD_YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")  # a 4-digit year in a period label
 
 
 # --- public data types ---------------------------------------------------------------------------
@@ -718,10 +721,21 @@ def calculate(arguments: Mapping[str, Any], *, page_texts: Mapping[int, str], se
             if arguments.get("roles"):
                 flags.append("roles are ignored for an expression")
             periods = {period_of[name] for name in used}
-            check("periods", len(periods) <= 1,
-                  f"one period: {next(iter(periods))}" if len(periods) == 1 else
-                  f"the expression mixes periods {sorted(periods)}: use a registry metric (change, percent_change, "
-                  "average) for cross-period comparisons")
+            if len(periods) <= 1:
+                check("periods", True, f"one period: {next(iter(periods))}")
+            else:
+                # Deviation D1 (fin_eval_v1): a free expression may combine periods (e.g. an average balance over
+                # a year's flow) when every operand it uses names its year; the alignment is shown for the user.
+                unlabelled = sorted(name for name in used if not _PERIOD_YEAR.search(period_of[name]))
+                if check("periods", not unlabelled,
+                         f"the expression mixes periods {sorted(periods)} and every operand names its year"
+                         if not unlabelled else
+                         f"the expression mixes periods {sorted(periods)}, but the period of "
+                         f"{', '.join(unlabelled)} names no year: across periods, give each operand's period with "
+                         "its 4-digit year (e.g. FY2017 or 2017-12-31), or use a registry metric"):
+                    flags.append("the formula mixes periods (" + ", ".join(
+                        f"{name}: {period_of[name]}" for name in sorted(used)) + "): check that each operand's "
+                        "period matches the definition")
         else:
             tree, _ = parse_expression(metric.formula, set(metric.roles))
             roles = arguments.get("roles")

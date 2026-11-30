@@ -210,8 +210,93 @@ def test_adding_different_units_is_refused():
     refused(run([margin, ratio], expression="gm + r"), "cannot add or subtract percent and ratio")
 
 
-def test_a_free_expression_across_periods_is_refused():
-    refused(run([NS, NS_PRIOR], expression="(ns - ns_prior) / ns_prior * 100"), "use a registry metric")
+# --- cross-period expressions (deviation D1 of fin_eval_v1) ------------------------------------------
+# The fin_eval smoke (2026-11-27, development question financebench_id_06655, AMAZON_2017_10K) found every
+# operand of Amazon's FY2017 DPO with valid quotes, but the calculator refused the question's own formula
+# because it mixes year-end balances with a year's flow. Reference answer: 93.86.
+
+AMZN = {
+    38: ("CONSOLIDATED STATEMENTS OF OPERATIONS (in millions) Year Ended December 31, 2015 2016 2017 "
+         "Total net sales 107,006 135,987 177,866 Cost of sales 71,651 88,265 111,934"),
+    40: ("CONSOLIDATED BALANCE SHEETS (in millions) December 31, 2016 2017 Inventories 11,461 16,047 "
+         "Accounts payable $ 25,309 $ 34,616"),
+}
+
+
+def amzn(id, value, page, quote, period):
+    return op(id, value, page, quote, period=period)
+
+
+# The operands exactly as the agent sent them in the smoke run (call 4, calculation c1).
+DPO_OPERANDS = [
+    amzn("ap16", "25,309", 40, "Accounts payable $ 25,309", "FY2016 year-end"),
+    amzn("ap17", "34,616", 40, "Accounts payable $ 25,309 $ 34,616", "FY2017 year-end"),
+    amzn("inv16", "11,461", 40, "Inventories 11,461", "FY2016 year-end"),
+    amzn("inv17", "16,047", 40, "Inventories 11,461 16,047", "FY2017 year-end"),
+    amzn("cogs17", "111,934", 38, "Cost of sales 71,651 88,265 111,934", "FY2017"),
+]
+DPO_EXPRESSION = "365 * ((ap16 + ap17) / 2) / (cogs17 + (inv17 - inv16))"
+
+
+def test_regression_smoke_dpo_mixing_year_end_balances_and_a_flow_is_computed():
+    result = run(DPO_OPERANDS, expression=DPO_EXPRESSION, decimals=2, pages=AMZN, seen={38, 40})
+    assert result.ok, result.reasons
+    assert (result.result, result.unit, result.scale) == ("93.86", "ratio", None)
+    assert result.flags[0] == MODEL_FORMULA_FLAG
+    mix = [flag for flag in result.flags if flag.startswith("the formula mixes periods")]
+    assert len(mix) == 1 and "ap16: FY2016 YEAR-END" in mix[0] and "cogs17: FY2017" in mix[0]
+    assert next(c for c in result.checks if c.name == "periods").ok
+
+
+def test_regression_smoke_period_labels_as_sent_on_later_calls_are_also_accepted():
+    # Calls 5 and 6 of the same episode labelled the periods "2016-12-31" / "FY2016"; both name a year.
+    for labels in (("2016-12-31", "2017-12-31", "FY2017"), ("FY2016", "FY2017", "FY2017")):
+        operands = [dict(o, period=labels[0] if o["id"].endswith("16") else labels[1]) for o in DPO_OPERANDS[:4]]
+        operands.append(dict(DPO_OPERANDS[4], period=labels[2]))
+        assert run(operands, expression=DPO_EXPRESSION, decimals=2, pages=AMZN, seen={38, 40}).result == "93.86"
+
+
+def test_a_free_expression_across_years_computes_a_growth_rate():
+    result = run([NS, NS_PRIOR], expression="(ns - ns_prior) / ns_prior * 100", decimals=1)
+    assert (result.status, result.result, result.unit) == ("ok", "17.7", "ratio")
+    assert any(flag.startswith("the formula mixes periods") for flag in result.flags)
+
+
+def test_a_one_period_expression_has_no_period_flag():
+    result = run([LTD, CUR, TL], expression="(ltd + cur) / tl", decimals=3)
+    assert result.ok and not any("mixes periods" in flag for flag in result.flags)
+
+
+@pytest.mark.parametrize("period", ["current year", "prior", "FY17", "Q4", "year-end", "20171"])
+def test_a_cross_period_expression_needs_every_period_to_name_its_year(period):
+    prior = dict(NS_PRIOR, period=period)
+    refused(run([NS, prior], expression="(ns - ns_prior) / ns_prior * 100"), "names no year")
+
+
+def test_cross_period_expressions_keep_every_other_check():
+    prior = NS_PRIOR
+    # provenance: quote not on its page, value not in its quote, page not seen
+    refused(run([NS, dict(prior, quote="Net sales 2020 999,999")], expression="ns - ns_prior"), "the quote is not on page")
+    refused(run([NS, dict(prior, value="163,221")], expression="ns - ns_prior"), "does not occur in the quote")
+    refused(run([NS, prior], expression="ns - ns_prior", seen={38, 40}), "page 41 has not been seen")
+    # units and currencies across periods
+    euros = op("eur", "900", 50, "Euro revenue EUR 900", unit="EUR", period="FY2020")
+    refused(run([NS, euros], expression="ns - eur"), "mixed currencies")
+    shares = op("sh", "443,089", 40, "Weighted average shares 443,089", unit="shares", scale="thousands",
+                period="FY2020")
+    refused(run([NS, shares], expression="ns - sh"), "cannot add or subtract USD and shares")
+    # a percent value at a non-unit scale is still refused
+    rate = op("rate", "24.0%", 41, "Effective tax rate 24.0%", unit="percent", scale="millions", period="FY2020")
+    refused(run([NS, rate], expression="ns * rate"), "percent values take scale 'units'")
+    # an empty period is still a form error
+    refused(run([NS, dict(prior, period="  ")], expression="ns - ns_prior"), "period must be a non-empty string")
+
+
+def test_the_dpo_registry_metric_keeps_its_ending_balance_convention():
+    # The registry is unchanged: its DPO takes ending AP and cost of sales of one period.
+    result = run([DPO_OPERANDS[1], DPO_OPERANDS[4]], metric="days_payable_outstanding",
+                 roles=roles(accounts_payable="ap17", cost_of_sales="cogs17"), decimals=2, pages=AMZN, seen={38, 40})
+    refused(result, "current-period roles have different periods")
 
 
 def test_metric_period_roles_are_enforced():
