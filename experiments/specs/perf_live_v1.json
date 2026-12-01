@@ -1710,7 +1710,7 @@
   "date": "2026-12-01",
   "statement": "Run the proposed live benchmark with an approved $2 charged-cost ceiling. Measure actual end-to-end answering latency, accuracy, cost and failures under matched conditions.",
   "budget_interpretation": "the $2.00 charged ceiling is treated as the total for every paid call of this phase (live benchmark first)",
-  "spec_sha256": "f615a8acf0ef4de19205aff12be8bc5096719155e3ab27d1411e81f50c0fe9b8"
+  "spec_sha256": "9e32897d90142785c486e6f804a7e7f7f9d4e44dab55235b24e2d622ee16c5c4"
  },
  "scoring": {
   "added": "2026-12-01, before any paid call, after the owner asked for accuracy in addition to latency",
@@ -1721,8 +1721,8 @@
   },
   "tatdqa_dev": {
    "rule": "S-F score_tat (correct / wrong / abstained)",
-   "source": "notebooks/11_financial_evaluation.ipynb cell fin-scorer (+ its constants cell fin-scorer-parse)",
-   "source_sha256": "cb4aa4e7be3b828a2351e5734611ae21ae741382c1a3c0b1aa9f5c0d095b36ae",
+   "source": "notebooks/11_financial_evaluation.ipynb cell fin-scorer (constants: cell fin-scorer-parse)",
+   "source_sha256": "1eb5be23d582e6ef50a27068fa1ed97d7d9bfb80a1c90a11d8646033e6136c9e",
    "constants_sha256": "6bd8b827e6eacc45c26249b64c12244e92df265a5fd3286695856885de9e9647"
   },
   "reported": [
@@ -1731,6 +1731,7 @@
    "abstention and wrong-answer rates",
    "answer agreement between versions"
   ],
-  "errors_and_aborts": "count as not correct; reported separately"
+  "errors_and_aborts": "count as not correct; reported separately",
+  "correction": "2026-12-01, before any paid call: cell hashes recomputed by exact cell id (a prefix match had hashed the S-F markdown cell)"
  }
 }
