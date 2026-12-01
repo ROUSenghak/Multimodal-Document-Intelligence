@@ -1,0 +1,39 @@
+{
+ "version": "1.0.1",
+ "status": "development (perf/v1.0.1), not evaluated with the paid reader",
+ "base": {
+  "tag": "v1.0.0",
+  "commit": "2d8e49073c0d441618fe9bc1695551335a2ffe19",
+  "evaluated_backend": "596e8d4 (fin_eval_v1; same backend modules)"
+ },
+ "changes": {
+  "P1": "exact pruned quote matching shared with the calculator (citations, calculator)",
+  "P2": "page text read once per document (app, pipeline: optional page_texts)",
+  "P3": "query model released before an index build; failed pass frees its frames (visual_index)",
+  "P4": "PDF lock held only per render; explicit question lock; viewer lock with timeout (app, pipeline, streamlit_app)"
+ },
+ "behaviour": "intended identical deterministic outputs (requests, quote scores, windows, calculator checks, grounding); evidence: tests/test_quote_matching.py, tests/test_perf_v101.py, notebook 12 equivalence cells, docs/performance.md",
+ "changed_modules": [
+  "src/visualdoc/app.py",
+  "src/visualdoc/calculator.py",
+  "src/visualdoc/citations.py",
+  "src/visualdoc/pipeline.py",
+  "src/visualdoc/visual_index.py",
+  "src/visualdoc/streamlit_app.py"
+ ],
+ "code_sha256": {
+  "src/visualdoc/agent.py": "c30d5a09203e73fb74a6ea650a57ae07b2f98049ad159306293e10ddcbafaac6",
+  "src/visualdoc/answering.py": "7a7404f83ecf9fd15a2315d340f05ee7e3952de83d9d2f7066b1588900755c22",
+  "src/visualdoc/app.py": "562a2112cbb7ee98224ba19e3cfc4ee6559eb3a7bbb5d39d661dfa6eda6854b5",
+  "src/visualdoc/calculator.py": "3ba4e2b5dc9ef6d7ebf45641e4bbcfdb9087f6ca03186064138afa2f219c4152",
+  "src/visualdoc/citations.py": "d4abedea8e0e058961afca19e9ff3467e721b2311619fd7e9d5bbc5e0c333432",
+  "src/visualdoc/documents.py": "1a8d4957d3ec9a7c101a90081f1175425b229a4ee355a21027e0ea7a6b451739",
+  "src/visualdoc/pipeline.py": "542443fd3bb1f371af16182b2df54079c1f4dbbc023c467e0d9e6ae5f38d26e5",
+  "src/visualdoc/retrieval.py": "f40af90d578d4b9981807e491d7215367074bac87b0a2ed231044c80c9a3d4b9",
+  "src/visualdoc/tools.py": "65c704e93d8d9e472dd007aec8bc583f779557a89b15c22f90b9fbd8d1a75756",
+  "src/visualdoc/visual_index.py": "77e45498c88a1acea5ec39f5c3c7e498845bd4f0f0bcfbcbcd3cc9637e8b448e",
+  "src/visualdoc/web.py": "941a378139fd80d7a842878a0de7e5d7c3374daf0dcfc213ebda62a15922fa12",
+  "src/visualdoc/streamlit_app.py": "5fe41140df95ddc8c9cf4fa72b6454b2068b62c3f6afb723ec25121810876d26"
+ },
+ "commit": "30e64e2c428a0cad72ff429778f0ed93d112a399"
+}

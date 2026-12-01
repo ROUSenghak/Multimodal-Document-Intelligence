@@ -72,3 +72,9 @@ data/external/tatdqa/*.zip
 data/external/tatdqa/docs/
 # Owner-supplied scanned acceptance documents may contain personal data: never commit them.
 data/external/scanned_acceptance/
+
+# Extracted reference code for notebook 12 (git archive of a tag; never edited)
+/.ref_v*/
+
+# Independent public filings (demo and acceptance): third-party PDFs are not committed; the manifest records URL and SHA-256
+data/external/independent_filings/pdfs/

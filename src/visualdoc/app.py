@@ -51,7 +51,7 @@ from typing import Any, Callable
 
 from .agent import AgentLimits, AgentResult, BudgetRefused, run_agent
 from .answering import LUNA_PROFILE, check_profiled_request, profiled_request_fingerprint
-from .documents import OCR_MIN_NATIVE_WORDS, extract_pages, inspect_document, open_pdf, render_pages, sha256_file
+from .documents import OCR_MIN_NATIVE_WORDS, extract_pages, get_page, open_pdf, page_text, render_pages, sha256_file
 from .pipeline import B1Result, Budget, JsonlReplyCache, Step, answer_question_b1
 from .retrieval import BM25Index, CachedVisualIndex
 from .tools import ZoomResult, zoom_region
@@ -110,6 +110,28 @@ SESSION_CEILING_USD = 0.10
 # the session is charged once) and a bounded wait.
 OPENAI_MAX_RETRIES = 0
 OPENAI_TIMEOUT_S = 120
+# v1.1.0, condition C2: a B1 question's deadline (its one model call's client timeout). v1.0.x waited up to 120 s.
+# The agent's deadline is AgentLimits.max_seconds (45 s).
+B1_DEADLINE_S = 20.0
+
+
+class DeadlineExceeded(RuntimeError):
+    """A question ran out of time before its model call could be sent (v1.1.0)."""
+
+
+class Cancelled(RuntimeError):
+    """The user stopped the question before its model call was sent (v1.1.0)."""
+
+
+def with_timeout(create: Callable[..., Any], seconds: float) -> Callable[..., Any]:
+    """``create`` with its client timeout capped at ``seconds`` when it is an OpenAI client method; else unchanged.
+
+    The request itself is unchanged (fingerprints and caches are not affected); only the HTTP wait is bounded.
+    """
+    resource = getattr(create, "__self__", None)
+    if resource is not None and hasattr(resource, "with_options"):
+        return resource.with_options(timeout=max(0.1, min(OPENAI_TIMEOUT_S, seconds))).create
+    return create
 
 # Every MMLongBench-Doc document name (revision 2ff6aa92...), read from the doc_id column only, and the
 # SHA-256 of the pool PDFs whose bytes were on disk. A test pins this file's SHA-256.
@@ -437,8 +459,12 @@ class B1App:
         # The encoder condition this app's indexes must come from ("e5" unless a declared alternative is in use).
         self.encoder_condition = getattr(encoder, "condition", "e5") if encoder is not None else "e5"
         # PyMuPDF is not thread-safe, and an index job renders pages in a background thread: every PDF read or
-        # render in this app goes through this lock (re-entrant, so helpers may nest).
+        # render in this app goes through this lock (re-entrant, so helpers may nest). v1.0.1: it is held only
+        # while PyMuPDF runs, never across a model call.
         self._pdf_lock = threading.RLock()
+        # One question at a time per app (v1.0.1, explicit): the spend ledger, the reply cache and the attempt
+        # records assume it. In v1.0.0 B1 questions were serialised as a side effect of holding the PDF lock.
+        self._question_lock = threading.RLock()
         self.agent_limits = AgentLimits()
         self.index_jobs: dict[str, IndexJob] = {}
         self._jobs_lock = threading.Lock()
@@ -455,6 +481,7 @@ class B1App:
         self._question = ""
         self.documents: dict[str, Document] = {}
         self._texts: dict[str, dict[int, str]] = {}
+        self._native: dict[str, dict[int, str]] = {}  # native text read by open_document, until page_texts() takes it
         self._indexes: OrderedDict[str, dict] = OrderedDict()  # a few documents' embeddings in memory
         self._thumbnails: OrderedDict[tuple[str, int], bytes] = OrderedDict()
 
@@ -474,18 +501,26 @@ class B1App:
                   "specification is approved (AGENTS.md)"
         if is_test_pool_document(path.name) or is_test_pool_document(name):
             raise PoolDocumentRefused(refusal)
-        if path.is_file() and sha256_file(path) in POOL_PDF_SHA256:  # a renamed copy of a hashed pool PDF
+        sha256 = sha256_file(path) if path.is_file() else None
+        if sha256 in POOL_PDF_SHA256:  # a renamed copy of a hashed pool PDF
             raise PoolDocumentRefused(refusal)
         with self._pdf_lock:
             with open_pdf(path) as pdf:  # clear errors for missing, corrupt or encrypted files
                 page_count = pdf.page_count
-            if page_count == 0:
-                raise ValueError(f"{name} has no pages")
-            if page_count > self.max_pages:  # checked before any page text is read
-                raise ValueError(f"{name} has {page_count} pages; this app accepts up to {self.max_pages}")
-            profile = inspect_document(path)
-        ocr_pages = tuple(i + 1 for i, words in enumerate(profile.native_words_per_page) if words < OCR_MIN_NATIVE_WORDS)
-        document = Document(profile.sha256, path, name, profile.page_count, profile.born_digital, ocr_pages)
+                if page_count == 0:
+                    raise ValueError(f"{name} has no pages")
+                if page_count > self.max_pages:  # checked before any page text is read
+                    raise ValueError(f"{name} has {page_count} pages; this app accepts up to {self.max_pages}")
+                # One pass over the native text layer (no OCR): the profile below, and the native text kept
+                # for page_texts(), which then runs OCR only on the pages that need it (v1.0.1; v1.0.0 read
+                # the native layer twice, once here through inspect_document and again for the page text).
+                native = [page_text(page, ocr_min_native_words=0) for page in pdf]
+        words = [item.native_words for item in native]
+        ocr_pages = tuple(i + 1 for i, count in enumerate(words) if count < OCR_MIN_NATIVE_WORDS)
+        born_digital = bool(words) and all(count >= OCR_MIN_NATIVE_WORDS for count in words)
+        document = Document(sha256, path, name, page_count, born_digital, ocr_pages)
+        if sha256 not in self._texts:
+            self._native[sha256] = {item.page: item.text for item in native if item.page not in ocr_pages}
         self.documents[document.sha256] = document
         return document
 
@@ -518,21 +553,37 @@ class B1App:
         return choices
 
     def page_texts(self, document: Document) -> dict[int, str]:
-        """Page text by the frozen policy (native layer, OCR below 30 words), computed once per document."""
+        """Page text by the frozen policy (native layer, OCR below 30 words), computed once per document.
+
+        Keyed by the document's SHA-256 (content, not path). It equals ``extract_pages(document.path)``:
+        native pages reuse the text read by ``open_document``; only pages under the OCR threshold are
+        read again, by the same ``page_text`` function.
+        """
         if document.sha256 not in self._texts:
+            native = self._native.pop(document.sha256, None)
             with self._pdf_lock:
-                self._texts[document.sha256] = {page.page: page.text for page in extract_pages(document.path)}
+                if native is None or len(native) + len(document.ocr_pages) != document.page_count:
+                    texts = {page.page: page.text for page in extract_pages(document.path)}
+                else:
+                    texts = dict(native)
+                    if document.ocr_pages:
+                        with open_pdf(document.path) as pdf:
+                            for number in document.ocr_pages:
+                                texts[number] = page_text(get_page(pdf, number)).text
+                    texts = {number: texts[number] for number in range(1, document.page_count + 1)}
+            self._texts[document.sha256] = texts
         return self._texts[document.sha256]
 
     def page_png(self, document: Document, page: int) -> bytes:
         """The 768-px page image the reader receives (for thumbnails); a few are kept in memory."""
         key = (document.sha256, page)
-        if key not in self._thumbnails:
-            with self._pdf_lock:
-                self._thumbnails[key] = render_pages(document.path, [page])[page]
-            while len(self._thumbnails) > 32:
-                self._thumbnails.popitem(last=False)
-        return self._thumbnails[key]
+        with self._pdf_lock:  # the cache too: B1 questions render through here since v1.0.1, beside other readers
+            png = self._thumbnails.get(key)
+            if png is None:
+                png = self._thumbnails[key] = render_pages(document.path, [page])[page]
+                while len(self._thumbnails) > 32:
+                    self._thumbnails.popitem(last=False)
+            return png
 
     # --- visual index ------------------------------------------------------------------------------
 
@@ -626,8 +677,17 @@ class B1App:
 
     # --- asking ------------------------------------------------------------------------------------
 
-    def ask(self, document: Document | str | Path, question: str, *, k: int | None = None) -> AppAnswer:
-        """B1 on one question: retrieve once, read once, verify once, under the per-request and session ceilings."""
+    def ask(self, document: Document | str | Path, question: str, *, k: int | None = None, cancel: Any = None) -> AppAnswer:
+        """B1 on one question: retrieve once, read once, verify once, under the per-request and session ceilings.
+
+        v1.1.0: the model call must return within ``B1_DEADLINE_S`` of the start; ``cancel`` (an Event) stops the
+        question before the call is sent (a call already sent cannot be recalled, and stays charged).
+        """
+        with self._question_lock:
+            return self._ask(document, question, k=k, cancel=cancel)
+
+    def _ask(self, document: Document | str | Path, question: str, *, k: int | None = None, cancel: Any = None) -> AppAnswer:
+        question_started = time.perf_counter()
         document = document if isinstance(document, Document) else self.open_document(document)
         question = str(question)
         if not question.strip():
@@ -652,14 +712,22 @@ class B1App:
             usd=0.0,
             latency_s=time.perf_counter() - started,
         )
-        create = self._send_live if self.live else OfflineB1Reader(texts)
+        def send(**request):
+            if cancel is not None and cancel.is_set():
+                raise Cancelled("stopped by the user before the model call; nothing was sent")
+            remaining = B1_DEADLINE_S - (time.perf_counter() - question_started)
+            if remaining < 1.0:
+                raise DeadlineExceeded(f"the question's {B1_DEADLINE_S:.0f} s were used before the model call; nothing was sent")
+            return self._send_live(_timeout=remaining, **request)
+
+        create = send if self.live else OfflineB1Reader(texts)
         spent_before = self.spent_usd
         self._question = question  # for the attempt record written just before a live send
-        try:
-            with self._pdf_lock:  # the pinned pipeline extracts and renders the PDF itself
-                result = answer_question_b1(document.path, question, create,
-                                            primary_retriever=self.visual_retriever(document),
-                                            k=k, budget=budget, cache=self.cache)
+        try:  # the pipeline opens no PDF itself: cached page text, and renders through page_png (PDF lock inside)
+            result = answer_question_b1(document.path, question, create,
+                                        primary_retriever=self.visual_retriever(document), k=k, budget=budget,
+                                        cache=self.cache, page_texts=texts,
+                                        render=lambda pages: {page: self.page_png(document, page) for page in pages})
         except ValueError as error:
             if "per-request ceiling" in str(error):
                 raise CostRefused(f"refused before any model call: {error} (per-request ceiling "
@@ -696,7 +764,8 @@ class B1App:
             identity_warning=identity_warning,
         )
 
-    def ask_agent(self, document: Document | str | Path, question: str) -> AgentAnswer:
+    def ask_agent(self, document: Document | str | Path, question: str, *, cancel: Any = None,
+                  progress: Callable[[dict[str, Any]], None] | None = None) -> AgentAnswer:
         """The optional agent mode: a bounded tool-using episode, warm-started with B1's top 4 pages.
 
         Each model call is checked before it is sent: against the episode cap, the per-request
@@ -704,6 +773,11 @@ class B1App:
         (E8's rule). If the episode stops on an API error, B1 answers instead when the budget
         allows, and the result says so.
         """
+        with self._question_lock:
+            return self._ask_agent(document, question, cancel=cancel, progress=progress)
+
+    def _ask_agent(self, document: Document | str | Path, question: str, *, cancel: Any = None,
+                   progress: Callable[[dict[str, Any]], None] | None = None) -> AgentAnswer:
         document = document if isinstance(document, Document) else self.open_document(document)
         question = str(question)
         if not question.strip():
@@ -740,18 +814,25 @@ class B1App:
 
         def on_call(record: dict[str, Any]) -> None:
             self._log({"record": "agent_call", "mode": self.mode, "question": question, **record})
+            if progress is not None:  # v1.1.0: provisional progress for the page (never the answer)
+                try:
+                    progress(dict(record))
+                except Exception:  # a display problem must not stop the episode
+                    pass
 
         create = self.create if self.live else OfflineAgentReader(texts)
         remaining = round(self.session_ceiling_usd - self.spent_usd, 9) if self.live else None
         result = run_agent(question, environment, create, warm_pages=warm, retriever=retriever_name,
                            retrieval_fallback_reason=fallback, limits=self.agent_limits, max_usd=remaining,
-                           spend_guard=spend_guard, on_call=on_call)
+                           spend_guard=spend_guard, on_call=on_call, cancel=cancel,
+                           create_with_timeout=(lambda seconds: with_timeout(self.create, seconds)) if self.live else None)
         observed = round(result.cost_observed_usd, 9) if self.live else None
         if self.live and observed is not None:
             charged_so_far = self.spent_usd - spent_before
             if observed > charged_so_far:  # the bound was too low (it should not be): charge the difference
                 self.spent_usd = round(self.spent_usd + observed - charged_so_far, 9)
         fallback_answer, fallback_error = None, None
+        # B1 answers instead only after an API error: never after the deadline or a cancellation (no time is left).
         if result.aborted and result.aborted.startswith("api_error") and self.spent_usd < self.session_ceiling_usd:
             try:
                 fallback_answer = self.ask(document, question)
@@ -781,7 +862,7 @@ class B1App:
         with self.run_log_path.open("a") as handle:
             handle.write(json.dumps(record, sort_keys=True, default=str) + "\n")
 
-    def _send_live(self, **request):
+    def _send_live(self, _timeout: float | None = None, **request):
         """Send one request to the paid API, charging its upper bound to the session first.
 
         Charging before sending (E8's rule) counts a call that fails or times out after it
@@ -794,7 +875,7 @@ class B1App:
                    "cost_upper_usd": round(upper, 9), "charged_usd": round(upper, 9), "session_spent_usd": self.spent_usd}
         self._log({"record": "attempt", **attempt})  # written before sending: a failed paid call stays on record
         try:
-            return self.create(**request)
+            return (with_timeout(self.create, _timeout) if _timeout is not None else self.create)(**request)
         except Exception as error:
             self._log({"record": "attempt_failed", **attempt, "error": f"{type(error).__name__}: {error}"})
             raise

@@ -84,6 +84,20 @@ def test_frozen_e8_s_v2_labels_match_the_sealed_blind_queue():
     assert (folder / "adjudication_key.csv").read_bytes() == sealed.read_bytes()
 
 
+E8_CODE_COMMIT = "2d8e49073c0d441618fe9bc1695551335a2ffe19"  # v1.0.0: B1 modules unchanged since E8
+
+
+def git_blob(commit, relative):
+    """A file's bytes at a commit (the frozen code), read from the repository's object store."""
+    import shutil
+    import subprocess
+
+    if shutil.which("git") is None or not (REPO_ROOT / ".git").exists():
+        pytest.skip("git or the repository history is not available")
+    return subprocess.run(["git", "-C", str(REPO_ROOT), "show", f"{commit}:{relative}"], check=True,
+                          capture_output=True).stdout
+
+
 def test_e8_full_spec_pins_the_application_and_fail_closed_executor():
     spec = json.loads((REPO_ROOT / "experiments" / "specs" / "e8_reader_migration_v1.json").read_text())
     assert spec["offline_plan_regression"] == {
@@ -94,9 +108,12 @@ def test_e8_full_spec_pins_the_application_and_fail_closed_executor():
     assert spec["execution"]["maximum_attempts_per_execution_index"] == 2
     assert spec["execution"]["cumulative_ceiling_usd"] == 0.50
     assert "served model or system fingerprint" in spec["execution"]["on_identity_change"]
+    # The pinned modules are those of the E8 run. From v1.0.1 the working tree may differ (a new, recorded code
+    # version: experiments/specs/app_v1.0.1.json); the E8 code stays reproducible from commit 2d8e490 (tag
+    # v1.0.0), whose five B1 modules are byte-identical to E8's. That commit is what this test checks.
     for module, expected in spec["application_module_sha256"].items():
-        path = REPO_ROOT / "src" / Path(*module.split(".")).with_suffix(".py")
-        assert hashlib.sha256(path.read_bytes()).hexdigest() == expected
+        relative = "src/" + "/".join(module.split(".")) + ".py"
+        assert hashlib.sha256(git_blob(E8_CODE_COMMIT, relative)).hexdigest() == expected, relative
 
 
 def test_frozen_e8_execution_and_primary_verdict_are_complete():

@@ -4,14 +4,18 @@ VisualDoc answers a question about one PDF. It returns the answer, the pages it 
 
 The repository is also a research record. Eleven pre-registered experiments (E0–E10) on the public benchmark [MMLongBench-Doc](https://huggingface.co/datasets/yubo2333/MMLongBench-Doc) decided each component on 20 development documents. A single pre-registered **final held-out evaluation** then measured the frozen system once on 110 documents never used in development. Every paid run is frozen with its requests, replies, an independent audit and checksums, so every reported number is re-derived without an API call.
 
-> **Status (2026-11-26).**
-> - **Validated baseline B1: frozen** (`docs/validated_baseline_b1.md`).
-> - **Final held-out evaluation: done, audited and frozen** (commit `c6c450d`, `experiments/frozen/final/`). B1 answers 42.7 % of held-out answerable questions, and the project's central result, visual retrieval beating OCR + BM25, is **confirmed out of sample**. The test pool is now used: it may be reported, never used to tune a system.
-> - **E9 (adaptive evidence acquisition): done** on development data, verdict `no_meaningful_gain`; B1 is unchanged.
-> - **E10 (agentic reader): done** on development data (2026-11-27). The agent searches with its own queries: +8 questions net in both replicates (45 → 53 of 102), evidence recall of the pages seen 0.726 → 0.866. The frozen verdict is `regression` by the broken-ratio rule (AGb: 17 fixed, 9 broken). B1 is unchanged (`experiments/frozen/e10/`).
-> - **Application** (CLI and local web page around B1): built, and revised after an independent review (`docs/application.md`).
-> - **v1.0 (in progress, 2026-11-27):** a human-supervised financial document assistant. B1 stays the default. An optional bounded agent adds page search, page text, region zoom from the PDF and a deterministic calculator, with full execution traces. Scope, contract and stop rules: `docs/v1_implementation_contract.md`; usage and deployment: `docs/application.md` §7–8. Its financial evaluation (notebook 11) is prepared and awaits approval; no paid call has been made.
-
+> **Status (2026-12-01): release candidate v1.1.0** (branch `perf/v1.0.1`; reference tag `v1.0.0`, whose backend is the one evaluated in `fin_eval_v1`).
+> - **Research record** (E0–E10, final held-out evaluation, fin_eval_v1): frozen and unchanged. Visual retrieval beating OCR + BM25 is confirmed out of sample; the test pool may be reported, never used to tune a system.
+> - **Performance (v1.0.1).**
+>   - Four behaviour-preserving changes, proven output-identical: P1 pruned quote matching, P2 page text read once, P3 GPU lifecycle fix, P4 narrow PDF lock.
+>   - B1 local time on a 10-K: 2.8 s → 0.2 s. Index builds after a question no longer run out of GPU memory.
+>   - Live benchmark: B1 median 3.3 → 1.7 s (`docs/performance.md` §1–5).
+> - **Reliability (v1.1.0, new conditions).** 20 s / 45 s deadlines, cancellation, a 40-word cap on fuzzy quote verification, feedback on truncated replies, progress and Stop in the UI (§6).
+> - **Acceptance on 5 independent public filings (60 questions):**
+>   - Agent 70.0 % [58, 82], B1 48.3 % [37, 62]; both abstain on 5/5 unanswerable questions.
+>   - Medians 5.1 s and 1.8 s.
+>   - About one answer in five is wrong, mostly the previous year's column. Answers must be checked against the cited page (§7).
+> - **Not validated:** scanned filings; independent human labels (the FinanceBench labels of fin_eval_v1 and the acceptance questions were written by Claude).
 ---
 
 ## What B1 does

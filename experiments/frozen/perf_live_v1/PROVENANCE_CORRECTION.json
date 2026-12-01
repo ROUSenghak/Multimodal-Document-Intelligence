@@ -1,0 +1,11 @@
+{
+ "issue": "run_provenance.json was written when the notebook finished and records the working tree at that time (v1.1.0 edits were in progress); it is not the code the run executed.",
+ "code_executed": "v1.0.1: the worker process (started 2026-12-01T19:39:59Z) imported the package at start, from the tree of commit 6e10561 (2026-12-01T19:39:55Z, HEAD at launch); that tree equals experiments/specs/app_v1.0.1.json (checked here). Every v1.1.0 edit was made after the launch.",
+ "launch_commit": "6e1056126e4104154c0b83e0c09cc044b1ab6293",
+ "v1.0.0_arm": "the tag v1.0.0 files imported as visualdoc_ref (hash-checked against fin_eval_v1 by notebook 12)",
+ "spend": {
+  "charged_usd": 0.842737,
+  "observed_list_price_usd": 0.29621,
+  "cells": 244
+ }
+}

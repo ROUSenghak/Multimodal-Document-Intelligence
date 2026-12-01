@@ -22,7 +22,7 @@ import os
 import re
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from types import SimpleNamespace
@@ -241,21 +241,41 @@ def answer_question_b1(
     budget: Budget = Budget(),
     cache: ReplyCache | None = None,
     tessdata: str | Path | None = None,
+    page_texts: Mapping[int, str] | None = None,
+    render: Callable[[list[int]], Mapping[int, bytes]] | None = None,
 ) -> B1Result:
     """B1 policy: retrieve once, read once, verify once, all under ``budget``.
 
     A supplied visual retriever is primary. A runtime/unavailability failure is
     recorded and falls back to BM25 over the already extracted page text;
     malformed rankings still fail loudly instead of being hidden as fallback.
+
+    ``page_texts`` (v1.0.1): the document's page text, ``{page: text}`` for pages 1..N, exactly as
+    ``extract_pages(pdf_path, tessdata=tessdata)`` returns it. A caller that already holds it (the
+    application caches it per document SHA-256) passes it so that the whole PDF, OCR included, is
+    not extracted again for every question. The text never enters the request: it serves the BM25
+    fallback and the grounding check, which therefore give the same results.
+
+    ``render`` (v1.0.1): ``render(pages) -> {page: PNG}``, returning exactly ``render_pages(pdf_path,
+    pages)``'s images. The application passes its cached, lock-guarded renderer so that it need not
+    hold its PDF lock for the whole question (the model call included). With both arguments, this
+    function itself opens no PDF.
     """
     if not str(question).strip():
         raise ValueError("the question is empty")
     if isinstance(k, bool) or not isinstance(k, int) or not 1 <= k <= budget.max_pages:
         raise ValueError(f"k must be between 1 and the page budget ({budget.max_pages})")
-    pages = extract_pages(pdf_path, tessdata=tessdata)
-    if not pages:
-        raise ValueError(f"{Path(pdf_path).name} has no pages")
-    page_texts = {page.page: page.text for page in pages}
+    if page_texts is None:
+        pages = extract_pages(pdf_path, tessdata=tessdata)
+        if not pages:
+            raise ValueError(f"{Path(pdf_path).name} has no pages")
+        page_texts = {page.page: page.text for page in pages}
+    else:
+        if tessdata is not None:
+            raise ValueError("give page_texts or tessdata, not both: the text was extracted by the caller")
+        page_texts = {int(page): str(text) for page, text in page_texts.items()}
+        if not page_texts or sorted(page_texts) != list(range(1, len(page_texts) + 1)):
+            raise ValueError("page_texts must give the text of every page 1..N")
     bm25 = BM25Index(page_texts)
 
     retrieve_started = time.perf_counter()
@@ -282,7 +302,9 @@ def answer_question_b1(
         latency_s=time.perf_counter() - retrieve_started,
     )
 
-    images = render_pages(pdf_path, selected)
+    images = render(selected) if render is not None else render_pages(pdf_path, selected)
+    if any(page not in images for page in selected):
+        raise ValueError("the renderer did not return every selected page")
     kept, dropped = select_profiled_pages_within_context(
         question, [(page, images[page]) for page in selected], profile=profile, contract=contract
     )

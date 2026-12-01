@@ -43,24 +43,22 @@ import streamlit as st
 from PIL import Image, ImageDraw
 
 from visualdoc.answering import LUNA_PROFILE, NOT_ANSWERABLE
-from visualdoc.app import (MAX_QUESTION_CHARS, REPO_ROOT, AgentAnswer, AppAnswer, B1App, CostRefused, Document,
-                           PoolDocumentRefused, UnavailableRetriever)
+from visualdoc.agent import AgentLimits
+from visualdoc.app import (B1_DEADLINE_S, MAX_QUESTION_CHARS, REPO_ROOT, AgentAnswer, AppAnswer, B1App, Cancelled,
+                           CostRefused, DeadlineExceeded, Document, PoolDocumentRefused, UnavailableRetriever)
 from visualdoc.retrieval import BM25Index
 
-SAMPLES_DIR = REPO_ROOT / "data" / "external" / "financebench" / "pdfs"
-# Public filings. Their visual indexes (condition cuda-torch2.14) are in data/cache/demo/visual_index/;
-# with another data dir or encoder condition, the sidebar shows that questions use keyword search.
+SAMPLES_DIR = REPO_ROOT / "data" / "external" / "independent_filings" / "pdfs"
+# Independent public filings (v1.1.0): companies outside FinanceBench, TAT-DQA and MMLongBench-Doc, and outside the
+# acceptance set (data/external/independent_filings/manifest.json gives URLs and SHA-256). The suggested questions are
+# demonstrations, not evaluation items. With another data dir or encoder condition, the sidebar shows keyword search.
 SAMPLES: dict[str, list[str]] = {
-    "AMD_2022_10K": ["What was AMD's total net revenue in 2022, and how much did it grow from 2021?",
-                     "What drove the decline in AMD's operating income in 2022?"],
-    "BOEING_2022_10K": ["What was Boeing's gross margin in 2022?",
-                        "Which business segments generated Boeing's revenue in 2022, and how much did each contribute?"],
-    "MICROSOFT_2023_10K": ["What was Microsoft's operating margin in fiscal 2023?",
-                           "How much did Microsoft spend on research and development in fiscal 2023?"],
-    "NIKE_2023_10K": ["What was Nike's inventory turnover in fiscal 2023?",
-                      "How much cash did Nike return to shareholders in fiscal 2023?"],
-    "PEPSICO_2023Q1_EARNINGS": ["By how much did PepsiCo raise its 2023 organic revenue growth guidance?",
-                                "What was PepsiCo's reported EPS in Q1 2023?"],
+    "starbucks_fy2024_ar": ["What were Starbucks' total net revenues in fiscal 2024?",
+                            "How many stores did Starbucks operate at the end of fiscal 2024?"],
+    "tractorsupply_2024_ar": ["What were Tractor Supply's net sales in fiscal 2024?",
+                              "How many Tractor Supply stores were open at the end of fiscal 2024?"],
+    "mattel_2024_q4_release": ["What were Mattel's net sales for the full year 2024?",
+                               "By how much did Mattel's full-year 2024 net sales change compared with 2023?"],
 }
 WORKFLOWS = {"b1": "Direct (B1)", "agent": "Agent (experimental)"}
 WORKFLOW_HELP = ["One reading of the 4 best-ranked pages: the validated baseline",
@@ -189,7 +187,10 @@ def page_ref(app: B1App, document: Document, page: int) -> str:
     """'p. 54', or 'p. 54 (printed 51)' when the PDF defines page labels. Pages are 1-based PDF indices."""
     if not 1 <= page <= document.page_count:  # a model can cite any number: never index the PDF with it
         return f"p. {page} (not in this document)"
-    label = page_label(app._pdf_lock, str(document.path), document.sha256, page)
+    try:
+        label = page_label(ViewerLock(app._pdf_lock), str(document.path), document.sha256, page)
+    except PdfBusy:  # a long PDF read elsewhere: the printed label can wait
+        label = ""
     return f"p. {page}" + (f" (printed {label})" if label and label != str(page) else "")
 
 
@@ -212,6 +213,31 @@ def usd(value: float | None, digits: int = 4) -> str:
 
 
 # --- PDF rendering for the viewer (PyMuPDF is not thread-safe: always under the app's PDF lock) --------
+
+PDF_WAIT_S = 2.0  # longest wait for the PDF lock before the viewer shows a placeholder instead
+
+
+class PdfBusy(RuntimeError):
+    """The app's PDF lock stayed held (an index build rendering pages, or OCR of a scanned document)."""
+
+
+class ViewerLock:
+    """The app's PDF lock for the page's own reads, given up after PDF_WAIT_S so that the page never hangs.
+
+    Since v1.0.1 a question holds the PDF lock only while PyMuPDF runs (a few renders), not during the model
+    call, so the viewer renders while another session's question is answered.
+    """
+
+    def __init__(self, lock: Any):
+        self.lock = lock
+
+    def __enter__(self) -> None:
+        if not self.lock.acquire(timeout=PDF_WAIT_S):
+            raise PdfBusy("the PDF is being read by another task")
+
+    def __exit__(self, *exc: Any) -> None:
+        self.lock.release()
+
 
 
 @st.cache_data(max_entries=512, show_spinner=False)
@@ -365,11 +391,13 @@ def rankings(app: B1App, document: Document, question: str) -> dict[str, Any]:
 
 
 def run_question(app: B1App, document: Document, question: str, workflow: str,
-                 thread: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+                 thread: list[dict[str, Any]] | None = None, *, cancel: threading.Event | None = None,
+                 progress: Any = None) -> dict[str, Any]:
     """Ask once and keep everything the conversation shows; an exception becomes the turn's error.
 
     With ``thread``, the turn is stored, and the viewer focused, before this returns: a click during a
     long call makes Streamlit rerun at the caller's next ``st`` call, which must not lose a paid answer.
+    Without it no ``st`` call is made, so a worker thread may run it (``start_job``).
     """
     turn: dict[str, Any] = {"id": uuid.uuid4().hex[:10], "question": question, "workflow": workflow,
                             "answer": None, "error": None, "elapsed": 0.0, "charged": 0.0, "ranking": None,
@@ -378,7 +406,12 @@ def run_question(app: B1App, document: Document, question: str, workflow: str,
         spent = app.spent_usd
         started = time.perf_counter()
         try:
-            turn["answer"] = app.ask_agent(document, question) if workflow == "agent" else app.ask(document, question)
+            turn["answer"] = (app.ask_agent(document, question, cancel=cancel, progress=progress) if workflow == "agent"
+                              else app.ask(document, question, cancel=cancel))
+        except Cancelled:
+            turn["error"] = "Stopped by you before the model call: nothing was sent."
+        except DeadlineExceeded as error:
+            turn["error"] = f"No answer: {friendly_error(error, app)}."
         except CostRefused as error:
             message = friendly_error(error, app)
             turn["error"] = (message[:1].upper() + message[1:] if message.lower().startswith("refused")
@@ -387,7 +420,10 @@ def run_question(app: B1App, document: Document, question: str, workflow: str,
             turn["error"] = friendly_error(error, app)
         except Exception as error:  # an API or network failure (openai errors are plain Exceptions)
             message = str(error) and friendly_error(error, app)[:400]
-            turn["error"] = f"The model call failed ({message or type(error).__name__})."
+            if "timeout" in type(error).__name__.lower() and time.perf_counter() - started >= B1_DEADLINE_S - 1:
+                turn["error"] = f"No answer within the {B1_DEADLINE_S:.0f} s time limit: the model call timed out."
+            else:
+                turn["error"] = f"The model call failed ({message or type(error).__name__})."
         turn["elapsed"] = time.perf_counter() - started
         turn["charged"] = round(app.spent_usd - spent, 9)
         if turn["error"] and turn["charged"] > 0:
@@ -399,6 +435,77 @@ def run_question(app: B1App, document: Document, question: str, workflow: str,
         del thread[:-MAX_TURNS]
         focus_turn(document, turn)
     return turn
+
+
+def start_job(app: B1App, document: Document, question: str, workflow: str) -> dict[str, Any]:
+    """Answer in a worker thread, so the page can show progress and a Stop button meanwhile (v1.1.0)."""
+    job: dict[str, Any] = {"id": uuid.uuid4().hex[:10], "sha": document.sha256, "name": document.name,
+                           "question": question, "workflow": workflow, "cancel": threading.Event(), "steps": [],
+                           "turn": None, "started": time.perf_counter()}
+
+    def work() -> None:
+        job["turn"] = run_question(app, document, question, workflow, cancel=job["cancel"], progress=job["steps"].append)
+
+    job["thread"] = threading.Thread(target=work, name=f"question-{job['id']}", daemon=True)
+    job["thread"].start()
+    st.session_state.job = job
+    return job
+
+
+def finish_job(document: Document | None) -> bool:
+    """Store a finished job's turn in its document's conversation; True if one was stored."""
+    ss = st.session_state
+    job = ss.get("job")
+    if job is None or job["thread"].is_alive():
+        return False
+    ss.pop("job")
+    if job["turn"] is not None:
+        thread = ss.threads.setdefault(job["sha"], [])
+        thread.append(job["turn"])
+        del thread[:-MAX_TURNS]
+        if document is not None and document.sha256 == job["sha"]:
+            focus_turn(document, job["turn"])
+    return True
+
+
+STEP_LABELS = {"search_pages": "searched the document", "read_pages": "read pages", "extract_text": "read a page's text",
+               "zoom_region": "zoomed into a region", "calculate": "asked the calculator", "finish": "wrote the answer",
+               "finish_rejected": "answer rejected by a check, revising", "protocol_error": "reply incomplete, retrying",
+               "api_error": "model call failed", "timeout": "model call timed out"}
+
+
+def progress_text(job: dict[str, Any]) -> str:
+    """Provisional progress only: what has happened so far, never a partial answer."""
+    elapsed = time.perf_counter() - job["started"]
+    if job["workflow"] == "agent":
+        limit = AgentLimits().max_seconds
+        lines = [f"**Agent working** · {elapsed:.0f} s of at most {limit:.0f} s · provisional steps, not an answer"]
+        for record in job["steps"]:
+            action = record.get("action") or record.get("status") or "model call"
+            lines.append(f"{record.get('call', '?')}. {STEP_LABELS.get(action, action.replace('_', ' '))}")
+    else:
+        lines = [f"**Reading the 4 best-ranked pages** · {elapsed:.0f} s of at most {B1_DEADLINE_S:.0f} s"]
+    if job["cancel"].is_set():
+        lines.append("Stopping: a model call already sent cannot be recalled, so this ends when it returns.")
+    return "  \n".join(lines)
+
+
+def job_panel(document: Document) -> None:
+    """The running question: progress until it ends, a Stop button, then the page reruns with the answer."""
+    ss = st.session_state
+    job = ss.job
+    with st.chat_message("user", avatar=AVATARS["user"]):
+        st.markdown(md(job["question"]))
+    with st.chat_message("assistant", avatar=AVATARS["assistant"]):
+        if st.button("Stop", key=f"stop-{job['id']}", icon=":material/stop_circle:", disabled=job["cancel"].is_set()):
+            job["cancel"].set()
+        area = st.empty()
+        while job["thread"].is_alive():  # a click elsewhere reruns the page here; the job keeps running
+            area.markdown(progress_text(job))
+            time.sleep(0.25)
+    finish_job(document)
+    ss.scroll_chat = True
+    st.rerun()
 
 
 def focus_viewer(document: Document, page: int, marks: dict[int, list[str]]) -> None:
@@ -544,9 +651,12 @@ def index_progress(app: B1App, document: Document) -> None:
 
 def conversation(app: B1App, document: Document, samples: dict[str, tuple[Path, list[str]]]) -> None:
     ss = st.session_state
+    finish_job(document)  # a question that ended while this page was not polling it
+    job = ss.get("job")
     thread: list[dict[str, Any]] = ss.threads.setdefault(document.sha256, [])
     box = st.container(height=560, border=False, key="chat_pane")
-    question = st.chat_input("Ask a question about this document", key="chat_input", max_chars=MAX_QUESTION_CHARS)
+    question = st.chat_input("Ask a question about this document", key="chat_input", max_chars=MAX_QUESTION_CHARS,
+                             disabled=job is not None)
     st.caption("Each question is answered on its own, without the earlier turns: "
                "name the company, the metric and the period.")
     question = question or ss.pop("pending", None)
@@ -571,15 +681,13 @@ def conversation(app: B1App, document: Document, samples: dict[str, tuple[Path, 
                     turn["compare"] = run_question(app, document, turn["question"], other)
                 st.rerun()
 
-        if question:
-            with st.chat_message("user", avatar=AVATARS["user"]):
-                st.markdown(md(question))
-            with st.chat_message("assistant", avatar=AVATARS["assistant"]):
-                label = "The agent is working (up to 8 model calls)…" if ss.workflow == "agent" else "Reading the best pages…"
-                with st.spinner(label):
-                    run_question(app, document, question, ss.workflow, thread)
-            ss.scroll_chat = True
-            st.rerun()
+        if question and job is None:
+            job = start_job(app, document, question, ss.workflow)
+        if job is not None and job["sha"] == document.sha256:
+            job_panel(document)
+        elif job is not None:
+            st.caption(f"A question about {md(job['name'])} is being answered; its answer appears in that "
+                       "document's conversation.")
     if ss.pop("scroll_chat", False):  # only after a new turn: a citation click must not move the conversation
         st.html("<script>setTimeout(() => {const pane = window.parent.document.querySelector('.st-key-chat_pane') "
                 "|| document.querySelector('.st-key-chat_pane'); if (pane) pane.scrollTop = pane.scrollHeight;}, 300)"
@@ -619,7 +727,13 @@ def render_answer(app: B1App, document: Document, turn: dict[str, Any], v: dict[
                 "pages the model would read.")
         pages, label = v["pages_read"], "Pages read"
     elif state == "error":
-        st.error(f"No valid answer: {md(v['error'])}")
+        error = str(v["error"] or "")
+        if error.startswith("cancelled"):
+            st.warning("Stopped by you before an answer was checked. The steps so far are in the trace.")
+        elif error.startswith("deadline"):
+            st.error(f"No answer within the {AgentLimits().max_seconds:.0f} s time limit. The steps so far are in the trace.")
+        else:
+            st.error(f"No valid answer: {md(error)}")
         pages, label = v["pages_read"], "Pages read"
     elif state == "abstain":
         st.markdown("**Not answerable** from the pages read. The document may not state it, or retrieval missed it.")
@@ -833,8 +947,11 @@ def verification_tab(app: B1App, document: Document, v: dict[str, Any], answer: 
     marks = located_quotes(v, document)
     rows = []
     for page, quote, score in v["evidence"]:
-        located = bool(marks.get(page)) and bool(quote_rects(app._pdf_lock, str(document.path), document.sha256, page,
-                                                            (quote,)))
+        try:  # the PDF lock with a timeout, as in the viewer: a long PDF read elsewhere never hangs the page
+            located = bool(marks.get(page)) and bool(quote_rects(ViewerLock(app._pdf_lock), str(document.path),
+                                                                document.sha256, page, (quote,)))
+        except PdfBusy:
+            located = None  # not checked now
         rows.append({"page": page, "match": None if score is None else round(score, 3),
                      "found (≥ threshold)": score is not None and score >= v["threshold"],
                      "located for highlight": located, "quote": quote})
@@ -947,24 +1064,29 @@ def _step_page(delta: int, count: int) -> None:
 @st.fragment
 def viewer(app: B1App, document: Document) -> None:
     """Toolbar, page and position. The keyed widgets are drawn on every run, so Streamlit never discards their
-    state; only reading the PDF is skipped while another session's question holds the app's PDF lock."""
+    state; only reading the PDF is skipped while another task holds the app's PDF lock for longer than PDF_WAIT_S."""
     ss = st.session_state
     for key, value in VIEW_DEFAULTS:  # a fragment rerun does not pass through init_state()
         ss.setdefault(key, value)
-    busy = ask_lock(app).locked()  # another session is asking: its pinned pipeline holds the PDF lock (a whole live call)
+    busy = False  # set when the PDF lock stays held (an index build, OCR): never while a question waits on the model
     count = document.page_count
     ss.view_page = min(max(int(ss.view_page), 1), count)
     page = ss.view_page
     marks = ss.view_marks.get(page, []) if ss.view_sha == document.sha256 else []
-    lock, path = app._pdf_lock, str(document.path)
-    rects = quote_rects(lock, path, document.sha256, page, tuple(marks)) if marks and not busy else ()
-    if not busy and ss.pop("view_recentre", False) and rects:
-        width, height = page_size(lock, path, document.sha256, page)
-        first = next((found for quote in marks for found in [quote_rects(lock, path, document.sha256, page, (quote,))]
-                      if found), rects)  # a wrapped quote has one box per line: centre on all of them
-        x0, y0 = min(r[0] for r in first), min(r[1] for r in first)
-        x1, y1 = max(r[2] for r in first), max(r[3] for r in first)
-        ss.view_x, ss.view_y = round(50 * (x0 + x1) / width), round(50 * (y0 + y1) / height)
+    lock, path = ViewerLock(app._pdf_lock), str(document.path)
+    recentre = ss.pop("view_recentre", False)
+    try:
+        rects = quote_rects(lock, path, document.sha256, page, tuple(marks)) if marks else ()
+        if recentre and rects:
+            width, height = page_size(lock, path, document.sha256, page)
+            first = next((found for quote in marks for found in [quote_rects(lock, path, document.sha256, page, (quote,))]
+                          if found), rects)  # a wrapped quote has one box per line: centre on all of them
+            x0, y0 = min(r[0] for r in first), min(r[1] for r in first)
+            x1, y1 = max(r[2] for r in first), max(r[3] for r in first)
+            ss.view_x, ss.view_y = round(50 * (x0 + x1) / width), round(50 * (y0 + y1) / height)
+    except PdfBusy:
+        busy, rects = True, ()
+        ss.view_recentre = recentre  # keep the request for the next run
 
     with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
         st.button("", icon=":material/chevron_left:", key="view_prev", on_click=_step_page, args=(-1, count),
@@ -976,18 +1098,34 @@ def viewer(app: B1App, document: Document) -> None:
         st.segmented_control("Zoom", list(ZOOMS), key="view_zoom", width="content", label_visibility="collapsed")
     zoom = ZOOMS.get(ss.view_zoom or "Fit", 1.0)
     with st.container(height=560, border=True, key="page_pane_zoom" if zoom > 1 else "page_pane"):
+        image = None
+        if not busy:
+            try:
+                image = render_view(lock, path, document.sha256, ss.view_page, zoom, ss.view_x / 100, ss.view_y / 100,
+                                    rects)
+            except PdfBusy:
+                busy = True
         if busy:
-            st.caption(f"p. {ss.view_page}: another question is being answered; the page appears when it has finished.")
+            st.caption(f"p. {ss.view_page}: the PDF is being read by another task (an index build or a scanned "
+                       "page's OCR); the page appears when it has finished.")
             st.button("Show the page", key="view_retry", icon=":material/refresh:")
         else:
-            st.image(render_view(lock, path, document.sha256, ss.view_page, zoom, ss.view_x / 100, ss.view_y / 100,
-                                 rects), width="stretch")
+            st.image(image, width="stretch")
     if zoom > 1:
         left, right = st.columns(2)
         left.slider("Horizontal position", 0, 100, key="view_x", format="%d%%")
         right.slider("Vertical position", 0, 100, key="view_y", format="%d%%")
     if busy:
         return
+    try:
+        note_caption(app, document, ss.view_page, count, marks, rects, lock, path)
+    except PdfBusy:
+        pass
+
+
+def note_caption(app: B1App, document: Document, page: int, count: int, marks: list[str], rects: tuple,
+                 lock: ViewerLock, path: str) -> None:
+    ss = st.session_state
     note = f"{page_ref(app, document, ss.view_page)} of {count}"
     if ss.view_page in document.ocr_pages:
         note += (" · scanned page: no text positions, so the evidence is shown at page level" if marks

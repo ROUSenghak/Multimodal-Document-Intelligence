@@ -463,19 +463,37 @@ def test_jump_without_a_highlight_returns_to_fit(tmp_path, samples):
     assert at.session_state["view_page"] == 3 and at.session_state["view_zoom"] == "Fit"
 
 
-def test_viewer_keeps_its_place_while_another_session_asks(tmp_path, samples):
-    """While the shared ask lock is held, the viewer skips the PDF but keeps its widgets, so the page survives."""
+def test_viewer_renders_while_another_session_asks_and_waits_only_for_the_pdf(tmp_path, samples):
+    """v1.0.1: a question holds the PDF lock only while PyMuPDF runs, so the viewer renders while another session's
+    question waits on the model. Only a long PDF read (index build, OCR) makes it show the placeholder, keeping
+    its place (v1.0.0 skipped the page for the whole of every question)."""
     app = B1App(data_dir=tmp_path / "data")
     at = start(app, samples)
     at.number_input(key="view_page").set_value(4).run()
     with ui.ask_lock(app):  # what another browser session's question does
         at.run()
         no_exception(at)
-        assert at.session_state["view_page"] == 4 and at.session_state["view_zoom"] == "Fit"
-        assert at.button(key="view_retry") is not None and not at.image
+        assert at.session_state["view_page"] == 4 and len(at.image) == 1
+    held, release = threading.Event(), threading.Event()
+
+    def long_pdf_read():
+        with app._pdf_lock:
+            held.set()
+            release.wait(30)
+
+    reader = threading.Thread(target=long_pdf_read)
+    reader.start()
+    assert held.wait(5)
+    try:
+        at.number_input(key="view_page").set_value(3).run()  # a page not rendered yet: it needs the PDF
+        no_exception(at)
+        assert at.session_state["view_page"] == 3 and at.button(key="view_retry") is not None and not at.image
+    finally:
+        release.set()
+        reader.join(10)
     at.button(key="view_retry").click().run()
     no_exception(at)
-    assert at.session_state["view_page"] == 4 and len(at.image) == 1
+    assert at.session_state["view_page"] == 3 and len(at.image) == 1
 
 
 # --- accounting and history ---------------------------------------------------------------------------
@@ -508,3 +526,20 @@ def test_only_the_last_turns_are_kept(tmp_path, pdf, monkeypatch):
         ui.run_question(app, document, f"question {i} about revenue", "b1", thread)
     assert [turn["question"] for turn in thread] == ["question 2 about revenue", "question 3 about revenue",
                                                      "question 4 about revenue"]
+
+
+def test_a_stopped_question_says_so_and_progress_is_provisional(tmp_path, pdf):
+    """v1.1.0: Stop before the model call sends nothing; the progress text lists steps, never an answer."""
+    api = RecordingAPI()
+    app = B1App(data_dir=tmp_path / "data", live=True, create=api)
+    document = app.open_document(pdf)
+    cancel = threading.Event()
+    cancel.set()
+    turn = ui.run_question(app, document, "How much did revenue grow?", "b1", cancel=cancel)
+    assert turn["error"].startswith("Stopped by you") and api.requests == [] and turn["charged"] == 0
+    agent_turn = ui.run_question(app, document, "How much did revenue grow?", "agent", cancel=cancel)
+    assert agent_turn["answer"].result.aborted.startswith("cancelled") and agent_turn["charged"] == 0
+    job = {"workflow": "agent", "started": time.perf_counter(), "cancel": cancel,
+           "steps": [{"call": 1, "action": "search_pages"}, {"call": 2, "action": "calculate"}]}
+    text = ui.progress_text(job)
+    assert "provisional" in text and "searched the document" in text and "Stopping" in text

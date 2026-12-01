@@ -1,0 +1,21 @@
+{
+ "commit": "07da9d174f81ed2aaa95b0925fdf5f151d5c7b40",
+ "dirty": [
+  "?? docs/performance.md",
+  "?? experiments/specs/perf_live_v1.json"
+ ],
+ "code_sha256": {
+  "src/visualdoc/agent.py": "c30d5a09203e73fb74a6ea650a57ae07b2f98049ad159306293e10ddcbafaac6",
+  "src/visualdoc/answering.py": "7a7404f83ecf9fd15a2315d340f05ee7e3952de83d9d2f7066b1588900755c22",
+  "src/visualdoc/app.py": "562a2112cbb7ee98224ba19e3cfc4ee6559eb3a7bbb5d39d661dfa6eda6854b5",
+  "src/visualdoc/calculator.py": "3ba4e2b5dc9ef6d7ebf45641e4bbcfdb9087f6ca03186064138afa2f219c4152",
+  "src/visualdoc/citations.py": "d4abedea8e0e058961afca19e9ff3467e721b2311619fd7e9d5bbc5e0c333432",
+  "src/visualdoc/documents.py": "1a8d4957d3ec9a7c101a90081f1175425b229a4ee355a21027e0ea7a6b451739",
+  "src/visualdoc/pipeline.py": "542443fd3bb1f371af16182b2df54079c1f4dbbc023c467e0d9e6ae5f38d26e5",
+  "src/visualdoc/retrieval.py": "f40af90d578d4b9981807e491d7215367074bac87b0a2ed231044c80c9a3d4b9",
+  "src/visualdoc/tools.py": "65c704e93d8d9e472dd007aec8bc583f779557a89b15c22f90b9fbd8d1a75756",
+  "src/visualdoc/visual_index.py": "77e45498c88a1acea5ec39f5c3c7e498845bd4f0f0bcfbcbcd3cc9637e8b448e",
+  "src/visualdoc/web.py": "941a378139fd80d7a842878a0de7e5d7c3374daf0dcfc213ebda62a15922fa12"
+ },
+ "spec_sha256": "f4f73da8f2454ea92bfd66e407648ab9a71353d056b8c08d50894e55c26c2b32"
+}

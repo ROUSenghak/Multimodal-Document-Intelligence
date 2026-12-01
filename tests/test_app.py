@@ -151,7 +151,7 @@ def test_page_cap_uploads_and_content_addressing(tmp_path, pdf, monkeypatch):
         raise AssertionError("page text must not be read for a document over the page cap")
 
     with monkeypatch.context() as patch:
-        patch.setattr(app_module, "inspect_document", no_text_reading)
+        patch.setattr(app_module, "page_text", no_text_reading)  # v1.0.1: open_document reads text with page_text
         with pytest.raises(ValueError, match="5 pages"):
             app.open_document(pdf)
         with pytest.raises(ValueError, match="5 pages"):

@@ -1,0 +1,6 @@
+{"event": "lock", "trial": 0, "render_alone_s": 0.0288, "render_during_question_s": 4.5053, "mode": "lock", "rss_mb": 181.1}
+{"event": "lock", "trial": 1, "render_alone_s": 0.03, "render_during_question_s": 4.2329, "mode": "lock", "rss_mb": 197.9}
+{"event": "lock", "trial": 2, "render_alone_s": 0.0414, "render_during_question_s": 4.1985, "mode": "lock", "rss_mb": 200.4}
+{"event": "lock", "trial": 3, "render_alone_s": 0.036, "render_during_question_s": 4.2735, "mode": "lock", "rss_mb": 200.4}
+{"event": "lock", "trial": 4, "render_alone_s": 0.0329, "render_during_question_s": 4.3389, "mode": "lock", "rss_mb": 200.4}
+{"event": "done", "since_process_s": 54.196, "mode": "lock", "rss_mb": 200.4}

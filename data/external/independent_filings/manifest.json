@@ -1,0 +1,76 @@
+{
+ "retrieved": "2026-12-01",
+ "criteria": "public PDFs from the companies' own investor-relations hosts; company not in FinanceBench (40 companies), TAT-DQA (148) or MMLongBench-Doc; <= 200 pages unless used as an eligibility test",
+ "files": {
+  "starbucks_fy2024_ar": {
+   "url": "https://s203.q4cdn.com/326826266/files/doc_financials/2024/ar/Starbucks-Fiscal-2024-Annual-Report.pdf",
+   "role": "demo",
+   "sha256": "3a4ed724de138fc492b156247da500bdeb3c64ea295ab31772990ccf4e66ea5e",
+   "bytes": 5490343,
+   "pages": 109
+  },
+  "tractorsupply_2024_ar": {
+   "url": "https://s23.q4cdn.com/539497486/files/doc_downloads/2025/04/2024-Tractor-Supply-Company-Annual-Report-vFinal.pdf",
+   "role": "demo",
+   "sha256": "94720de119b028d3df08d7c9963528fe06e82efd0171db0975b8a0f980ebccc2",
+   "bytes": 14201090,
+   "pages": 100
+  },
+  "mattel_2024_q4_release": {
+   "url": "https://s21.q4cdn.com/605014885/files/doc_financials/2024/q4/Mattel-Reports-Fourth-Quarter-and-Full-Year-2024-Financial-Results.pdf",
+   "role": "demo",
+   "sha256": "b262414fde56cd2bcdec90c8fce7519c633c677585e7b949c2adaf273f8c2df8",
+   "bytes": 879592,
+   "pages": 20
+  },
+  "chewy_fy2024_10k": {
+   "url": "https://s23.q4cdn.com/610444331/files/doc_financials/2024/q4/Chewy-2024-10-K-Combined-Final.pdf",
+   "role": "acceptance",
+   "sha256": "f21f17f64e5aaf45a5b07db60a195dc97f886a6ce975ff81d0ec34ba1c64b183",
+   "bytes": 1232577,
+   "pages": 103
+  },
+  "bjs_fy2024_ar": {
+   "url": "https://s22.q4cdn.com/311271118/files/doc_financials/2024/ar/BJ-FY24-Annual-Report-FINAL.pdf",
+   "role": "acceptance",
+   "sha256": "f4129c3b851fb1774a2ccc43d9376460452f427ca82ed5d48a346367a1d0be47",
+   "bytes": 1192500,
+   "pages": 94
+  },
+  "dicks_2024_ar": {
+   "url": "https://s205.q4cdn.com/510074553/files/doc_financials/2024/ar/2024_Annual-Report_vF.pdf",
+   "role": "acceptance",
+   "sha256": "ace218638f3ed423a52e6f1a6770b91b787b0c7d632d7ecfdc4a554f53e9ec74",
+   "bytes": 7169514,
+   "pages": 88
+  },
+  "americaneagle_fy2024_10k": {
+   "url": "https://s26.q4cdn.com/546305894/files/doc_financials/2025/ar/ee2ac812-078b-479a-90d8-8bfaaf62a198.pdf",
+   "role": "acceptance",
+   "sha256": "6aa3ead4227c5204e7f5e5dfa3a9b00ce8f5fba458a84db5c291b67a57af6ad4",
+   "bytes": 13302600,
+   "pages": 96
+  },
+  "ziffdavis_2024_10k": {
+   "url": "https://s205.q4cdn.com/689425761/files/doc_financials/2024/q4/5ea843d6-d06a-41b1-bac0-4bb45df94888.pdf",
+   "role": "acceptance",
+   "sha256": "f0d77ad6945b42eecabff713159a6f3f906a8d5a4b68a44fc072611020fce6b4",
+   "bytes": 1614947,
+   "pages": 151
+  },
+  "mattel_2023_10k": {
+   "url": "https://s21.q4cdn.com/605014885/files/doc_financials/2023/q4/Mattel-2023-Form-10-K.pdf",
+   "role": "spare (company already in the demo)",
+   "sha256": "1d6b1936b932a91d70d5fa719b400c4130a318b0f97da6ae9ba0f1686282c41f",
+   "bytes": 1019191,
+   "pages": 114
+  },
+  "southwest_2024_10k": {
+   "url": "https://www.southwestairlinesinvestorrelations.com/sec-filings/all-sec-filings/content/0000092380-25-000024/0000092380-25-000024.pdf",
+   "role": "eligibility test (251 pages, over the 200-page cap)",
+   "sha256": "384b518b45bc55dfaaf05605dc3aa08eae3a7a52eb2a12b5507a129d1cf6279e",
+   "bytes": 18396790,
+   "pages": 251
+  }
+ }
+}

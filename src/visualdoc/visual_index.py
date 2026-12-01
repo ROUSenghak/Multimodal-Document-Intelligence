@@ -33,6 +33,7 @@ widening it to float32 is exact: ``float32 bits = bf16 bits << 16``.
 
 import csv
 import gc
+import traceback
 import hashlib
 import io
 import json
@@ -835,6 +836,30 @@ class ColQwen2Encoder:
             raise ValueError("no page images to encode")
         torch, safetensors_torch = self._libraries()
         self._verify_identity(torch)
+        # v1.0.1: the query model (the language model, about 3.1 GB in bf16) stays loaded between questions.
+        # On a small accelerator (the Datalab's 5 GB MIG slice) it left no room for the passes below, so any
+        # index built after a question ran out of memory. It is released here and reloaded by the next query.
+        self.release_query_model()
+        try:
+            return self._encode_pages(torch, safetensors_torch, pngs, report)
+        except BaseException as error:
+            # A failed pass must not strand memory: the traceback still holds the pass's frame (and its model),
+            # so clear those frames first, then free the accelerator's cache.
+            traceback.clear_frames(error.__traceback__)
+            _release(torch, self.device)
+            raise
+
+    def release_query_model(self) -> None:
+        """Free the resident query model (if any) and the accelerator's cache; the next query reloads it."""
+        if self._query_model is None:
+            return
+        self._query_model = None
+        torch, _ = self._libraries()
+        _release(torch, self.device)
+
+    def _encode_pages(self, torch: Any, safetensors_torch: Any, pngs: Mapping[int, bytes],
+                      report: Callable[[str, int, int], None]) -> dict[int, np.ndarray]:
+        """notebook 04's two passes (see ``encode_pages``)."""
         processor = self.processor()
         self.feature_dir.mkdir(parents=True, exist_ok=True)
         for stale in self.feature_dir.glob(".*.tmp"):  # temporaries of an interrupted write

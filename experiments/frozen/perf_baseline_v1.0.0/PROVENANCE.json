@@ -1,0 +1,10 @@
+{
+ "code": "v1.0.0 (2d8e49073c0d441618fe9bc1695551335a2ffe19), modules = fin_eval_v1 code_sha256",
+ "notebook_commit": "dc118925ee2e652baa1f1dae2e3d60e675282b5f",
+ "frozen": "2026-12-01T17:23:38Z",
+ "hardware": "Datalab: A100 MIG 1g.5gb, 8-core CPU quota (AMD EPYC 7702), 32 GB",
+ "python": "3.12.13",
+ "gpu_env": ".venv-cu126 (torch 2.14.0+cu126), condition cuda-torch2.14",
+ "cpu_env": ".venv (torch 2.15.0+cpu)",
+ "model": "scripted zero-latency stand-in (no model latency measured)"
+}

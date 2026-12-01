@@ -1,0 +1,36 @@
+{
+ "version": "1.1.0",
+ "status": "release candidate: behaviour-changing conditions C1-C3 on top of v1.0.1; validated on the acceptance set (experiments/specs/acceptance_v1.json)",
+ "base": {
+  "version": "1.0.1",
+  "record": "experiments/specs/app_v1.0.1.json"
+ },
+ "conditions": {
+  "C1": "citations.QUOTE_FUZZY_MAX_WORDS = 40: a non-verbatim quote longer than 40 words is not fuzzy-verified (grounding: 'too long to verify'; calculator: refused with how to fix). Development replies: 0.3 % of quotes exceed 40 words.",
+  "C2": "deadlines: B1 20 s (client timeout of its one call), agent 45 s (AgentLimits.max_seconds; forced finish below 12 s left, no call below 3 s); cancellation before every model call and tool; no B1 fallback after a deadline or a cancellation; a sent call stays charged.",
+  "C3": "a reply cut off at the output limit gets feedback telling the agent why and how to avoid it (error path only; prompt version unchanged)",
+  "UI": "questions run in a worker thread: provisional progress (agent steps), a Stop button; behaviour-preserving for answers",
+  "demo": "streamlit_app SAMPLES: independent public filings (data/external/independent_filings/manifest.json), replacing FinanceBench evaluation filings"
+ },
+ "changed_modules_vs_v1.0.1": [
+  "src/visualdoc/agent.py",
+  "src/visualdoc/app.py",
+  "src/visualdoc/calculator.py",
+  "src/visualdoc/citations.py",
+  "src/visualdoc/streamlit_app.py"
+ ],
+ "code_sha256": {
+  "src/visualdoc/agent.py": "36a5bd3af68e599ad3edeaa2503e236ae70c740351316c3a67dc49e54e7a8068",
+  "src/visualdoc/answering.py": "7a7404f83ecf9fd15a2315d340f05ee7e3952de83d9d2f7066b1588900755c22",
+  "src/visualdoc/app.py": "181d192defbbd04f888a8c81bb5722e4e5a0289718bf81370cd0250256ca38d7",
+  "src/visualdoc/calculator.py": "6bfdc733a187a0ca6f3519c6dbe13814b49bdfc0f5dc20d83d587f17ab4ff62b",
+  "src/visualdoc/citations.py": "aade6cc7b5690637e3dc8279611dd83c44f6ead557b86926f39a35f4ddadcc34",
+  "src/visualdoc/documents.py": "1a8d4957d3ec9a7c101a90081f1175425b229a4ee355a21027e0ea7a6b451739",
+  "src/visualdoc/pipeline.py": "542443fd3bb1f371af16182b2df54079c1f4dbbc023c467e0d9e6ae5f38d26e5",
+  "src/visualdoc/retrieval.py": "f40af90d578d4b9981807e491d7215367074bac87b0a2ed231044c80c9a3d4b9",
+  "src/visualdoc/tools.py": "65c704e93d8d9e472dd007aec8bc583f779557a89b15c22f90b9fbd8d1a75756",
+  "src/visualdoc/visual_index.py": "77e45498c88a1acea5ec39f5c3c7e498845bd4f0f0bcfbcbcd3cc9637e8b448e",
+  "src/visualdoc/web.py": "941a378139fd80d7a842878a0de7e5d7c3374daf0dcfc213ebda62a15922fa12",
+  "src/visualdoc/streamlit_app.py": "dc27098ba2bd4ded8852297c274ff8b82ae9c2103cbbfdc30214469ab9cbec13"
+ }
+}

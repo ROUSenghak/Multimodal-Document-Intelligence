@@ -1,0 +1,213 @@
+# Performance: profiling and behaviour-preserving optimisation (v1.0.0 → v1.0.1)
+
+Branch `perf/v1.0.1`. Reference: tag `v1.0.0` (= `2d8e490`). Its backend modules are byte-identical to `596e8d4`, the code evaluated in `fin_eval_v1`. Every number here comes from development data (MMLongBench-Doc development 10-Ks, TAT-DQA *dev*, the project's own PDFs). No frozen test result was used to choose or tune a change.
+
+- Measurement notebook: `notebooks/12_performance_profiling.ipynb`.
+- Frozen baseline: `experiments/frozen/perf_baseline_v1.0.0/`.
+
+## What is measured, and what is not
+
+- **What notebook 12 measures.** Notebook 12 replaces the reader with a zero-latency scripted stand-in. Its numbers are therefore **local processing time** of the application: everything except the model call.
+- **The model call is measured separately.** End-to-end latency with the paid reader belongs to the live benchmark (§5). It has not been run.
+- **Conditions are measured directly:** ingestion, cold start, warm uncached answers, cache hits and the GPU lifecycle. Percentiles come from measured totals, never from sums of stage percentiles.
+
+## 1. Changes (each isolated, tested and measured on its own)
+
+| | Root cause | Change | Equivalence evidence |
+|---|---|---|---|
+| **P1** quote matching | `quote_match_score` scored every window of page words (about 5 × page words) with a character-level `SequenceMatcher`, up to quadratic in the quote's length. `calculator._best_window` repeated the same scan for each operand. | One cached search returns both the score and the window. Windows are visited by decreasing character-multiset bound (= `quick_ratio`). A window is scored exactly only when that bound and a bit-parallel LCS bound both reach the best ratio so far. Both are upper bounds on the ratio, so the maximum and v1.0.0's tie order are unchanged. | Oracle tests against v1.0.0's code: exact float equality on random tie-heavy, degenerate, Unicode and development 10-K inputs. Notebook 12: 61/61 cases identical. Independent reviewer: about 21,600 random cases identical. |
+| **P2** repeated text extraction | Every B1 question re-extracted the whole PDF, OCR included, inside the pinned pipeline, although the app cached the text. `open_document` read the native layer twice. | `answer_question_b1(page_texts=…)` (optional; default unchanged). The app passes its cache, keyed by the document's SHA-256. Opening makes one native pass; OCR runs only on pages under the threshold. | Profile and text equal `inspect_document` / `extract_pages`. Live request fingerprints and grounding are identical. 328/328 scripted answers are identical. |
+| **P3** GPU out of memory | The query model (3.1 GB) stayed on the 5 GB MIG slice, and each index build loaded the model again. Every build after a question failed until a restart. | `encode_pages` frees the query model first; the next query reloads it (about 1.5 s). A failed pass clears its frames and the cache. | Embeddings unchanged (fake-model test). Real GPU lifecycle in §2. |
+| **P4** PDF lock contention | `B1App.ask` held the PDF lock for the whole question, model call included. | `answer_question_b1(render=…)` lets the app render through its locked page cache. Question serialisation is now an explicit `_question_lock`. The viewer waits at most 2 s for the PDF (`ViewerLock`). | Identical request fingerprints. Tests: the lock is free during the model call, questions remain serialised, the cache holds under concurrent readers. |
+
+An independent code review found one low-severity defect, now fixed: P3's cleanup did not free a failed pass's model. It also found one nit, now fixed: a viewer path could bypass the timeout. It found no output-changing bug.
+
+## 2. Before and after (local processing time, development data)
+
+Hardware: Datalab, A100 MIG `1g.5gb`, 8-core CPU quota. GPU encoder condition `cuda-torch2.14`.
+
+Final run of v1.0.1 (all four changes, uncontended; notebook 12) against the frozen v1.0.0 baseline:
+
+| Workload (local time per question) | v1.0.0 median / p95 | v1.0.1 median [95% CI] / p95 | n |
+|---|---:|---:|---:|
+| B1, development 10-K (76–85 p), uncached | 2.78 / 5.45 s | **0.21** [0.19, 0.23] / 0.30 s | 31 |
+| B1, 161-page synthetic filing, uncached | 4.75 / 7.50 s | **0.26** [0.23, 0.29] / 0.38 s | 31 |
+| B1, TAT-DQA dev (1–2 p), uncached | 0.36 / 2.21 s | 0.08 [0.08, 0.09] / 0.14 s | 20 |
+| Agent (5 scripted calls), development 10-K, uncached | 0.38 / 3.17 s | 0.21 [0.18, 0.22] / 0.29 s | 31 |
+| Agent, 161-page synthetic filing, uncached | 0.44 / 2.80 s | 0.27 [0.25, 0.29] / 0.33 s | 31 |
+| Cold start: app ready → first answer on an unopened 10-K | 9.3 s | 6.1 s | 1 |
+| Page render while a B1 question is with a 3 s model | 4.2–4.5 s | 0.03 s | 5 |
+| Calculator, near-verbatim operand quotes | 0.49–0.74 s | 0.02 s | 2 |
+| Opening + first page text, COSTCO (76 p) / 161 p | 3.7 / 8.6 s | 1.9 / 4.6 s | 1 each |
+
+Instrumentation overhead (instrumented / uninstrumented median): 0.90–1.04 for both versions, which is within noise.
+
+**Equivalence** across versions, measured in the same run:
+- 328/328 scripted answers have identical deterministic outputs (B1 fingerprints, scores and citations; agent actions, calculations and answers);
+- 61/61 quote cases have identical scores and windows;
+- calculator checks are identical.
+
+**Independent checks** by separate agents:
+- equivalence: 1,806 designed matcher cases plus a 5,000-case fuzz, 240 calculations, 240 grounding checks and 278 opened documents (545 pages): 0 differences;
+- code review: no output-changing bug.
+
+**GPU lifecycle.** In one process, 3 cycles of upload → index → B1 and agent questions, over apple_10k (74 p), a TAT-DQA page and ch2 (68 p).
+
+| | v1.0.0 | v1.0.1 |
+|---|---|---|
+| Index builds | 1 of 6 succeed (out of memory after the first question) | **6 of 6** succeed (notebook 12, 2 cycles); **9 of 9** in a 3-cycle run |
+| Answers using visual retrieval | 6 of 36 | **36 of 36**; **54 of 54** in the 3-cycle run |
+| GPU memory after each build | | back to 17 MB; peak 3.2 GB |
+
+## 3. What is not solved
+
+1. **Long quotes that are unrelated to the page** still make the matcher slow.
+   - Examples: text from another page, or a pure run of dots not copied from the page.
+   - The exact bounds stay far above difflib's greedy ratio for unrelated text, so little is pruned. Sharing the search only halves the cost: a 250-word other-page quote takes 175 s → 89 s.
+   - Near matches are fast. A 130-word copied dot-leader table span took 68 s and now takes 0.13 s.
+   - Removing the remaining tail needs a behaviour change: a quote-length cap or a time budget on verification. It was deliberately not introduced, and it is a decision for the owner.
+2. **Ingestion.**
+   - OCR costs about 2.4 s per image-only page, once per document.
+   - GPU indexing costs about 0.95 s per page, including two model loads per build.
+   - A query after an index build reloads the query model (about 1.5 s, once).
+3. **Two timing-only effects of P4.** Neither changes outputs.
+   - An index build started during another question can take the encoder before that question's retrieval. That question then uses BM25 and says so; in v1.0.0 the build would have waited.
+   - Two simultaneous first requests for one document's text can both extract it. The result is identical; this was also true in v1.0.0.
+4. **The agent is bound by model latency.** Model calls are about 2.5 s each and an episode makes 4 on average (fin_eval_v1, reported), so the agent's median sits near 10–11 s whatever the local optimisations.
+
+## 4. Statistical feasibility of a 3-point non-inferiority margin
+
+Setting: paired correct/incorrect outcomes of the original vs the optimised system; true difference 0; one-sided α = 0.025; power 0.8. The required number of questions is n ≈ (1.96 + 0.84)² · p_d / m², where p_d is the rate at which the two systems disagree on correctness.
+
+Plausible values of p_d come from replicates on identical inputs:
+- E8 B1 repeat: about 0.04;
+- fin_eval_v1 agent replicates: 0.05 on TAT-DQA, 0.14 on FinanceBench.
+
+| Margin m | p_d = 0.04 | 0.05 | 0.10 | 0.14 |
+|---|---:|---:|---:|---:|
+| 3 pts | 349 | 437 | 873 | 1,248 |
+| 5 pts | 126 | 157 | 314 | 449 |
+| 10 pts | 32 | 40 | 79 | 113 |
+
+Clustering by document raises these numbers further.
+
+**Consequence.** A 3-point margin is not feasible on an acceptance set of tens of new filings with hand-written questions.
+
+- **For P1–P4,** equivalence is established deterministically: identical requests, scores and calculator decisions. An accuracy trial cannot add evidence beyond the reader's own run-to-run variation.
+- **For behaviour-changing work** (deadlines, truncation feedback), there are two options:
+  - test non-inferiority on TAT-DQA dev at scale. 1,000 questions cost about $2 observed per pair of arms, judged by the fin_eval_v1 per-question costs;
+  - or accept a wider margin, 5–10 points, on the new filings and report it as such.
+
+## 5. Live benchmark (executed 2026-12-01; frozen in `experiments/frozen/perf_live_v1/`)
+
+- **Approval and spend.** The owner approved a $2.00 charged ceiling. The run cost **$0.843 charged** ($0.296 at list price): 244/244 cells, no failure, no retry.
+- **Protocol** (as frozen in the spec):
+  - 61 development questions (31 MMLongBench-Doc 10-K questions, 30 TAT-DQA dev questions);
+  - {v1.0.0, v1.0.1} × {B1, agent}, in one process with a shared GPU encoder, in seeded order;
+  - separate reply caches, every answer uncached.
+- **Accuracy rule.** The scoring was added to the spec before any paid call: the frozen S-v1 cell for the 10-K questions and the frozen S-F cell for TAT-DQA.
+- **Provenance.** The run executed the v1.0.1 tree (launch commit `6e10561`). `PROVENANCE_CORRECTION.json` explains why the run's own provenance file shows a later tree.
+
+| n = 61 per row | v1.0.0 median / p90 / p95 | v1.0.1 median / p90 / p95 | paired median difference [95 % CI] |
+|---|---:|---:|---:|
+| B1, end to end | 3.31 / 5.37 / 5.90 s | **1.70 / 2.97 / 3.19 s** | −1.22 s [−1.88, −0.67] |
+| B1, local (end to end − model) | 1.99 / 2.85 / 3.36 s | 0.07 / 0.21 / 0.26 s | |
+| Agent, end to end | 4.20 / 15.3 / 18.5 s | **3.75 / 14.6 / 16.1 s** | −0.12 s [−0.29, +0.14] |
+| Agent, local | 0.17 / 3.34 / 5.57 s | 0.11 / 0.38 / 0.44 s | |
+
+By document type, B1 end-to-end medians:
+- development 10-Ks: 4.14 → 1.95 s;
+- TAT-DQA pages: 1.72 → 1.55 s.
+
+The agent's 10-K median goes from 8.09 to 6.09 s. These are measured totals, not sums of stages.
+
+Accuracy (frozen S-v1 / S-F; development data, n = 61; question-bootstrap intervals):
+
+| | v1.0.0 | v1.0.1 | paired difference |
+|---|---:|---:|---:|
+| B1 | 0.459 [0.33, 0.59] | 0.426 [0.30, 0.54] | −0.033 [−0.082, 0.000]; 0 fixed / 2 broken |
+| Agent | 0.541 [0.41, 0.66] | 0.541 [0.41, 0.67] | +0.000 [−0.066, +0.066]; 2 / 2 |
+
+**Reading the accuracy rows.**
+- B1's requests are byte-identical in both versions (P1–P4 are deterministic and verified equal). Its answer changes are the reader's run-to-run variation: only 83.6 % of the B1 answers were identical across the two versions, and 78.7 % for the agent.
+- With n = 61 the paired intervals are roughly ±5–7 points. **No non-inferiority conclusion is drawn.**
+- Equivalence of P1–P4 rests on the deterministic checks in §1–2.
+
+**Provisional targets on these questions:**
+
+| Target | Result |
+|---|---|
+| B1 median ≤ 5 s | met (1.70 s) |
+| B1 p95 ≤ 10 s | met (3.19 s) |
+| Agent median ≤ 12 s | met (3.75 s) |
+| Agent p95 ≤ 30 s | met (16.1 s) |
+| B1 non-model median ≤ 0.5 s | met (0.07 s) |
+
+These are development questions, half of them on one-page TAT-DQA documents. The independent acceptance run (§6) is the check on full filings.
+
+No provider-side prompt caching was observed (0 cached tokens), so the order confounder declared in the spec did not arise.
+
+## 6. v1.1.0: behaviour-changing conditions (separate from the equivalence work)
+
+v1.1.0 is recorded in `experiments/specs/app_v1.1.0.json`. It changes answers only on the paths below; each is tested in `tests/test_v110_reliability.py`.
+
+- **C1, quote cap.**
+  - A non-verbatim quote longer than 40 words is not fuzzy-verified: grounding marks it "too long to verify", and the calculator refuses it with a fix.
+  - This removes the residual tail of §3.1 (long unrelated quotes: up to 89 s even after P1).
+  - Development replies: 0.3 % of quotes exceed 40 words (E8 1/227, E10 1/445). The prompt already asks for at most 30.
+- **C2, deadlines and cancellation.**
+  - B1 has 20 s, through the client timeout of its one call.
+  - The agent has 45 s: a forced finish when less than 12 s remain, no call when less than 3 s remain, and every call's client timeout capped at the time left.
+  - Cancellation is checked before every model call and every tool.
+  - There is no B1 fallback after a deadline or a cancellation. An early transport timeout with time left is still an API error, followed by B1.
+  - A sent call stays charged.
+  - In fin_eval_v1, LLM time alone exceeded these deadlines in 0/408 B1 episodes and 1/816 agent episodes.
+- **C3, truncated replies.** A reply cut off at the output limit is answered with why and how to fix it (shorter quotes, no dot runs). The fin_eval_v1 agent had 27 such calls in 10 episodes.
+- **UI.**
+  - Questions run in a worker thread, with provisional progress (the agent's steps) and a Stop button.
+  - The demo samples are independent public filings.
+
+## 7. Acceptance on independent public filings (v1.1.0; frozen in `experiments/frozen/acceptance_v1/`)
+
+**Material.**
+- 5 FY2024 filings (Chewy, BJ's, DICK'S, American Eagle, Ziff Davis), downloaded from the companies' investor-relations hosts. None of these companies is in FinanceBench, TAT-DQA or MMLongBench-Doc.
+- 60 questions: 24 extraction, 16 computation, 4 multi-page, 11 text or count, 5 unanswerable.
+- Gold answers and evidence pages were written from the filings' text and frozen before any system output on these filings (`experiments/specs/acceptance_v1.json`).
+- **Limitation:** the question writer also built the system, so this is not an independent human set.
+
+**Run.** 120/120 cells, $0.460 charged ($0.180 at list price). Total paid spend of this phase: **$1.302 charged** against the $2.00 ceiling.
+
+| v1.1.0, n = 60 each | B1 | Agent |
+|---|---:|---:|
+| Accuracy [95 % CI, questions] | 0.483 [0.367, 0.617] | **0.700** [0.583, 0.817] |
+| 95 % CI, 5 document clusters (unstable) | [0.350, 0.633] | [0.467, 0.933] |
+| Wrong answers | 17 (28.3 %) | 13 (21.7 %) |
+| Abstentions on answerable questions | 14 | 5 |
+| Unanswerable questions refused | 5/5 | 5/5 |
+| Evidence recall of pages seen | 0.473 | 0.709 |
+| Cites an annotated evidence page | 0.683 | 0.780 |
+| Citation validity / quotes supported | 1.000 / 0.917 | 1.000 / 0.900 |
+| End-to-end median / p90 / p95 | 1.79 / 2.26 / 2.51 s | 5.13 / 15.65 / 16.97 s |
+| Local time median / p95 | 0.13 / 0.37 s | 0.24 / 0.52 s |
+| Model calls per answer | 1.00 | 3.38 |
+
+- **Paired comparison.** Agent − B1 = **+21.7 points [+11.7, +33.3]**: 13 questions fixed, 0 broken, n = 60. The interval excludes zero, but it comes from five documents of one kind (US retail and media annual reports), so it is not a general claim.
+- **v1.1.0 conditions.** Not triggered on any answer (C1 long quotes 0, C2 deadline stops 0, C3 truncated replies 0). On these questions v1.1.0 behaved exactly as v1.0.1.
+- **Latency targets:** all met.
+
+**Why answers were wrong.** Descriptive; not used to change anything.
+
+1. **The previous fiscal year's column** accounts for about half the wrong answers in both workflows: for example 580,710 for 476,798 and 0.86 for 1.68. Multi-year tables are where the system fails most. It is the first reliability problem to address, as a new condition.
+2. **B1 rounding and arithmetic done by the model,** without a calculator: for example 91.4 % for 91.9 % and 1.42 for 1.41. The agent's calculator avoids most of these.
+3. **Rounded narrative figures in place of table values:** "$456.5 million" for 456,475 thousand. The strict rule counts them wrong. Counting them right would add about 2–3 points per arm; the frozen rule is kept.
+4. **An answer for a different date:** 189 gas stations "as of the date of this filing", against the 186 asked for at fiscal year end.
+
+**Calculator.** 51 agent calculations: 16 accepted, all used in the answer, and 35 refused (69 %). The refusal rate is still high, as in fin_eval_v1. Its causes (quote provenance, the value's position in the quote) are unchanged by v1.1.0.
+
+**What this supports, and what it does not.**
+- **Supported:** on independent filings and questions, the agent answered more questions correctly than B1 (+21.7 points) and was within its latency targets. Both workflows abstained correctly on all unanswerable questions.
+- **Not supported:**
+  - any statement about v1.1.0 against v1.0.x accuracy, beyond the absence of triggers;
+  - any non-inferiority statement;
+  - performance on scanned filings (none was in the set);
+  - an error rate low enough for unsupervised use. About one answer in five is wrong, mostly the wrong year, so a human must check the cited page.
