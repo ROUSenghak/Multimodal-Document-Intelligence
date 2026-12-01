@@ -189,7 +189,10 @@ def page_ref(app: B1App, document: Document, page: int) -> str:
     """'p. 54', or 'p. 54 (printed 51)' when the PDF defines page labels. Pages are 1-based PDF indices."""
     if not 1 <= page <= document.page_count:  # a model can cite any number: never index the PDF with it
         return f"p. {page} (not in this document)"
-    label = page_label(app._pdf_lock, str(document.path), document.sha256, page)
+    try:
+        label = page_label(ViewerLock(app._pdf_lock), str(document.path), document.sha256, page)
+    except PdfBusy:  # a long PDF read elsewhere: the printed label can wait
+        label = ""
     return f"p. {page}" + (f" (printed {label})" if label and label != str(page) else "")
 
 
@@ -212,6 +215,31 @@ def usd(value: float | None, digits: int = 4) -> str:
 
 
 # --- PDF rendering for the viewer (PyMuPDF is not thread-safe: always under the app's PDF lock) --------
+
+PDF_WAIT_S = 2.0  # longest wait for the PDF lock before the viewer shows a placeholder instead
+
+
+class PdfBusy(RuntimeError):
+    """The app's PDF lock stayed held (an index build rendering pages, or OCR of a scanned document)."""
+
+
+class ViewerLock:
+    """The app's PDF lock for the page's own reads, given up after PDF_WAIT_S so that the page never hangs.
+
+    Since v1.0.1 a question holds the PDF lock only while PyMuPDF runs (a few renders), not during the model
+    call, so the viewer renders while another session's question is answered.
+    """
+
+    def __init__(self, lock: Any):
+        self.lock = lock
+
+    def __enter__(self) -> None:
+        if not self.lock.acquire(timeout=PDF_WAIT_S):
+            raise PdfBusy("the PDF is being read by another task")
+
+    def __exit__(self, *exc: Any) -> None:
+        self.lock.release()
+
 
 
 @st.cache_data(max_entries=512, show_spinner=False)
@@ -947,24 +975,29 @@ def _step_page(delta: int, count: int) -> None:
 @st.fragment
 def viewer(app: B1App, document: Document) -> None:
     """Toolbar, page and position. The keyed widgets are drawn on every run, so Streamlit never discards their
-    state; only reading the PDF is skipped while another session's question holds the app's PDF lock."""
+    state; only reading the PDF is skipped while another task holds the app's PDF lock for longer than PDF_WAIT_S."""
     ss = st.session_state
     for key, value in VIEW_DEFAULTS:  # a fragment rerun does not pass through init_state()
         ss.setdefault(key, value)
-    busy = ask_lock(app).locked()  # another session is asking: its pinned pipeline holds the PDF lock (a whole live call)
+    busy = False  # set when the PDF lock stays held (an index build, OCR): never while a question waits on the model
     count = document.page_count
     ss.view_page = min(max(int(ss.view_page), 1), count)
     page = ss.view_page
     marks = ss.view_marks.get(page, []) if ss.view_sha == document.sha256 else []
-    lock, path = app._pdf_lock, str(document.path)
-    rects = quote_rects(lock, path, document.sha256, page, tuple(marks)) if marks and not busy else ()
-    if not busy and ss.pop("view_recentre", False) and rects:
-        width, height = page_size(lock, path, document.sha256, page)
-        first = next((found for quote in marks for found in [quote_rects(lock, path, document.sha256, page, (quote,))]
-                      if found), rects)  # a wrapped quote has one box per line: centre on all of them
-        x0, y0 = min(r[0] for r in first), min(r[1] for r in first)
-        x1, y1 = max(r[2] for r in first), max(r[3] for r in first)
-        ss.view_x, ss.view_y = round(50 * (x0 + x1) / width), round(50 * (y0 + y1) / height)
+    lock, path = ViewerLock(app._pdf_lock), str(document.path)
+    recentre = ss.pop("view_recentre", False)
+    try:
+        rects = quote_rects(lock, path, document.sha256, page, tuple(marks)) if marks else ()
+        if recentre and rects:
+            width, height = page_size(lock, path, document.sha256, page)
+            first = next((found for quote in marks for found in [quote_rects(lock, path, document.sha256, page, (quote,))]
+                          if found), rects)  # a wrapped quote has one box per line: centre on all of them
+            x0, y0 = min(r[0] for r in first), min(r[1] for r in first)
+            x1, y1 = max(r[2] for r in first), max(r[3] for r in first)
+            ss.view_x, ss.view_y = round(50 * (x0 + x1) / width), round(50 * (y0 + y1) / height)
+    except PdfBusy:
+        busy, rects = True, ()
+        ss.view_recentre = recentre  # keep the request for the next run
 
     with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
         st.button("", icon=":material/chevron_left:", key="view_prev", on_click=_step_page, args=(-1, count),
@@ -976,18 +1009,34 @@ def viewer(app: B1App, document: Document) -> None:
         st.segmented_control("Zoom", list(ZOOMS), key="view_zoom", width="content", label_visibility="collapsed")
     zoom = ZOOMS.get(ss.view_zoom or "Fit", 1.0)
     with st.container(height=560, border=True, key="page_pane_zoom" if zoom > 1 else "page_pane"):
+        image = None
+        if not busy:
+            try:
+                image = render_view(lock, path, document.sha256, ss.view_page, zoom, ss.view_x / 100, ss.view_y / 100,
+                                    rects)
+            except PdfBusy:
+                busy = True
         if busy:
-            st.caption(f"p. {ss.view_page}: another question is being answered; the page appears when it has finished.")
+            st.caption(f"p. {ss.view_page}: the PDF is being read by another task (an index build or a scanned "
+                       "page's OCR); the page appears when it has finished.")
             st.button("Show the page", key="view_retry", icon=":material/refresh:")
         else:
-            st.image(render_view(lock, path, document.sha256, ss.view_page, zoom, ss.view_x / 100, ss.view_y / 100,
-                                 rects), width="stretch")
+            st.image(image, width="stretch")
     if zoom > 1:
         left, right = st.columns(2)
         left.slider("Horizontal position", 0, 100, key="view_x", format="%d%%")
         right.slider("Vertical position", 0, 100, key="view_y", format="%d%%")
     if busy:
         return
+    try:
+        note_caption(app, document, ss.view_page, count, marks, rects, lock, path)
+    except PdfBusy:
+        pass
+
+
+def note_caption(app: B1App, document: Document, page: int, count: int, marks: list[str], rects: tuple,
+                 lock: ViewerLock, path: str) -> None:
+    ss = st.session_state
     note = f"{page_ref(app, document, ss.view_page)} of {count}"
     if ss.view_page in document.ocr_pages:
         note += (" · scanned page: no text positions, so the evidence is shown at page level" if marks

@@ -437,8 +437,12 @@ class B1App:
         # The encoder condition this app's indexes must come from ("e5" unless a declared alternative is in use).
         self.encoder_condition = getattr(encoder, "condition", "e5") if encoder is not None else "e5"
         # PyMuPDF is not thread-safe, and an index job renders pages in a background thread: every PDF read or
-        # render in this app goes through this lock (re-entrant, so helpers may nest).
+        # render in this app goes through this lock (re-entrant, so helpers may nest). v1.0.1: it is held only
+        # while PyMuPDF runs, never across a model call.
         self._pdf_lock = threading.RLock()
+        # One question at a time per app (v1.0.1, explicit): the spend ledger, the reply cache and the attempt
+        # records assume it. In v1.0.0 B1 questions were serialised as a side effect of holding the PDF lock.
+        self._question_lock = threading.RLock()
         self.agent_limits = AgentLimits()
         self.index_jobs: dict[str, IndexJob] = {}
         self._jobs_lock = threading.Lock()
@@ -551,12 +555,13 @@ class B1App:
     def page_png(self, document: Document, page: int) -> bytes:
         """The 768-px page image the reader receives (for thumbnails); a few are kept in memory."""
         key = (document.sha256, page)
-        if key not in self._thumbnails:
-            with self._pdf_lock:
-                self._thumbnails[key] = render_pages(document.path, [page])[page]
-            while len(self._thumbnails) > 32:
-                self._thumbnails.popitem(last=False)
-        return self._thumbnails[key]
+        with self._pdf_lock:  # the cache too: B1 questions render through here since v1.0.1, beside other readers
+            png = self._thumbnails.get(key)
+            if png is None:
+                png = self._thumbnails[key] = render_pages(document.path, [page])[page]
+                while len(self._thumbnails) > 32:
+                    self._thumbnails.popitem(last=False)
+            return png
 
     # --- visual index ------------------------------------------------------------------------------
 
@@ -652,6 +657,10 @@ class B1App:
 
     def ask(self, document: Document | str | Path, question: str, *, k: int | None = None) -> AppAnswer:
         """B1 on one question: retrieve once, read once, verify once, under the per-request and session ceilings."""
+        with self._question_lock:
+            return self._ask(document, question, k=k)
+
+    def _ask(self, document: Document | str | Path, question: str, *, k: int | None = None) -> AppAnswer:
         document = document if isinstance(document, Document) else self.open_document(document)
         question = str(question)
         if not question.strip():
@@ -679,11 +688,11 @@ class B1App:
         create = self._send_live if self.live else OfflineB1Reader(texts)
         spent_before = self.spent_usd
         self._question = question  # for the attempt record written just before a live send
-        try:
-            with self._pdf_lock:  # the pinned pipeline renders the PDF itself
-                result = answer_question_b1(document.path, question, create,
-                                            primary_retriever=self.visual_retriever(document),
-                                            k=k, budget=budget, cache=self.cache, page_texts=texts)
+        try:  # the pipeline opens no PDF itself: cached page text, and renders through page_png (PDF lock inside)
+            result = answer_question_b1(document.path, question, create,
+                                        primary_retriever=self.visual_retriever(document), k=k, budget=budget,
+                                        cache=self.cache, page_texts=texts,
+                                        render=lambda pages: {page: self.page_png(document, page) for page in pages})
         except ValueError as error:
             if "per-request ceiling" in str(error):
                 raise CostRefused(f"refused before any model call: {error} (per-request ceiling "
@@ -728,6 +737,10 @@ class B1App:
         (E8's rule). If the episode stops on an API error, B1 answers instead when the budget
         allows, and the result says so.
         """
+        with self._question_lock:
+            return self._ask_agent(document, question)
+
+    def _ask_agent(self, document: Document | str | Path, question: str) -> AgentAnswer:
         document = document if isinstance(document, Document) else self.open_document(document)
         question = str(question)
         if not question.strip():

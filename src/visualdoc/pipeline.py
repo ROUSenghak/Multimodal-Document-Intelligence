@@ -242,6 +242,7 @@ def answer_question_b1(
     cache: ReplyCache | None = None,
     tessdata: str | Path | None = None,
     page_texts: Mapping[int, str] | None = None,
+    render: Callable[[list[int]], Mapping[int, bytes]] | None = None,
 ) -> B1Result:
     """B1 policy: retrieve once, read once, verify once, all under ``budget``.
 
@@ -254,6 +255,11 @@ def answer_question_b1(
     application caches it per document SHA-256) passes it so that the whole PDF, OCR included, is
     not extracted again for every question. The text never enters the request: it serves the BM25
     fallback and the grounding check, which therefore give the same results.
+
+    ``render`` (v1.0.1): ``render(pages) -> {page: PNG}``, returning exactly ``render_pages(pdf_path,
+    pages)``'s images. The application passes its cached, lock-guarded renderer so that it need not
+    hold its PDF lock for the whole question (the model call included). With both arguments, this
+    function itself opens no PDF.
     """
     if not str(question).strip():
         raise ValueError("the question is empty")
@@ -296,7 +302,9 @@ def answer_question_b1(
         latency_s=time.perf_counter() - retrieve_started,
     )
 
-    images = render_pages(pdf_path, selected)
+    images = render(selected) if render is not None else render_pages(pdf_path, selected)
+    if any(page not in images for page in selected):
+        raise ValueError("the renderer did not return every selected page")
     kept, dropped = select_profiled_pages_within_context(
         question, [(page, images[page]) for page in selected], profile=profile, contract=contract
     )

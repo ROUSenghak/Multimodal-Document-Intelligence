@@ -149,3 +149,86 @@ def test_a_failed_index_build_leaves_the_encoder_usable(tmp_path):
         encoder.encode_pages({1: png(1)[0]})
     assert encoder.encode_pages({1: png(1)[0]})[1].shape[1] > 0  # retried without a restart
     assert encoder.encode_query("How much?").shape[0] > 0
+
+
+# --- P4: the PDF lock is held only while PyMuPDF runs ------------------------------------------------------
+
+
+def test_the_pdf_lock_is_free_while_the_model_answers(tmp_path, pdf):
+    """v1.0.0 held the app's PDF lock across the whole B1 question, model call included: every other PDF reader
+    (viewer, index build, thumbnails) waited for the model. Now only the renders take it."""
+    states = []
+
+    def create(**request):
+        probe = threading.Thread(target=lambda: states.append(app._pdf_lock.acquire(blocking=False)
+                                                              and (app._pdf_lock.release() or True)))
+        probe.start()
+        probe.join()
+        return RecordingAPI()(**request)
+
+    app = B1App(data_dir=tmp_path / "data", live=True, create=create)
+    document = app.open_document(pdf)
+    app.ask(document, "How much did revenue grow?")
+    assert states == [True]
+
+
+def test_questions_are_still_answered_one_at_a_time(tmp_path, pdf):
+    """The spend ledger, reply cache and attempt records assume one question at a time (explicit since v1.0.1)."""
+    entered, release, order = threading.Event(), threading.Event(), []
+
+    def slow(**request):
+        order.append("start")
+        entered.set()
+        release.wait(10)
+        order.append("end")
+        return RecordingAPI()(**request)
+
+    app = B1App(data_dir=tmp_path / "data", live=True, create=slow)
+    document = app.open_document(pdf)
+    first = threading.Thread(target=app.ask, args=(document, "How much did revenue grow?"))
+    second = threading.Thread(target=app.ask_agent, args=(document, "Where did the factory open?"))
+    first.start()
+    assert entered.wait(5)
+    second.start()
+    time.sleep(0.3)
+    assert order == ["start"]  # the agent question waits for the B1 question
+    release.set()
+    first.join(10)
+    second.join(10)
+    assert order[:2] == ["start", "end"]
+
+
+def test_pipeline_renderer_gives_the_same_result_and_must_be_complete(tmp_path, pdf):
+    from visualdoc.documents import render_pages
+
+    texts = {page.page: page.text for page in extract_pages(pdf)}
+    question = "How much did revenue grow?"
+    plain = answer_question_b1(pdf, question, OfflineB1Reader(texts), page_texts=texts)
+    rendered = answer_question_b1(pdf, question, OfflineB1Reader(texts), page_texts=texts,
+                                  render=lambda pages: render_pages(pdf, pages))
+    assert without_latency(plain.to_dict()) == without_latency(rendered.to_dict())
+    with pytest.raises(ValueError, match="every selected page"):
+        answer_question_b1(pdf, question, OfflineB1Reader(texts), page_texts=texts, render=lambda pages: {})
+
+
+def test_page_image_cache_is_safe_under_concurrent_readers(tmp_path, pdf):
+    app = B1App(data_dir=tmp_path / "data")
+    document = app.open_document(pdf)
+    expected = {page: app.page_png(document, page) for page in range(1, 6)}
+    errors = []
+
+    def reader(seed):
+        try:
+            for i in range(60):
+                page = (seed + i) % 5 + 1
+                assert app.page_png(document, page) == expected[page]
+                app._thumbnails.update({("other", seed * 1000 + i): b""})  # force evictions
+        except Exception as error:  # noqa: BLE001 - reported below
+            errors.append(error)
+
+    threads = [threading.Thread(target=reader, args=(seed,)) for seed in range(6)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(30)
+    assert not errors
