@@ -309,7 +309,7 @@ def view_of(answer: AppAnswer | AgentAnswer) -> dict[str, Any]:
         v = dict(workflow="b1", text=answer_text(reply.answer), error=reply.error, cited=list(reply.cited_pages),
                  threshold=r.grounding.threshold, numeric_support=r.grounding.numeric_support,
                  citations_ok=r.citations.ok, invalid=list(r.citations.invalid), pages_read=list(r.supplied_pages),
-                 retriever=r.retriever, fallback_reason=r.fallback_reason, calculation=None, warnings=[],
+                 retriever=r.retriever, fallback_reason=r.fallback_reason, calculation=None, warnings=list(getattr(answer, "warnings", [])),
                  calls=0 if r.cache_hit else 1, cache_hit=r.cache_hit)
         if any(page in answer.document.ocr_pages for page in reply.cited_pages):
             v["warnings"].append("a cited page is scanned: its text comes from OCR and may contain errors")
