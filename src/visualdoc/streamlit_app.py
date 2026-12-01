@@ -861,8 +861,11 @@ def verification_tab(app: B1App, document: Document, v: dict[str, Any], answer: 
     marks = located_quotes(v, document)
     rows = []
     for page, quote, score in v["evidence"]:
-        located = bool(marks.get(page)) and bool(quote_rects(app._pdf_lock, str(document.path), document.sha256, page,
-                                                            (quote,)))
+        try:  # the PDF lock with a timeout, as in the viewer: a long PDF read elsewhere never hangs the page
+            located = bool(marks.get(page)) and bool(quote_rects(ViewerLock(app._pdf_lock), str(document.path),
+                                                                document.sha256, page, (quote,)))
+        except PdfBusy:
+            located = None  # not checked now
         rows.append({"page": page, "match": None if score is None else round(score, 3),
                      "found (≥ threshold)": score is not None and score >= v["threshold"],
                      "located for highlight": located, "quote": quote})

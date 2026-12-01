@@ -33,6 +33,7 @@ widening it to float32 is exact: ``float32 bits = bf16 bits << 16``.
 
 import csv
 import gc
+import traceback
 import hashlib
 import io
 import json
@@ -841,8 +842,11 @@ class ColQwen2Encoder:
         self.release_query_model()
         try:
             return self._encode_pages(torch, safetensors_torch, pngs, report)
-        except BaseException:
-            _release(torch, self.device)  # a failed pass must not strand memory: the frames are gone by now
+        except BaseException as error:
+            # A failed pass must not strand memory: the traceback still holds the pass's frame (and its model),
+            # so clear those frames first, then free the accelerator's cache.
+            traceback.clear_frames(error.__traceback__)
+            _release(torch, self.device)
             raise
 
     def release_query_model(self) -> None:

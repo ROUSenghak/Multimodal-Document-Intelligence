@@ -232,3 +232,31 @@ def test_page_image_cache_is_safe_under_concurrent_readers(tmp_path, pdf):
     for thread in threads:
         thread.join(30)
     assert not errors
+
+
+def test_a_failed_pass_does_not_keep_its_model_alive(tmp_path):
+    """The traceback of a failed build must not hold the pass's model (its memory is freed before re-raising)."""
+    import gc
+    import weakref
+
+    from test_visual_index import fake_colqwen2_parts
+    from visualdoc.visual_index import ColQwen2Encoder
+
+    _, Model, Processor, png = fake_colqwen2_parts()
+    towers = []
+
+    def load():
+        model = Model()
+
+        def fail(*args, **kwargs):
+            raise RuntimeError("CUDA out of memory (simulated)")
+
+        model.vlm.visual.forward = fail
+        towers.append(weakref.ref(model.vlm.visual))
+        return model
+
+    encoder = ColQwen2Encoder(work_dir=tmp_path / "work", device="cpu", load_model=load, load_processor=Processor)
+    with pytest.raises(RuntimeError, match="out of memory") as failure:
+        encoder.encode_pages({1: png(1)[0]})
+    gc.collect()
+    assert failure.value is not None and towers[0]() is None
