@@ -401,11 +401,27 @@ def column_year(page_text: str, value: Decimal):
     return None
 
 
-def period_column_check(question: str, answer, page_texts):
+NON_CALENDAR_FISCAL_YEAR = re.compile(
+    r"fiscal (?:year|years|quarter)s? (?:end(?:ed|ing|s)?|close[sd]?)\b[^.]{0,80}?\b(?:january|february|march|april|may|june|"
+    r"july|august|september|october|november)\b|\b5[23][- ]week\b|fiscal (?:years? )?\d{4} (?:ended|ending)", re.I)
+
+
+def non_calendar_fiscal_year(document_texts) -> bool:
+    """True when a filing states a fiscal year that does not end in December (or a 52/53-week year).
+
+    Its column headers then carry period-end years (fiscal 2024 = the column dated 2025), which the year-header rule
+    cannot map: the period check stays silent for such a document. A guard can only remove warnings.
+    """
+    return any(NON_CALENDAR_FISCAL_YEAR.search(text or "") for text in document_texts)
+
+
+def period_column_check(question: str, answer, page_texts, document_texts=None):
     """None, or (asked year, column year, page) when ``answer`` is printed in another year's column of a page."""
     year = question_year(question)
     value = answer_value(answer)
     if year is None or value is None:
+        return None
+    if document_texts is not None and non_calendar_fiscal_year(document_texts):
         return None
     for page, text in page_texts.items():
         found = column_year(text, value)

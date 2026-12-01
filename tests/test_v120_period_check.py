@@ -83,3 +83,13 @@ def test_b1_answers_carry_the_warning(tmp_path, table_pdf):
     answer = app.ask(app.open_document(table_pdf), "What were net sales in fiscal year 2024?")
     assert answer.result.reply.answer == "11,147,720" and any("2023 column" in w for w in answer.warnings)
     assert "warnings" in answer.to_dict()
+
+
+def test_a_non_calendar_fiscal_year_silences_the_check():
+    """Retail filings label columns by period-end year (fiscal 2024 = the column dated 2025): undecidable, no warning."""
+    pages = {7: TABLE}
+    question = "What were net sales in fiscal year 2024?"
+    assert period_column_check(question, "11,147,720", pages, [TABLE]) == ("2024", "2023", 7)
+    retail = ["Our fiscal year ends on the Saturday closest to January 31.", TABLE]
+    assert period_column_check(question, "11,147,720", pages, retail) is None
+    assert period_column_check(question, "11,147,720", pages, ["We report on a 52-53 week fiscal year.", TABLE]) is None

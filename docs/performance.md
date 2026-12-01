@@ -211,3 +211,25 @@ v1.1.0 is recorded in `experiments/specs/app_v1.1.0.json`. It changes answers on
   - any non-inferiority statement;
   - performance on scanned filings (none was in the set);
   - an error rate low enough for unsupervised use. About one answer in five is wrong, mostly the wrong year, so a human must check the cited page.
+
+
+## 8. v1.2.0, condition C4: period-column warning (development branch `fix/period-column`)
+
+**Change.** For a single-year question, the agent and B1 now warn when the numeric answer, or a calculator operand checked against its stated period, is printed in another year's column of the cited page. It is a warning for the human checker; it never changes an answer.
+
+**Validation of the rule** (frozen on TAT-DQA dev, then checked out of sample; no paid call):
+
+| | False alarms on correct (gold) answers | Simulated wrong-column answers flagged | Questions the rule can decide |
+|---|---:|---:|---:|
+| TAT-DQA dev (rule design) | 1/258 (0.4 %) | 79/85 (93 %) | 33 % |
+| TAT-DQA test, unused questions (out of sample) | 3/185 (1.6 %) | 60/61 (98 %); 53/61 with the guard | 33 % |
+| Acceptance answers (the real errors) | 0/42 | **0/30** | — |
+
+**Honest result: C4 does not catch the failure it was built for.**
+- The acceptance errors come from retailers whose fiscal year ends in January or February. Their column headers carry period-end years: fiscal 2024 is the column dated 2025. So a prior-year value looks right and the correct value looks wrong.
+- A year header cannot be mapped reliably for such filings. A guard therefore silences the check when a filing states a non-December fiscal year or a 52/53-week year. This only removes warnings.
+- Out of sample, the guard keeps false alarms at 1.6 % and detects 53 of 61 simulated errors in calendar-year filings.
+
+**Status.**
+- C4 is a low-risk, low-coverage aid for calendar-year filers. It is not a fix for the acceptance failure.
+- Correcting the error itself (telling the reader how fiscal periods map to column headers, or rejecting finishes that fail the check) changes answers. It needs a paid evaluation on development filings that actually exhibit non-calendar fiscal years. Our development data barely contains this error (0 cases found in the live benchmark), so such an evaluation needs a new targeted development set. It has not been run.

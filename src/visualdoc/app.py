@@ -754,7 +754,8 @@ class B1App:
         warnings = []
         reply = result.reply
         if reply.error is None and reply.answer != "Not answerable":  # v1.2.0, condition C4 (a warning only)
-            hit = period_column_check(question, reply.answer, {p: texts[p] for p in reply.cited_pages if p in texts})
+            hit = period_column_check(question, reply.answer, {p: texts[p] for p in reply.cited_pages if p in texts},
+                                      texts.values())
             if hit:
                 warnings.append(f"the answer's number is printed in the {hit[1]} column of p.{hit[2]}, but the question "
                                 f"asks about {hit[0]}: check the period")

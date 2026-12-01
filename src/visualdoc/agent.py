@@ -707,13 +707,15 @@ def run_agent(
     if final["error"] is None and answer != NOT_ANSWERABLE:
         calc = episode.calculations.get(final["calculation_id"]) if final["calculation_id"] else None
         if calc is None:
-            hit = period_column_check(question, answer, {page: page_texts.get(page, "") for page in cited})
+            hit = period_column_check(question, answer, {page: page_texts.get(page, "") for page in cited},
+                                      page_texts.values())
             if hit:
                 warnings.append(f"the answer's number is printed in the {hit[1]} column of p.{hit[2]}, but the question "
                                 f"asks about {hit[0]}: check the period")
         else:
             for operand in calc.operands:
-                hit = period_column_check(operand.period, operand.value, {operand.page: page_texts.get(operand.page, "")})
+                hit = period_column_check(operand.period, operand.value, {operand.page: page_texts.get(operand.page, "")},
+                                          page_texts.values())
                 if hit:
                     warnings.append(f"operand {operand.id} ({operand.value}) is printed in the {hit[1]} column of "
                                     f"p.{hit[2]}, but its period is given as {operand.period}: check the period")

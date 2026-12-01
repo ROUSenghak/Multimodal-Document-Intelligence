@@ -7,7 +7,7 @@
   "tag": "v1.1.0"
  },
  "conditions": {
-  "C4": "citations.period_column_check: for a single-year question, the column of a numeric answer (and of each calculator operand, against its stated period) is read from the year header above its row; a mismatch adds a warning for the user. Strict rules, frozen on TAT-DQA dev before any out-of-sample check; never changes an answer, a citation or a check."
+  "C4": "citations.period_column_check: for a single-year question, the column of a numeric answer (and of each calculator operand, against its stated period) is read from the year header above its row; a mismatch adds a warning for the user. Strict rules, frozen on TAT-DQA dev before any out-of-sample check; never changes an answer, a citation or a check. Guard (added after the out-of-sample replay showed the cause, as a restriction only): silent for filings that state a fiscal year ending in a month other than December or a 52/53-week year, whose headers carry period-end years."
  },
  "changed_modules_vs_v1.1.0": [
   "src/visualdoc/agent.py",
@@ -16,11 +16,11 @@
   "src/visualdoc/streamlit_app.py"
  ],
  "code_sha256": {
-  "src/visualdoc/agent.py": "57217f749cba85e749267f03ef48491478ae43d48db1be7e69f680bf552edae9",
+  "src/visualdoc/agent.py": "7e91137cbc24e12baa15b89f6c889b70fcaffcd92990c302d95bdf945ab5aab6",
   "src/visualdoc/answering.py": "7a7404f83ecf9fd15a2315d340f05ee7e3952de83d9d2f7066b1588900755c22",
-  "src/visualdoc/app.py": "cfbfa7189a72185b56fc6ce45ce674cb234e88e6b65b3478a3b87b5937448227",
+  "src/visualdoc/app.py": "f5795ef356b055b3b4075c94af10ae56b0f9f16d85522149399eaa353cdf8be5",
   "src/visualdoc/calculator.py": "6bfdc733a187a0ca6f3519c6dbe13814b49bdfc0f5dc20d83d587f17ab4ff62b",
-  "src/visualdoc/citations.py": "599fabce8ae4fbc2157e843bab210c0df4de1158455e3292d7320fef260b5042",
+  "src/visualdoc/citations.py": "12488389a07c8fd8ca3ac3d44a71f8fcd46dbac72912865cf1e0e4b6704c7b65",
   "src/visualdoc/documents.py": "1a8d4957d3ec9a7c101a90081f1175425b229a4ee355a21027e0ea7a6b451739",
   "src/visualdoc/pipeline.py": "542443fd3bb1f371af16182b2df54079c1f4dbbc023c467e0d9e6ae5f38d26e5",
   "src/visualdoc/retrieval.py": "f40af90d578d4b9981807e491d7215367074bac87b0a2ed231044c80c9a3d4b9",
