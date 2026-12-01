@@ -486,3 +486,12 @@ E9's cumulative ceiling is **$0.50** (authorised by the owner on 2026-11-25). Pl
 - All E1–E9 evidence is development data: 14–20 documents that have shaped every design decision.
 - Evidence annotations come from a single annotator. A page that answers but is not annotated counts as missing.
 - The reader alias `gpt-6-luna` cannot be pinned. Frozen replies, not the model name, define every result.
+
+### 2026-12-01 — Performance, reliability and acceptance (v1.0.1, v1.1.0)
+
+- **Tagging and branching.** `v1.0.0` tagged at `2d8e490` (backend = `596e8d4`, fin_eval_v1). Work continues on branch `perf/v1.0.1`.
+- **Profiling.** Notebook 12 profiles local processing time; the v1.0.0 baseline is frozen.
+- **v1.0.1 (P1–P4, behaviour-preserving).** Outputs verified identical by tests, by notebook 12 and by two independent checks.
+- **Live benchmark `perf_live_v1`** (approved; $0.843 charged): B1 median 3.31 → 1.70 s; agent 4.20 → 3.75 s. Accuracy differences between versions are within the reader's run-to-run variation.
+- **v1.1.0 (behaviour-changing).** C1 quote cap, C2 deadlines and cancellation, C3 truncation feedback, plus UI progress and Stop. Demo samples replaced by independent public filings. Arbitrary uploads verified (5 eligible PDFs; 6 ineligible inputs refused).
+- **Acceptance `acceptance_v1`** (5 independent filings, 60 questions; $0.460 charged): agent 0.700, B1 0.483, paired +21.7 points (13 fixed / 0 broken). Total charged this phase: $1.302 of $2.00.

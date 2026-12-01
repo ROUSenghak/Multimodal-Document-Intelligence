@@ -166,3 +166,48 @@ v1.1.0 is recorded in `experiments/specs/app_v1.1.0.json`. It changes answers on
 - **UI.**
   - Questions run in a worker thread, with provisional progress (the agent's steps) and a Stop button.
   - The demo samples are independent public filings.
+
+## 7. Acceptance on independent public filings (v1.1.0; frozen in `experiments/frozen/acceptance_v1/`)
+
+**Material.**
+- 5 FY2024 filings (Chewy, BJ's, DICK'S, American Eagle, Ziff Davis), downloaded from the companies' investor-relations hosts. None of these companies is in FinanceBench, TAT-DQA or MMLongBench-Doc.
+- 60 questions: 24 extraction, 16 computation, 4 multi-page, 11 text or count, 5 unanswerable.
+- Gold answers and evidence pages were written from the filings' text and frozen before any system output on these filings (`experiments/specs/acceptance_v1.json`).
+- **Limitation:** the question writer also built the system, so this is not an independent human set.
+
+**Run.** 120/120 cells, $0.460 charged ($0.180 at list price). Total paid spend of this phase: **$1.302 charged** against the $2.00 ceiling.
+
+| v1.1.0, n = 60 each | B1 | Agent |
+|---|---:|---:|
+| Accuracy [95 % CI, questions] | 0.483 [0.367, 0.617] | **0.700** [0.583, 0.817] |
+| 95 % CI, 5 document clusters (unstable) | [0.350, 0.633] | [0.467, 0.933] |
+| Wrong answers | 17 (28.3 %) | 13 (21.7 %) |
+| Abstentions on answerable questions | 14 | 5 |
+| Unanswerable questions refused | 5/5 | 5/5 |
+| Evidence recall of pages seen | 0.473 | 0.709 |
+| Cites an annotated evidence page | 0.683 | 0.780 |
+| Citation validity / quotes supported | 1.000 / 0.917 | 1.000 / 0.900 |
+| End-to-end median / p90 / p95 | 1.79 / 2.26 / 2.51 s | 5.13 / 15.65 / 16.97 s |
+| Local time median / p95 | 0.13 / 0.37 s | 0.24 / 0.52 s |
+| Model calls per answer | 1.00 | 3.38 |
+
+- **Paired comparison.** Agent − B1 = **+21.7 points [+11.7, +33.3]**: 13 questions fixed, 0 broken, n = 60. The interval excludes zero, but it comes from five documents of one kind (US retail and media annual reports), so it is not a general claim.
+- **v1.1.0 conditions.** Not triggered on any answer (C1 long quotes 0, C2 deadline stops 0, C3 truncated replies 0). On these questions v1.1.0 behaved exactly as v1.0.1.
+- **Latency targets:** all met.
+
+**Why answers were wrong.** Descriptive; not used to change anything.
+
+1. **The previous fiscal year's column** accounts for about half the wrong answers in both workflows: for example 580,710 for 476,798 and 0.86 for 1.68. Multi-year tables are where the system fails most. It is the first reliability problem to address, as a new condition.
+2. **B1 rounding and arithmetic done by the model,** without a calculator: for example 91.4 % for 91.9 % and 1.42 for 1.41. The agent's calculator avoids most of these.
+3. **Rounded narrative figures in place of table values:** "$456.5 million" for 456,475 thousand. The strict rule counts them wrong. Counting them right would add about 2–3 points per arm; the frozen rule is kept.
+4. **An answer for a different date:** 189 gas stations "as of the date of this filing", against the 186 asked for at fiscal year end.
+
+**Calculator.** 51 agent calculations: 16 accepted, all used in the answer, and 35 refused (69 %). The refusal rate is still high, as in fin_eval_v1. Its causes (quote provenance, the value's position in the quote) are unchanged by v1.1.0.
+
+**What this supports, and what it does not.**
+- **Supported:** on independent filings and questions, the agent answered more questions correctly than B1 (+21.7 points) and was within its latency targets. Both workflows abstained correctly on all unanswerable questions.
+- **Not supported:**
+  - any statement about v1.1.0 against v1.0.x accuracy, beyond the absence of triggers;
+  - any non-inferiority statement;
+  - performance on scanned filings (none was in the set);
+  - an error rate low enough for unsupervised use. About one answer in five is wrong, mostly the wrong year, so a human must check the cited page.
