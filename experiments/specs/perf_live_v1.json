@@ -1,6 +1,6 @@
 {
  "experiment": "perf_live_v1",
- "status": "draft",
+ "status": "approved",
  "date_drafted": "2026-12-01",
  "purpose": "End-to-end answering latency of v1.0.0 vs v1.0.1 (behaviour-preserving changes P1-P4) with the paid reader, on development data.",
  "notebook": "notebooks/12_performance_profiling.ipynb (section 'Live benchmark')",
@@ -1673,7 +1673,8 @@
   "prompt and completion tokens",
   "charged and observed cost",
   "failures (API, schema, aborted episodes)",
-  "answer agreement between versions (reader run-to-run variation; not an accuracy claim)"
+  "answer agreement between versions (reader run-to-run variation; not an accuracy claim)",
+  "accuracy (S-v1 for the 10-K questions, S-F for TAT-DQA dev), with uncertainty; no non-inferiority conclusion"
  ],
  "analysis": {
   "pairing": "by question, within workflow",
@@ -1704,9 +1705,32 @@
   "no rerun because of results"
  ],
  "approval": {
-  "status": "pending",
-  "by": null,
-  "date": null,
-  "spec_sha256": null
+  "status": "approved",
+  "by": "owner",
+  "date": "2026-12-01",
+  "statement": "Run the proposed live benchmark with an approved $2 charged-cost ceiling. Measure actual end-to-end answering latency, accuracy, cost and failures under matched conditions.",
+  "budget_interpretation": "the $2.00 charged ceiling is treated as the total for every paid call of this phase (live benchmark first)",
+  "spec_sha256": "f615a8acf0ef4de19205aff12be8bc5096719155e3ab27d1411e81f50c0fe9b8"
+ },
+ "scoring": {
+  "added": "2026-12-01, before any paid call, after the owner asked for accuracy in addition to latency",
+  "mmlongbench_10k": {
+   "rule": "S-v1 (correct = eval_score > 0, answer_format of questions.parquet)",
+   "source": "notebooks/03_evaluation.ipynb cell f653d232",
+   "source_sha256": "e4ad7fbe85c08ed922861fb276bb17ebc8a81c72c7529570414345d767d65f02"
+  },
+  "tatdqa_dev": {
+   "rule": "S-F score_tat (correct / wrong / abstained)",
+   "source": "notebooks/11_financial_evaluation.ipynb cell fin-scorer (+ its constants cell fin-scorer-parse)",
+   "source_sha256": "cb4aa4e7be3b828a2351e5734611ae21ae741382c1a3c0b1aa9f5c0d095b36ae",
+   "constants_sha256": "6bd8b827e6eacc45c26249b64c12244e92df265a5fd3286695856885de9e9647"
+  },
+  "reported": [
+   "accuracy per version and workflow with a question-bootstrap 95% CI",
+   "paired accuracy difference v1.0.1 - v1.0.0 with fixed/broken counts and a bootstrap CI (no non-inferiority verdict: n = 61 gives about +-5.5 points)",
+   "abstention and wrong-answer rates",
+   "answer agreement between versions"
+  ],
+  "errors_and_aborts": "count as not correct; reported separately"
  }
 }
