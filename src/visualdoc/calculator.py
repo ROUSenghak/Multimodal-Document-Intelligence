@@ -48,7 +48,7 @@ from dataclasses import asdict, dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from .citations import _canonical_numbers, quote_match_score
+from .citations import _canonical_numbers, best_quote_match, quote_match_score
 
 CURRENCIES = (
     "USD", "EUR", "GBP", "JPY", "CNY", "CAD", "CHF", "AUD", "HKD", "SEK", "NOK", "DKK",
@@ -334,24 +334,10 @@ def _best_window(quote: str, page_text: str) -> str:
     Checking that the operand's value lies inside this window ties the value to the text quoted
     around it: a quote that pairs a label with a number from another line matches the page only
     approximately, and its best window then holds the page's real number, not the quoted one.
+    The search is shared with ``quote_match_score`` (``citations.best_quote_match``, cached), so
+    the provenance check of one operand searches the page once (v1.0.1; same window as v1.0.0).
     """
-    from difflib import SequenceMatcher
-
-    from .citations import normalize_evidence_text
-
-    quote_norm, page_norm = normalize_evidence_text(quote), normalize_evidence_text(page_text)
-    if quote_norm and quote_norm in page_norm:
-        return quote_norm
-    quote_words, page_words = quote_norm.split(), page_norm.split()
-    target = len(quote_words)
-    best, best_ratio = "", -1.0
-    for length in range(max(1, target - 2), target + 3):
-        for start in range(max(1, len(page_words) - length + 1)):
-            window = " ".join(page_words[start:start + length])
-            ratio = SequenceMatcher(None, quote_norm, window, autojunk=False).ratio()
-            if ratio > best_ratio:
-                best, best_ratio = window, ratio
-    return best
+    return best_quote_match(quote, page_text)[1]
 
 
 # --- expression checking and evaluation ---------------------------------------------------------
