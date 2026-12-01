@@ -98,24 +98,71 @@ Clustering by document raises these numbers further.
   - test non-inferiority on TAT-DQA dev at scale. 1,000 questions cost about $2 observed per pair of arms, judged by the fin_eval_v1 per-question costs;
   - or accept a wider margin, 5–10 points, on the new filings and report it as such.
 
-## 5. Live benchmark (prepared; not run)
+## 5. Live benchmark (executed 2026-12-01; frozen in `experiments/frozen/perf_live_v1/`)
 
-The plan is frozen in `experiments/specs/perf_live_v1.json`, whose `approval.status` is "pending". It runs from notebook 12 with `VISUALDOC_PERF_LIVE=run`, which is refused until the approval is recorded.
+- **Approval and spend.** The owner approved a $2.00 charged ceiling. The run cost **$0.843 charged** ($0.296 at list price): 244/244 cells, no failure, no retry.
+- **Protocol** (as frozen in the spec):
+  - 61 development questions (31 MMLongBench-Doc 10-K questions, 30 TAT-DQA dev questions);
+  - {v1.0.0, v1.0.1} × {B1, agent}, in one process with a shared GPU encoder, in seeded order;
+  - separate reply caches, every answer uncached.
+- **Accuracy rule.** The scoring was added to the spec before any paid call: the frozen S-v1 cell for the 10-K questions and the frozen S-F cell for TAT-DQA.
+- **Provenance.** The run executed the v1.0.1 tree (launch commit `6e10561`). `PROVENANCE_CORRECTION.json` explains why the run's own provenance file shows a later tree.
 
-- **Questions:** 31 development 10-K questions and 30 seeded TAT-DQA dev questions (one per document; disjoint from the smoke and profiling documents).
-- **Arms:** {v1.0.0, v1.0.1} × {B1, agent}: 244 cells, one replicate.
-- **Order:** blocks per question, in seeded order; cells inside each block in seeded order.
-- **Setup:**
-  - both versions run in one process (v1.0.0 as the package `visualdoc_ref`) and share one GPU encoder;
-  - each version has its own reply cache;
-  - documents are warm and indexed, and every answer is uncached.
-- **Recorded per cell:** end-to-end time, time inside each model call, local time, verification and calculator time, tokens, calls, charged and observed cost, served model, failures.
-- **Analysis:** paired by question; bootstrap intervals; p90/p95 only when n ≥ 20. Missed targets are investigated; no cell is excluded.
-- **Cost estimate** (fin_eval_v1 per-question costs):
-  - expected about **$0.26 observed** and $0.86 charged;
-  - worst case $3.76 charged, if every agent episode reached its $0.03 cap.
-- **Safeguards:**
-  - a $2.00 charged ceiling, enforced before each cell with that cell's worst case;
-  - the run stops after 3 consecutive API failures;
-  - no rerun.
-- **Dry run** with the scripted model: 244/244 cells completed. It checks the mechanics only; it is not a result.
+| n = 61 per row | v1.0.0 median / p90 / p95 | v1.0.1 median / p90 / p95 | paired median difference [95 % CI] |
+|---|---:|---:|---:|
+| B1, end to end | 3.31 / 5.37 / 5.90 s | **1.70 / 2.97 / 3.19 s** | −1.22 s [−1.88, −0.67] |
+| B1, local (end to end − model) | 1.99 / 2.85 / 3.36 s | 0.07 / 0.21 / 0.26 s | |
+| Agent, end to end | 4.20 / 15.3 / 18.5 s | **3.75 / 14.6 / 16.1 s** | −0.12 s [−0.29, +0.14] |
+| Agent, local | 0.17 / 3.34 / 5.57 s | 0.11 / 0.38 / 0.44 s | |
+
+By document type, B1 end-to-end medians:
+- development 10-Ks: 4.14 → 1.95 s;
+- TAT-DQA pages: 1.72 → 1.55 s.
+
+The agent's 10-K median goes from 8.09 to 6.09 s. These are measured totals, not sums of stages.
+
+Accuracy (frozen S-v1 / S-F; development data, n = 61; question-bootstrap intervals):
+
+| | v1.0.0 | v1.0.1 | paired difference |
+|---|---:|---:|---:|
+| B1 | 0.459 [0.33, 0.59] | 0.426 [0.30, 0.54] | −0.033 [−0.082, 0.000]; 0 fixed / 2 broken |
+| Agent | 0.541 [0.41, 0.66] | 0.541 [0.41, 0.67] | +0.000 [−0.066, +0.066]; 2 / 2 |
+
+**Reading the accuracy rows.**
+- B1's requests are byte-identical in both versions (P1–P4 are deterministic and verified equal). Its answer changes are the reader's run-to-run variation: only 83.6 % of the B1 answers were identical across the two versions, and 78.7 % for the agent.
+- With n = 61 the paired intervals are roughly ±5–7 points. **No non-inferiority conclusion is drawn.**
+- Equivalence of P1–P4 rests on the deterministic checks in §1–2.
+
+**Provisional targets on these questions:**
+
+| Target | Result |
+|---|---|
+| B1 median ≤ 5 s | met (1.70 s) |
+| B1 p95 ≤ 10 s | met (3.19 s) |
+| Agent median ≤ 12 s | met (3.75 s) |
+| Agent p95 ≤ 30 s | met (16.1 s) |
+| B1 non-model median ≤ 0.5 s | met (0.07 s) |
+
+These are development questions, half of them on one-page TAT-DQA documents. The independent acceptance run (§6) is the check on full filings.
+
+No provider-side prompt caching was observed (0 cached tokens), so the order confounder declared in the spec did not arise.
+
+## 6. v1.1.0: behaviour-changing conditions (separate from the equivalence work)
+
+v1.1.0 is recorded in `experiments/specs/app_v1.1.0.json`. It changes answers only on the paths below; each is tested in `tests/test_v110_reliability.py`.
+
+- **C1, quote cap.**
+  - A non-verbatim quote longer than 40 words is not fuzzy-verified: grounding marks it "too long to verify", and the calculator refuses it with a fix.
+  - This removes the residual tail of §3.1 (long unrelated quotes: up to 89 s even after P1).
+  - Development replies: 0.3 % of quotes exceed 40 words (E8 1/227, E10 1/445). The prompt already asks for at most 30.
+- **C2, deadlines and cancellation.**
+  - B1 has 20 s, through the client timeout of its one call.
+  - The agent has 45 s: a forced finish when less than 12 s remain, no call when less than 3 s remain, and every call's client timeout capped at the time left.
+  - Cancellation is checked before every model call and every tool.
+  - There is no B1 fallback after a deadline or a cancellation. An early transport timeout with time left is still an API error, followed by B1.
+  - A sent call stays charged.
+  - In fin_eval_v1, LLM time alone exceeded these deadlines in 0/408 B1 episodes and 1/816 agent episodes.
+- **C3, truncated replies.** A reply cut off at the output limit is answered with why and how to fix it (shorter quotes, no dot runs). The fin_eval_v1 agent had 27 such calls in 10 episodes.
+- **UI.**
+  - Questions run in a worker thread, with provisional progress (the agent's steps) and a Stop button.
+  - The demo samples are independent public filings.

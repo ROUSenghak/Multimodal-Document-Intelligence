@@ -270,7 +270,7 @@ The script prints the address to open. On the Datalab, that is the VS Code proxy
 ### Layout
 
 - **Left panel: the document.**
-  - A sample filing (AMD, Boeing, Microsoft and Nike 10-Ks, PepsiCo's Q1 2023 earnings release) or a PDF upload (50 MB, 200 pages).
+  - A sample filing or a PDF upload (50 MB, 200 pages). Since v1.1.0 the samples are independent public filings: Starbucks' fiscal 2024 annual report, Tractor Supply's 2024 annual report and Mattel's Q4 2024 earnings release. Their URLs and SHA-256 are in `data/external/independent_filings/manifest.json`. They replace FinanceBench evaluation filings, and none is in the acceptance set.
   - The page count, and whether the pages have a text layer.
   - The retrieval status: *visual page index ready*, or *keyword search only*, with the reason (no index yet, an index built under another encoder condition). While another document's index is being built, a ready index is reported as unusable until the build finishes, because the encoder is busy. A **Build visual index** button with a progress bar.
   - The answering mode: **Direct (B1)** by default, or **Agent (experimental)**.
@@ -307,7 +307,7 @@ The script prints the address to open. On the Datalab, that is the VS Code proxy
 
 In every other case the evidence stays at page level, and the viewer says why. Neither the application nor the reader provides coordinates. A located quote shows where the quoted text is, not that the answer is right. An informal check on 2026-12-01 (not a frozen measurement) used the replies of the git-ignored fin_eval_v1 full run. Of the quotes the check found, `search_for` located 88.5 % (1,047/1,183). It still located 32 of the 165 quotes the check did not find, which is why the check gates the highlight.
 
-**Page numbers** are 1-based PDF page indices everywhere ("p. 54"). The printed page number is added only when the PDF defines page labels ("p. 54 (printed 51)"). None of the five samples defines them.
+**Page numbers** are 1-based PDF page indices everywhere ("p. 54"). The printed page number is added only when the PDF defines page labels ("p. 54 (printed 51)").
 
 ### Research mode
 
@@ -342,10 +342,17 @@ Each answer gains seven tabs:
 
 ### Notes and limitations
 
-- **Sample indexes.** The five filings' visual indexes are byte copies of the fin_eval indexes, under condition `cuda-torch2.14`, in `data/cache/demo/visual_index/`. With another data folder or encoder condition, the sidebar shows that the samples use keyword search, and why.
-- **New uploads.** On the A100, a new upload indexes in about 0.7 s per page. The first new question loads the 4.4 GB encoder.
-- **Speed.** Even offline, a B1 question takes a few seconds on a 10-K. The pinned pipeline extracts the PDF text again (§5).
-- **Viewer while another session asks.** A question holds the application's PDF lock inside the pinned pipeline, for a whole live call. Other sessions' viewers keep their controls and position but show a notice instead of the page until it finishes. A citation label not yet cached may still wait for the lock.
+- **Sample indexes.** The three filings' visual indexes were built on the A100 under condition `cuda-torch2.14`, in `data/cache/demo/visual_index/`. With another data folder or encoder condition, the sidebar shows that the samples use keyword search, and why. The PDFs themselves are not committed: download them from the manifest's URLs into `data/external/independent_filings/pdfs/`.
+- **Uploads (v1.1.0, verified 2026-12-01).**
+  - Any eligible PDF uploads, indexes and answers. Indexing takes about 1 s per page on the A100.
+  - Switching documents and building another index after questions works without a restart; the query model is released and reloaded (v1.0.1, P3).
+  - Refused with a message: over 200 pages, over 50 MB, encrypted, not a PDF, unreadable, an MMLongBench-Doc test-pool name.
+- **Speed (v1.0.1).** The PDF text is read once per document. B1's local time is about 0.1–0.2 s per question, so the model call dominates. Live development benchmark: B1 median 1.7 s, agent median 3.7 s (`docs/performance.md`).
+- **Deadlines, progress and Stop (v1.1.0).**
+  - A B1 question has 20 s and an agent episode 45 s.
+  - While a question runs, the page lists the agent's steps as they happen. These steps are provisional, never an answer.
+  - **Stop** ends the question before its next model call or tool. A call already sent cannot be recalled: it stays charged, and the page waits for it to return.
+- **Viewer while another session asks.** The PDF lock is held only while a page is read (v1.0.1), so the viewer renders while another session's question waits for the model. It shows a notice only when the PDF is busy for more than 2 s, during an index build or OCR.
 - **Calculator interpretation.** The calculator checks provenance and arithmetic, not meaning. For example, periods are compared as text, and the scale label stated by the model is trusted. The page therefore shows each operand's line item, scale, period and quote next to its page. Changing `calculator.py` would be a new condition of the measured agent.
 - **Proxy settings.** XSRF and CORS checks are disabled in the launcher, because the Datalab's authenticated proxy rewrites the request origin. Do not expose the port any other way.
 
@@ -355,4 +362,4 @@ Each answer gains seven tabs:
 env -u OPENAI_API_KEY PYTHONPATH=src .venv-cu126/bin/python -m pytest -q tests/test_streamlit_app.py
 ```
 
-`tests/test_streamlit_app.py` (30 tests, about 30 s) drives the page with Streamlit's `AppTest`, on small generated PDFs with an offline app or a mocked API: no network, no model. It checks the interface, not model accuracy. It is skipped in `.venv`, which has no Streamlit.
+`tests/test_streamlit_app.py` (31 tests, about 35 s) drives the page with Streamlit's `AppTest`, on small generated PDFs with an offline app or a mocked API: no network, no model. It checks the interface, not model accuracy. It is skipped in `.venv`, which has no Streamlit.

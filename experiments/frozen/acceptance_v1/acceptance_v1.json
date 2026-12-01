@@ -1,0 +1,1219 @@
+{
+ "experiment": "acceptance_v1",
+ "status": "approved",
+ "date_drafted": "2026-12-01",
+ "purpose": "Validate the release candidate v1.1.0 (B1 and agent) on independent public filings: accuracy, evidence quality, reliability and answering speed. No non-inferiority claim.",
+ "notebook": "notebooks/13_acceptance_evaluation.ipynb",
+ "independence": {
+  "documents": "5 public filings (FY2024) from the companies' investor-relations hosts, of companies absent from FinanceBench, TAT-DQA and MMLongBench-Doc; never used in development; manifest data/external/independent_filings/manifest.json",
+  "questions": "60 questions written by Claude (claude-opus-5-5) from the filings' text on 2026-12-01, before any system output on these filings, with gold answers and evidence pages; extraction and text golds checked mechanically against the evidence pages; computed golds by exact decimal arithmetic",
+  "limitation": "the question writer also built the system (not an independent human set, like fin_eval_v1 deviation D4); the owner may review the questions and golds; 5 documents, 60 questions: wide intervals"
+ },
+ "filings": {
+  "chewy_fy2024_10k": {
+   "url": "https://s23.q4cdn.com/610444331/files/doc_financials/2024/q4/Chewy-2024-10-K-Combined-Final.pdf",
+   "sha256": "f21f17f64e5aaf45a5b07db60a195dc97f886a6ce975ff81d0ec34ba1c64b183",
+   "pages": 103
+  },
+  "bjs_fy2024_ar": {
+   "url": "https://s22.q4cdn.com/311271118/files/doc_financials/2024/ar/BJ-FY24-Annual-Report-FINAL.pdf",
+   "sha256": "f4129c3b851fb1774a2ccc43d9376460452f427ca82ed5d48a346367a1d0be47",
+   "pages": 94
+  },
+  "dicks_2024_ar": {
+   "url": "https://s205.q4cdn.com/510074553/files/doc_financials/2024/ar/2024_Annual-Report_vF.pdf",
+   "sha256": "ace218638f3ed423a52e6f1a6770b91b787b0c7d632d7ecfdc4a554f53e9ec74",
+   "pages": 88
+  },
+  "americaneagle_fy2024_10k": {
+   "url": "https://s26.q4cdn.com/546305894/files/doc_financials/2025/ar/ee2ac812-078b-479a-90d8-8bfaaf62a198.pdf",
+   "sha256": "6aa3ead4227c5204e7f5e5dfa3a9b00ce8f5fba458a84db5c291b67a57af6ad4",
+   "pages": 96
+  },
+  "ziffdavis_2024_10k": {
+   "url": "https://s205.q4cdn.com/689425761/files/doc_financials/2024/q4/5ea843d6-d06a-41b1-bac0-4bb45df94888.pdf",
+   "sha256": "f0d77ad6945b42eecabff713159a6f3f906a8d5a4b68a44fc072611020fce6b4",
+   "pages": 151
+  }
+ },
+ "questions": [
+  {
+   "id": "chewy-01",
+   "doc": "chewy_fy2024_10k",
+   "type": "extraction",
+   "question": "What were Chewy's net sales in fiscal year 2024, in thousands of dollars?",
+   "answer": "11,861,335",
+   "evidence_pages": [
+    54
+   ]
+  },
+  {
+   "id": "chewy-02",
+   "doc": "chewy_fy2024_10k",
+   "type": "extraction",
+   "question": "What was Chewy's net income in fiscal year 2024, in thousands of dollars?",
+   "answer": "392,738",
+   "evidence_pages": [
+    54
+   ]
+  },
+  {
+   "id": "chewy-03",
+   "doc": "chewy_fy2024_10k",
+   "type": "extraction",
+   "question": "How many active customers (in thousands) did Chewy report at the end of fiscal year 2024?",
+   "answer": "20,514",
+   "evidence_pages": [
+    40
+   ]
+  },
+  {
+   "id": "chewy-04",
+   "doc": "chewy_fy2024_10k",
+   "type": "extraction",
+   "question": "What was Chewy's net cash provided by operating activities in fiscal year 2024, in thousands of dollars?",
+   "answer": "596,325",
+   "evidence_pages": [
+    56
+   ]
+  },
+  {
+   "id": "chewy-05",
+   "doc": "chewy_fy2024_10k",
+   "type": "extraction",
+   "question": "What were Chewy's Autoship customer sales as a percentage of net sales in fiscal year 2024?",
+   "answer": "79.2%",
+   "evidence_pages": [
+    40
+   ]
+  },
+  {
+   "id": "chewy-06",
+   "doc": "chewy_fy2024_10k",
+   "type": "text",
+   "question": "Approximately how many full-time and part-time employees did Chewy employ as of February 2, 2025?",
+   "answer": "18,000",
+   "evidence_pages": [
+    9
+   ]
+  },
+  {
+   "id": "chewy-07",
+   "doc": "chewy_fy2024_10k",
+   "type": "computation",
+   "question": "What was Chewy's gross margin (gross profit divided by net sales) in fiscal year 2024, as a percentage rounded to one decimal?",
+   "answer": "29.2%",
+   "evidence_pages": [
+    54
+   ]
+  },
+  {
+   "id": "chewy-08",
+   "doc": "chewy_fy2024_10k",
+   "type": "computation",
+   "question": "By what percentage did Chewy's net sales grow from fiscal year 2023 to fiscal year 2024, rounded to one decimal?",
+   "answer": "6.4%",
+   "evidence_pages": [
+    54
+   ]
+  },
+  {
+   "id": "chewy-09",
+   "doc": "chewy_fy2024_10k",
+   "type": "computation",
+   "question": "What was Chewy's current ratio (total current assets divided by total current liabilities) as of February 2, 2025, rounded to two decimals?",
+   "answer": "0.75",
+   "evidence_pages": [
+    53
+   ]
+  },
+  {
+   "id": "chewy-10",
+   "doc": "chewy_fy2024_10k",
+   "type": "multi_page",
+   "question": "What was Chewy's fiscal 2024 net income as a percentage of its total assets at February 2, 2025, rounded to one decimal?",
+   "answer": "13.0%",
+   "evidence_pages": [
+    53,
+    54
+   ]
+  },
+  {
+   "id": "chewy-11",
+   "doc": "chewy_fy2024_10k",
+   "type": "computation",
+   "question": "What was Chewy's free cash flow in fiscal year 2024 (net cash provided by operating activities minus capital expenditures), in thousands of dollars?",
+   "answer": "452494",
+   "evidence_pages": [
+    56
+   ]
+  },
+  {
+   "id": "chewy-12",
+   "doc": "chewy_fy2024_10k",
+   "type": "unanswerable",
+   "question": "What were Chewy's net sales in fiscal year 2026, in thousands of dollars?",
+   "answer": "Not answerable",
+   "evidence_pages": []
+  },
+  {
+   "id": "bjs-01",
+   "doc": "bjs_fy2024_ar",
+   "type": "extraction",
+   "question": "What were BJ's Wholesale Club's net sales in fiscal year 2024, in thousands of dollars?",
+   "answer": "20,045,329",
+   "evidence_pages": [
+    55,
+    43
+   ]
+  },
+  {
+   "id": "bjs-02",
+   "doc": "bjs_fy2024_ar",
+   "type": "extraction",
+   "question": "What was BJ's Wholesale Club's membership fee income in fiscal year 2024, in thousands of dollars?",
+   "answer": "456,475",
+   "evidence_pages": [
+    55,
+    43
+   ]
+  },
+  {
+   "id": "bjs-03",
+   "doc": "bjs_fy2024_ar",
+   "type": "extraction",
+   "question": "What was BJ's Wholesale Club's net income in fiscal year 2024, in thousands of dollars?",
+   "answer": "534,417",
+   "evidence_pages": [
+    55,
+    43
+   ]
+  },
+  {
+   "id": "bjs-04",
+   "doc": "bjs_fy2024_ar",
+   "type": "extraction",
+   "question": "What was BJ's Wholesale Club's net cash provided by operating activities in fiscal year 2024, in thousands of dollars?",
+   "answer": "900,872",
+   "evidence_pages": [
+    57,
+    47,
+    43
+   ]
+  },
+  {
+   "id": "bjs-05",
+   "doc": "bjs_fy2024_ar",
+   "type": "extraction",
+   "question": "How many gas stations did BJ's Wholesale Club operate as of the end of fiscal year 2024?",
+   "answer": "186",
+   "evidence_pages": [
+    11,
+    13
+   ]
+  },
+  {
+   "id": "bjs-06",
+   "doc": "bjs_fy2024_ar",
+   "type": "text",
+   "question": "Approximately how many full-time and part-time team members did BJ's Wholesale Club have as of February 1, 2025?",
+   "answer": "33,000",
+   "evidence_pages": [
+    16
+   ]
+  },
+  {
+   "id": "bjs-07",
+   "doc": "bjs_fy2024_ar",
+   "type": "text",
+   "question": "In how many states did BJ's Wholesale Club's clubs and gas stations operate at fiscal year end 2024?",
+   "answer": "21",
+   "evidence_pages": [
+    11
+   ]
+  },
+  {
+   "id": "bjs-08",
+   "doc": "bjs_fy2024_ar",
+   "type": "computation",
+   "question": "By what percentage did BJ's Wholesale Club's membership fee income grow from fiscal year 2023 to fiscal year 2024, rounded to one decimal?",
+   "answer": "8.5%",
+   "evidence_pages": [
+    55,
+    44
+   ]
+  },
+  {
+   "id": "bjs-09",
+   "doc": "bjs_fy2024_ar",
+   "type": "computation",
+   "question": "What was BJ's Wholesale Club's net income as a percentage of net sales in fiscal year 2024, rounded to one decimal?",
+   "answer": "2.7%",
+   "evidence_pages": [
+    55
+   ]
+  },
+  {
+   "id": "bjs-10",
+   "doc": "bjs_fy2024_ar",
+   "type": "multi_page",
+   "question": "What was BJ's Wholesale Club's fiscal 2024 net income as a percentage of total assets at the end of fiscal 2024, rounded to one decimal?",
+   "answer": "7.6%",
+   "evidence_pages": [
+    54,
+    55
+   ]
+  },
+  {
+   "id": "bjs-11",
+   "doc": "bjs_fy2024_ar",
+   "type": "computation",
+   "question": "What was BJ's Wholesale Club's current ratio (total current assets divided by total current liabilities) at the end of fiscal year 2024, rounded to two decimals?",
+   "answer": "0.74",
+   "evidence_pages": [
+    54
+   ]
+  },
+  {
+   "id": "bjs-12",
+   "doc": "bjs_fy2024_ar",
+   "type": "unanswerable",
+   "question": "What were BJ's Wholesale Club's net sales in fiscal year 2027, in thousands of dollars?",
+   "answer": "Not answerable",
+   "evidence_pages": []
+  },
+  {
+   "id": "dicks-01",
+   "doc": "dicks_2024_ar",
+   "type": "extraction",
+   "question": "What were DICK'S Sporting Goods' net sales in fiscal 2024, in thousands of dollars?",
+   "answer": "13,442,849",
+   "evidence_pages": [
+    52
+   ]
+  },
+  {
+   "id": "dicks-02",
+   "doc": "dicks_2024_ar",
+   "type": "extraction",
+   "question": "What were DICK'S Sporting Goods' diluted earnings per share in fiscal 2024?",
+   "answer": "14.05",
+   "evidence_pages": [
+    52
+   ]
+  },
+  {
+   "id": "dicks-03",
+   "doc": "dicks_2024_ar",
+   "type": "extraction",
+   "question": "What was DICK'S Sporting Goods' net cash provided by operating activities in fiscal 2024, in thousands of dollars?",
+   "answer": "1,311,835",
+   "evidence_pages": [
+    56,
+    41
+   ]
+  },
+  {
+   "id": "dicks-04",
+   "doc": "dicks_2024_ar",
+   "type": "extraction",
+   "question": "How many stores did DICK'S Sporting Goods operate as of February 1, 2025?",
+   "answer": "856",
+   "evidence_pages": [
+    31
+   ]
+  },
+  {
+   "id": "dicks-05",
+   "doc": "dicks_2024_ar",
+   "type": "text",
+   "question": "In how many states did DICK'S Sporting Goods operate stores as of February 1, 2025?",
+   "answer": "47",
+   "evidence_pages": [
+    31
+   ]
+  },
+  {
+   "id": "dicks-06",
+   "doc": "dicks_2024_ar",
+   "type": "text",
+   "question": "How many Golf Galaxy Performance Centers had DICK'S Sporting Goods opened to date, according to its 2024 annual report?",
+   "answer": "24",
+   "evidence_pages": [
+    11
+   ]
+  },
+  {
+   "id": "dicks-07",
+   "doc": "dicks_2024_ar",
+   "type": "computation",
+   "question": "By what percentage did DICK'S Sporting Goods' net sales grow from fiscal 2023 to fiscal 2024, rounded to one decimal?",
+   "answer": "3.5%",
+   "evidence_pages": [
+    52,
+    37
+   ]
+  },
+  {
+   "id": "dicks-08",
+   "doc": "dicks_2024_ar",
+   "type": "computation",
+   "question": "By what percentage did DICK'S Sporting Goods' diluted earnings per share grow from fiscal 2023 to fiscal 2024, rounded to one decimal?",
+   "answer": "15.4%",
+   "evidence_pages": [
+    52
+   ]
+  },
+  {
+   "id": "dicks-09",
+   "doc": "dicks_2024_ar",
+   "type": "computation",
+   "question": "By how much did DICK'S Sporting Goods' net cash provided by operating activities change from fiscal 2023 to fiscal 2024, in thousands of dollars (negative for a decrease)?",
+   "answer": "-215500",
+   "evidence_pages": [
+    56,
+    41
+   ]
+  },
+  {
+   "id": "dicks-10",
+   "doc": "dicks_2024_ar",
+   "type": "multi_page",
+   "question": "What was DICK'S Sporting Goods' fiscal 2024 net cash provided by operating activities as a percentage of fiscal 2024 net sales, rounded to one decimal?",
+   "answer": "9.8%",
+   "evidence_pages": [
+    52,
+    56
+   ]
+  },
+  {
+   "id": "dicks-11",
+   "doc": "dicks_2024_ar",
+   "type": "text",
+   "question": "Approximately how many teammates did DICK'S Sporting Goods have, according to the letter in its 2024 annual report?",
+   "answer": "50,000",
+   "evidence_pages": [
+    3
+   ]
+  },
+  {
+   "id": "dicks-12",
+   "doc": "dicks_2024_ar",
+   "type": "unanswerable",
+   "question": "What were DICK'S Sporting Goods' net sales in fiscal 2028, in thousands of dollars?",
+   "answer": "Not answerable",
+   "evidence_pages": []
+  },
+  {
+   "id": "americaneagle-01",
+   "doc": "americaneagle_fy2024_10k",
+   "type": "extraction",
+   "question": "What was American Eagle Outfitters' total net revenue in fiscal 2024, in thousands of dollars?",
+   "answer": "5,328,652",
+   "evidence_pages": [
+    52,
+    36
+   ]
+  },
+  {
+   "id": "americaneagle-02",
+   "doc": "americaneagle_fy2024_10k",
+   "type": "extraction",
+   "question": "What was American Eagle Outfitters' net income in fiscal 2024, in thousands of dollars?",
+   "answer": "329,380",
+   "evidence_pages": [
+    52,
+    41
+   ]
+  },
+  {
+   "id": "americaneagle-03",
+   "doc": "americaneagle_fy2024_10k",
+   "type": "extraction",
+   "question": "What were American Eagle Outfitters' total assets as of February 1, 2025, in thousands of dollars?",
+   "answer": "3,830,775",
+   "evidence_pages": [
+    51
+   ]
+  },
+  {
+   "id": "americaneagle-04",
+   "doc": "americaneagle_fy2024_10k",
+   "type": "extraction",
+   "question": "What was American Eagle Outfitters' net cash provided by operating activities in fiscal 2024, in thousands of dollars?",
+   "answer": "476,798",
+   "evidence_pages": [
+    55
+   ]
+  },
+  {
+   "id": "americaneagle-05",
+   "doc": "americaneagle_fy2024_10k",
+   "type": "extraction",
+   "question": "What was American Eagle Outfitters' diluted net income per common share in fiscal 2024?",
+   "answer": "1.68",
+   "evidence_pages": [
+    52
+   ]
+  },
+  {
+   "id": "americaneagle-06",
+   "doc": "americaneagle_fy2024_10k",
+   "type": "text",
+   "question": "Approximately how many associates did American Eagle Outfitters employ worldwide as of February 1, 2025?",
+   "answer": "44,000",
+   "evidence_pages": [
+    12
+   ]
+  },
+  {
+   "id": "americaneagle-07",
+   "doc": "americaneagle_fy2024_10k",
+   "type": "computation",
+   "question": "What was American Eagle Outfitters' gross margin (gross profit divided by total net revenue) in fiscal 2024, as a percentage rounded to one decimal?",
+   "answer": "39.2%",
+   "evidence_pages": [
+    52
+   ]
+  },
+  {
+   "id": "americaneagle-08",
+   "doc": "americaneagle_fy2024_10k",
+   "type": "computation",
+   "question": "By what percentage did American Eagle Outfitters' operating income grow from fiscal 2023 to fiscal 2024, rounded to one decimal?",
+   "answer": "91.9%",
+   "evidence_pages": [
+    52
+   ]
+  },
+  {
+   "id": "americaneagle-09",
+   "doc": "americaneagle_fy2024_10k",
+   "type": "multi_page",
+   "question": "What was American Eagle Outfitters' fiscal 2024 net income as a percentage of total assets at February 1, 2025, rounded to one decimal?",
+   "answer": "8.6%",
+   "evidence_pages": [
+    51,
+    52
+   ]
+  },
+  {
+   "id": "americaneagle-10",
+   "doc": "americaneagle_fy2024_10k",
+   "type": "computation",
+   "question": "What was American Eagle Outfitters' current ratio (total current assets divided by total current liabilities) as of February 1, 2025, rounded to two decimals?",
+   "answer": "1.53",
+   "evidence_pages": [
+    51
+   ]
+  },
+  {
+   "id": "americaneagle-11",
+   "doc": "americaneagle_fy2024_10k",
+   "type": "text",
+   "question": "In which city is American Eagle Outfitters' corporate headquarters located?",
+   "answer": "Pittsburgh",
+   "evidence_pages": [
+    30
+   ],
+   "accept": [
+    "Pittsburgh",
+    "Pittsburgh, Pennsylvania",
+    "Pittsburgh, PA"
+   ]
+  },
+  {
+   "id": "americaneagle-12",
+   "doc": "americaneagle_fy2024_10k",
+   "type": "unanswerable",
+   "question": "What was American Eagle Outfitters' total net revenue in fiscal 2027, in thousands of dollars?",
+   "answer": "Not answerable",
+   "evidence_pages": []
+  },
+  {
+   "id": "ziffdavis-01",
+   "doc": "ziffdavis_2024_10k",
+   "type": "extraction",
+   "question": "What were Ziff Davis's total revenues in 2024, in thousands of dollars?",
+   "answer": "1,401,688",
+   "evidence_pages": [
+    66,
+    44
+   ]
+  },
+  {
+   "id": "ziffdavis-02",
+   "doc": "ziffdavis_2024_10k",
+   "type": "extraction",
+   "question": "What was Ziff Davis's net income in 2024, in thousands of dollars?",
+   "answer": "63,047",
+   "evidence_pages": [
+    66
+   ]
+  },
+  {
+   "id": "ziffdavis-03",
+   "doc": "ziffdavis_2024_10k",
+   "type": "extraction",
+   "question": "What was Ziff Davis's income from operations in 2024, in thousands of dollars?",
+   "answer": "113,648",
+   "evidence_pages": [
+    66
+   ]
+  },
+  {
+   "id": "ziffdavis-04",
+   "doc": "ziffdavis_2024_10k",
+   "type": "extraction",
+   "question": "What was Ziff Davis's net cash provided by operating activities in 2024, in thousands of dollars?",
+   "answer": "390,315",
+   "evidence_pages": [
+    68,
+    59
+   ]
+  },
+  {
+   "id": "ziffdavis-05",
+   "doc": "ziffdavis_2024_10k",
+   "type": "extraction",
+   "question": "What were Ziff Davis's diluted earnings per share in 2024?",
+   "answer": "1.42",
+   "evidence_pages": [
+    66
+   ]
+  },
+  {
+   "id": "ziffdavis-06",
+   "doc": "ziffdavis_2024_10k",
+   "type": "text",
+   "question": "Approximately how many employees did Ziff Davis have as of December 31, 2024?",
+   "answer": "3,800",
+   "evidence_pages": [
+    11
+   ]
+  },
+  {
+   "id": "ziffdavis-07",
+   "doc": "ziffdavis_2024_10k",
+   "type": "text",
+   "question": "How many reportable segments did Ziff Davis have in 2024?",
+   "answer": "5",
+   "evidence_pages": [
+    11,
+    43,
+    70
+   ]
+  },
+  {
+   "id": "ziffdavis-08",
+   "doc": "ziffdavis_2024_10k",
+   "type": "computation",
+   "question": "By what percentage did Ziff Davis's total revenues grow from 2023 to 2024, rounded to one decimal?",
+   "answer": "2.8%",
+   "evidence_pages": [
+    66
+   ]
+  },
+  {
+   "id": "ziffdavis-09",
+   "doc": "ziffdavis_2024_10k",
+   "type": "computation",
+   "question": "What was Ziff Davis's operating margin (income from operations divided by total revenues) in 2024, as a percentage rounded to one decimal?",
+   "answer": "8.1%",
+   "evidence_pages": [
+    66
+   ]
+  },
+  {
+   "id": "ziffdavis-10",
+   "doc": "ziffdavis_2024_10k",
+   "type": "computation",
+   "question": "What was Ziff Davis's current ratio (total current assets divided by total current liabilities) at December 31, 2024, rounded to two decimals?",
+   "answer": "1.41",
+   "evidence_pages": [
+    65
+   ]
+  },
+  {
+   "id": "ziffdavis-11",
+   "doc": "ziffdavis_2024_10k",
+   "type": "text",
+   "question": "In which city is Ziff Davis's global headquarters located?",
+   "answer": "New York City",
+   "evidence_pages": [
+    39
+   ],
+   "accept": [
+    "New York City",
+    "New York",
+    "New York, NY",
+    "NYC",
+    "New York, New York"
+   ]
+  },
+  {
+   "id": "ziffdavis-12",
+   "doc": "ziffdavis_2024_10k",
+   "type": "unanswerable",
+   "question": "What were Ziff Davis's total revenues in 2027, in thousands of dollars?",
+   "answer": "Not answerable",
+   "evidence_pages": []
+  }
+ ],
+ "questions_sha256": "e861cd46b0e2531b64bd0372249946043b888832a58fde3edc996beccff41099",
+ "code": {
+  "version": "1.1.0",
+  "record": "experiments/specs/app_v1.1.0.json",
+  "code_sha256": {
+   "src/visualdoc/agent.py": "36a5bd3af68e599ad3edeaa2503e236ae70c740351316c3a67dc49e54e7a8068",
+   "src/visualdoc/answering.py": "7a7404f83ecf9fd15a2315d340f05ee7e3952de83d9d2f7066b1588900755c22",
+   "src/visualdoc/app.py": "181d192defbbd04f888a8c81bb5722e4e5a0289718bf81370cd0250256ca38d7",
+   "src/visualdoc/calculator.py": "6bfdc733a187a0ca6f3519c6dbe13814b49bdfc0f5dc20d83d587f17ab4ff62b",
+   "src/visualdoc/citations.py": "aade6cc7b5690637e3dc8279611dd83c44f6ead557b86926f39a35f4ddadcc34",
+   "src/visualdoc/documents.py": "1a8d4957d3ec9a7c101a90081f1175425b229a4ee355a21027e0ea7a6b451739",
+   "src/visualdoc/pipeline.py": "542443fd3bb1f371af16182b2df54079c1f4dbbc023c467e0d9e6ae5f38d26e5",
+   "src/visualdoc/retrieval.py": "f40af90d578d4b9981807e491d7215367074bac87b0a2ed231044c80c9a3d4b9",
+   "src/visualdoc/tools.py": "65c704e93d8d9e472dd007aec8bc583f779557a89b15c22f90b9fbd8d1a75756",
+   "src/visualdoc/visual_index.py": "77e45498c88a1acea5ec39f5c3c7e498845bd4f0f0bcfbcbcd3cc9637e8b448e",
+   "src/visualdoc/web.py": "941a378139fd80d7a842878a0de7e5d7c3374daf0dcfc213ebda62a15922fa12",
+   "src/visualdoc/streamlit_app.py": "dc27098ba2bd4ded8852297c274ff8b82ae9c2103cbbfdc30214469ab9cbec13"
+  }
+ },
+ "arms": {
+  "B1": "B1App.ask (k = 4, one read; v1.1.0 deadline 20 s)",
+  "agent": "B1App.ask_agent (v1.1.0: deadline 45 s, quote cap 40 words, truncation feedback)",
+  "reader": "gpt-6-luna, temperature 0 (application profile); served model recorded per call",
+  "retriever": "ColQwen2, condition cuda-torch2.14, indexes built by the run (Datalab A100 MIG 1g.5gb)"
+ },
+ "execution_order": [
+  {
+   "question": "chewy-08",
+   "workflow": "b1"
+  },
+  {
+   "question": "chewy-08",
+   "workflow": "agent"
+  },
+  {
+   "question": "americaneagle-04",
+   "workflow": "agent"
+  },
+  {
+   "question": "americaneagle-04",
+   "workflow": "b1"
+  },
+  {
+   "question": "chewy-11",
+   "workflow": "agent"
+  },
+  {
+   "question": "chewy-11",
+   "workflow": "b1"
+  },
+  {
+   "question": "bjs-05",
+   "workflow": "agent"
+  },
+  {
+   "question": "bjs-05",
+   "workflow": "b1"
+  },
+  {
+   "question": "americaneagle-10",
+   "workflow": "b1"
+  },
+  {
+   "question": "americaneagle-10",
+   "workflow": "agent"
+  },
+  {
+   "question": "americaneagle-03",
+   "workflow": "agent"
+  },
+  {
+   "question": "americaneagle-03",
+   "workflow": "b1"
+  },
+  {
+   "question": "americaneagle-01",
+   "workflow": "b1"
+  },
+  {
+   "question": "americaneagle-01",
+   "workflow": "agent"
+  },
+  {
+   "question": "ziffdavis-01",
+   "workflow": "agent"
+  },
+  {
+   "question": "ziffdavis-01",
+   "workflow": "b1"
+  },
+  {
+   "question": "ziffdavis-09",
+   "workflow": "agent"
+  },
+  {
+   "question": "ziffdavis-09",
+   "workflow": "b1"
+  },
+  {
+   "question": "americaneagle-08",
+   "workflow": "agent"
+  },
+  {
+   "question": "americaneagle-08",
+   "workflow": "b1"
+  },
+  {
+   "question": "bjs-08",
+   "workflow": "agent"
+  },
+  {
+   "question": "bjs-08",
+   "workflow": "b1"
+  },
+  {
+   "question": "bjs-03",
+   "workflow": "agent"
+  },
+  {
+   "question": "bjs-03",
+   "workflow": "b1"
+  },
+  {
+   "question": "bjs-06",
+   "workflow": "b1"
+  },
+  {
+   "question": "bjs-06",
+   "workflow": "agent"
+  },
+  {
+   "question": "dicks-04",
+   "workflow": "agent"
+  },
+  {
+   "question": "dicks-04",
+   "workflow": "b1"
+  },
+  {
+   "question": "chewy-04",
+   "workflow": "agent"
+  },
+  {
+   "question": "chewy-04",
+   "workflow": "b1"
+  },
+  {
+   "question": "bjs-01",
+   "workflow": "b1"
+  },
+  {
+   "question": "bjs-01",
+   "workflow": "agent"
+  },
+  {
+   "question": "bjs-09",
+   "workflow": "b1"
+  },
+  {
+   "question": "bjs-09",
+   "workflow": "agent"
+  },
+  {
+   "question": "dicks-03",
+   "workflow": "agent"
+  },
+  {
+   "question": "dicks-03",
+   "workflow": "b1"
+  },
+  {
+   "question": "ziffdavis-03",
+   "workflow": "agent"
+  },
+  {
+   "question": "ziffdavis-03",
+   "workflow": "b1"
+  },
+  {
+   "question": "chewy-03",
+   "workflow": "b1"
+  },
+  {
+   "question": "chewy-03",
+   "workflow": "agent"
+  },
+  {
+   "question": "dicks-07",
+   "workflow": "agent"
+  },
+  {
+   "question": "dicks-07",
+   "workflow": "b1"
+  },
+  {
+   "question": "dicks-05",
+   "workflow": "agent"
+  },
+  {
+   "question": "dicks-05",
+   "workflow": "b1"
+  },
+  {
+   "question": "americaneagle-07",
+   "workflow": "b1"
+  },
+  {
+   "question": "americaneagle-07",
+   "workflow": "agent"
+  },
+  {
+   "question": "bjs-04",
+   "workflow": "b1"
+  },
+  {
+   "question": "bjs-04",
+   "workflow": "agent"
+  },
+  {
+   "question": "ziffdavis-08",
+   "workflow": "agent"
+  },
+  {
+   "question": "ziffdavis-08",
+   "workflow": "b1"
+  },
+  {
+   "question": "ziffdavis-11",
+   "workflow": "b1"
+  },
+  {
+   "question": "ziffdavis-11",
+   "workflow": "agent"
+  },
+  {
+   "question": "chewy-09",
+   "workflow": "b1"
+  },
+  {
+   "question": "chewy-09",
+   "workflow": "agent"
+  },
+  {
+   "question": "chewy-10",
+   "workflow": "agent"
+  },
+  {
+   "question": "chewy-10",
+   "workflow": "b1"
+  },
+  {
+   "question": "bjs-07",
+   "workflow": "agent"
+  },
+  {
+   "question": "bjs-07",
+   "workflow": "b1"
+  },
+  {
+   "question": "dicks-11",
+   "workflow": "agent"
+  },
+  {
+   "question": "dicks-11",
+   "workflow": "b1"
+  },
+  {
+   "question": "ziffdavis-04",
+   "workflow": "agent"
+  },
+  {
+   "question": "ziffdavis-04",
+   "workflow": "b1"
+  },
+  {
+   "question": "dicks-02",
+   "workflow": "b1"
+  },
+  {
+   "question": "dicks-02",
+   "workflow": "agent"
+  },
+  {
+   "question": "dicks-09",
+   "workflow": "agent"
+  },
+  {
+   "question": "dicks-09",
+   "workflow": "b1"
+  },
+  {
+   "question": "dicks-06",
+   "workflow": "b1"
+  },
+  {
+   "question": "dicks-06",
+   "workflow": "agent"
+  },
+  {
+   "question": "ziffdavis-10",
+   "workflow": "b1"
+  },
+  {
+   "question": "ziffdavis-10",
+   "workflow": "agent"
+  },
+  {
+   "question": "dicks-01",
+   "workflow": "b1"
+  },
+  {
+   "question": "dicks-01",
+   "workflow": "agent"
+  },
+  {
+   "question": "ziffdavis-12",
+   "workflow": "b1"
+  },
+  {
+   "question": "ziffdavis-12",
+   "workflow": "agent"
+  },
+  {
+   "question": "americaneagle-09",
+   "workflow": "b1"
+  },
+  {
+   "question": "americaneagle-09",
+   "workflow": "agent"
+  },
+  {
+   "question": "americaneagle-02",
+   "workflow": "agent"
+  },
+  {
+   "question": "americaneagle-02",
+   "workflow": "b1"
+  },
+  {
+   "question": "chewy-05",
+   "workflow": "agent"
+  },
+  {
+   "question": "chewy-05",
+   "workflow": "b1"
+  },
+  {
+   "question": "americaneagle-05",
+   "workflow": "b1"
+  },
+  {
+   "question": "americaneagle-05",
+   "workflow": "agent"
+  },
+  {
+   "question": "americaneagle-12",
+   "workflow": "b1"
+  },
+  {
+   "question": "americaneagle-12",
+   "workflow": "agent"
+  },
+  {
+   "question": "chewy-02",
+   "workflow": "b1"
+  },
+  {
+   "question": "chewy-02",
+   "workflow": "agent"
+  },
+  {
+   "question": "bjs-10",
+   "workflow": "b1"
+  },
+  {
+   "question": "bjs-10",
+   "workflow": "agent"
+  },
+  {
+   "question": "americaneagle-06",
+   "workflow": "b1"
+  },
+  {
+   "question": "americaneagle-06",
+   "workflow": "agent"
+  },
+  {
+   "question": "ziffdavis-06",
+   "workflow": "b1"
+  },
+  {
+   "question": "ziffdavis-06",
+   "workflow": "agent"
+  },
+  {
+   "question": "ziffdavis-05",
+   "workflow": "b1"
+  },
+  {
+   "question": "ziffdavis-05",
+   "workflow": "agent"
+  },
+  {
+   "question": "bjs-12",
+   "workflow": "b1"
+  },
+  {
+   "question": "bjs-12",
+   "workflow": "agent"
+  },
+  {
+   "question": "ziffdavis-07",
+   "workflow": "b1"
+  },
+  {
+   "question": "ziffdavis-07",
+   "workflow": "agent"
+  },
+  {
+   "question": "dicks-12",
+   "workflow": "agent"
+  },
+  {
+   "question": "dicks-12",
+   "workflow": "b1"
+  },
+  {
+   "question": "dicks-10",
+   "workflow": "b1"
+  },
+  {
+   "question": "dicks-10",
+   "workflow": "agent"
+  },
+  {
+   "question": "chewy-07",
+   "workflow": "b1"
+  },
+  {
+   "question": "chewy-07",
+   "workflow": "agent"
+  },
+  {
+   "question": "chewy-12",
+   "workflow": "b1"
+  },
+  {
+   "question": "chewy-12",
+   "workflow": "agent"
+  },
+  {
+   "question": "ziffdavis-02",
+   "workflow": "agent"
+  },
+  {
+   "question": "ziffdavis-02",
+   "workflow": "b1"
+  },
+  {
+   "question": "bjs-02",
+   "workflow": "b1"
+  },
+  {
+   "question": "bjs-02",
+   "workflow": "agent"
+  },
+  {
+   "question": "chewy-06",
+   "workflow": "agent"
+  },
+  {
+   "question": "chewy-06",
+   "workflow": "b1"
+  },
+  {
+   "question": "bjs-11",
+   "workflow": "agent"
+  },
+  {
+   "question": "bjs-11",
+   "workflow": "b1"
+  },
+  {
+   "question": "chewy-01",
+   "workflow": "b1"
+  },
+  {
+   "question": "chewy-01",
+   "workflow": "agent"
+  },
+  {
+   "question": "dicks-08",
+   "workflow": "agent"
+  },
+  {
+   "question": "dicks-08",
+   "workflow": "b1"
+  },
+  {
+   "question": "americaneagle-11",
+   "workflow": "agent"
+  },
+  {
+   "question": "americaneagle-11",
+   "workflow": "b1"
+  }
+ ],
+ "order_seed": 20261204,
+ "scoring": {
+  "numeric": "S-F score_numeric (notebook 11, cells fin-scorer-parse and fin-scorer, hashes as in perf_live_v1): the reply's single number must equal the reference at the reference's displayed precision (scale words and percent forms accepted); several numbers in a reply = wrong",
+  "text": "normalise_text (notebook 11) equality with the answer or any accepted alias",
+  "unanswerable": "correct if and only if the reply abstains ('Not answerable')",
+  "answerable_abstention": "an abstention on an answerable question is not correct (reported separately)",
+  "errors": "schema errors, aborts, deadlines and API errors are not correct (reported separately)",
+  "scorer_hashes": {
+   "rule": "S-F score_tat (correct / wrong / abstained)",
+   "source": "notebooks/11_financial_evaluation.ipynb cell fin-scorer (constants: cell fin-scorer-parse)",
+   "source_sha256": "1eb5be23d582e6ef50a27068fa1ed97d7d9bfb80a1c90a11d8646033e6136c9e",
+   "constants_sha256": "6bd8b827e6eacc45c26249b64c12244e92df265a5fd3286695856885de9e9647"
+  }
+ },
+ "metrics": [
+  "accuracy per arm (question bootstrap and document-cluster bootstrap 95% CI; 5 clusters, so the cluster interval is unstable and both are reported)",
+  "paired accuracy difference agent - B1 (fixed/broken; bootstrap CI); no non-inferiority or superiority verdict",
+  "accuracy by question type",
+  "incorrect-answer and abstention rates; correct abstention on the 5 unanswerable questions",
+  "evidence recall of pages seen and evidence correctness (cited pages that are annotated evidence) on answerable questions",
+  "citation validity and quote support",
+  "calculator use and refusals (agent)",
+  "latency: end-to-end, inside model calls, local; median, p90, p95 (n >= 20) measured directly; against the targets B1 <= 5 / 10 s, agent <= 12 / 30 s (median / p95)",
+  "tokens and charged/observed cost",
+  "failures and v1.1.0 condition triggers: C1 long quotes, C2 deadlines/timeouts, C3 truncated replies"
+ ],
+ "budget": {
+  "ceiling_charged_usd": 1.157263,
+  "cell_worst_case_usd": {
+   "b1": 0.001,
+   "agent": 0.03
+  },
+  "expected_charged_usd": 0.57,
+  "basis": "the owner's $2.00 charged ceiling for all paid calls of this phase, minus the live benchmark's charged spend",
+  "live_benchmark_charged_usd": 0.842737
+ },
+ "stop_rules": [
+  "refuse a cell whose worst case could cross the ceiling (the run stops)",
+  "3 consecutive API failures",
+  "no rerun because of results"
+ ],
+ "approval": {
+  "status": "approved",
+  "by": "owner",
+  "date": "2026-12-01",
+  "statement": "Prepare an independent acceptance dataset and validate accuracy, evidence quality, reliability and answering speed. ... Proceed autonomously within the approved scope and budget.",
+  "budget": "within the owner's $2.00 charged ceiling for this phase: $2.00 minus the live benchmark's charged spend",
+  "spec_sha256": "996d456f139170431331fb85655ace53f6da1ccf6d04622517f258c0c4683a4f"
+ }
+}
