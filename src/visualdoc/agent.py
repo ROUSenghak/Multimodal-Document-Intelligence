@@ -45,7 +45,7 @@ from .calculator import CALCULATE_PARAMETERS, calculate
 from .citations import check_citations, check_grounding
 from .tools import ToolInputError, ZoomResult, page_text_result
 
-AGENT_PROMPT_VERSION = "v1-agent-1"
+AGENT_PROMPT_VERSION = "v1-agent-1"  # unchanged in v1.1.0: only error-path feedback (C3) differs
 AGENT_MAX_OUTPUT_TOKENS = 1_000  # B1's 800 plus room for the calculator's operands and quotes
 CACHED_INPUT_USD_PER_1M = 0.01  # gpt-6-luna cached-input price, as used by E10's cost accounting
 PER_MESSAGE_FRAMING_BOUND = 64  # tokens per message: E10's bound, never exceeded in 899 billed calls
@@ -66,7 +66,12 @@ class AgentLimits:
     search_k: int = 8  # results returned by search_pages
     warm_pages: int = 4  # B1's k
     episode_cap_usd: float = 0.03  # worst-case cost of one episode, checked before each call
-    max_seconds: float = 300.0  # after this, the next call forces finish
+    # v1.1.0, condition C2: a wall-clock deadline for the whole episode (v1.0.x: 300 s, checked only between calls).
+    # Each model call's client timeout is capped at the time left; below finish_reserve_s the next call is the forced
+    # finish; below min_call_s no call is sent and the episode stops on the deadline.
+    max_seconds: float = 45.0
+    finish_reserve_s: float = 12.0
+    min_call_s: float = 3.0
 
     def __post_init__(self):
         for name in ("max_calls", "max_pages", "max_read", "max_zooms", "max_texts", "max_calculations", "search_k",
@@ -80,6 +85,8 @@ class AgentLimits:
             raise ValueError("the warm start cannot exceed the page budget")
         if not 0 < self.episode_cap_usd < float("inf") or not 0 < self.max_seconds < float("inf"):
             raise ValueError("the episode cost cap and time limit must be positive and finite")
+        if not 0 <= self.min_call_s <= self.finish_reserve_s <= self.max_seconds:
+            raise ValueError("need 0 <= min_call_s <= finish_reserve_s <= max_seconds")
 
 
 AGENT_SYSTEM_PROMPT = """You answer questions about a single PDF document, usually a financial report, using only what the document shows.
@@ -488,6 +495,8 @@ def run_agent(
     spend_guard: Callable[[float], None] = lambda upper: None,
     on_call: Callable[[dict[str, Any]], None] = lambda record: None,
     clock: Callable[[], float] = time.monotonic,
+    cancel: Any = None,
+    create_with_timeout: Callable[[float], Callable[..., Any]] | None = None,
 ) -> AgentResult:
     """Run one bounded episode and return its answer, checks and full trace.
 
@@ -495,6 +504,10 @@ def run_agent(
     it raises ``BudgetRefused`` to stop the episode. ``on_call(record)`` receives one record per
     model call (request summary, usage, action) for the run log. API errors stop the episode and
     are reported in ``aborted``; the trace so far is kept.
+
+    v1.1.0 (condition C2): ``cancel`` (anything with ``is_set()``, e.g. a ``threading.Event``) is checked before
+    every model call and every tool; ``create_with_timeout(seconds)`` returns a ``create`` whose client timeout is
+    at most ``seconds`` (the time left before the deadline). A call already sent stays charged.
     """
     if not str(question).strip():
         raise ValueError("the question is empty")
@@ -526,7 +539,14 @@ def run_agent(
     aborted = None
     forced = False
     for call_index in range(1, limits.max_calls + 1):
-        forced = call_index == limits.max_calls or clock() - started > limits.max_seconds
+        if cancel is not None and cancel.is_set():
+            aborted = "cancelled: stopped by the user"
+            break
+        remaining = limits.max_seconds - (clock() - started)
+        if remaining < limits.min_call_s:
+            aborted = f"deadline: the episode's {limits.max_seconds:.0f} s were used up"
+            break
+        forced = call_index == limits.max_calls or remaining < limits.finish_reserve_s
         request = {**params, "messages": messages, "tools": tools, "tool_choice": force_finish if forced else "required"}
         bound = prompt_token_bound(request)
         upper = upper_cost_usd(bound)
@@ -552,15 +572,20 @@ def run_agent(
                                   "cost_upper_usd": round(upper, 9)}
         call_started = time.perf_counter()
         try:
-            response = create(**request)
+            send = create_with_timeout(remaining) if create_with_timeout is not None else create
+            response = send(**request)
         except Exception as error:  # the trace is kept; the caller decides on a fallback
             cost_upper += upper
-            record.update(status="api_error", error=f"{type(error).__name__}: {str(error)[:300]}",
+            # The deadline, not the error's type, decides: an early transport timeout with time left is an API error
+            # (the caller may still answer with B1); a call that used up the episode's time is the deadline.
+            timed_out = limits.max_seconds - (clock() - started) < limits.min_call_s
+            record.update(status="timeout" if timed_out else "api_error", error=f"{type(error).__name__}: {str(error)[:300]}",
                           latency_s=round(time.perf_counter() - call_started, 3))
             on_call(record)
-            episode.steps.append(AgentStep(call_index, "api_error", {}, {"error": record["error"]}, round(upper, 9), 0.0,
-                                           record["latency_s"]))
-            aborted = f"api_error: {record['error']}"
+            episode.steps.append(AgentStep(call_index, record["status"], {}, {"error": record["error"]}, round(upper, 9),
+                                           0.0, record["latency_s"]))
+            aborted = (f"deadline: the model call did not return within the episode's {limits.max_seconds:.0f} s"
+                       if timed_out else f"api_error: {record['error']}")
             break
         latency = round(time.perf_counter() - call_started, 3)
         choices = list(getattr(response, "choices", None) or [])
@@ -591,7 +616,13 @@ def run_agent(
 
         # Exactly one tool call per step is the protocol; anything else costs the step.
         if len(calls) != 1 or choice.finish_reason == "length":
-            result = "Protocol error: call exactly one tool." + ("" if forced else " " + episode.budget_line(call_index))
+            if choice.finish_reason == "length":  # v1.1.0, condition C3: say why, and how to avoid it
+                result = (f"Your reply was cut off at the output limit ({AGENT_MAX_OUTPUT_TOKENS} tokens) before the tool "
+                          "call was complete. Call exactly one tool with short arguments: quotes of at most 30 words, "
+                          "without runs of dots or table filler.")
+            else:
+                result = "Protocol error: call exactly one tool."
+            result += "" if forced else " " + episode.budget_line(call_index)
             messages = messages + [{"role": "assistant", "content": choice.message.content or ""},
                                    {"role": "user", "content": result}]
             step("protocol_error", {"tool_calls": len(calls), "finish_reason": choice.finish_reason}, {"message": result})
@@ -630,6 +661,10 @@ def run_agent(
                 step("finish", {"arguments": args}, {"error": error})
                 break
             result, action, output = f"finish was rejected: {error}. Fix it and call finish again.", "finish_rejected", {"error": error}
+        elif args is not None and cancel is not None and cancel.is_set():  # stop before running the tool
+            aborted = "cancelled: stopped by the user"
+            step("cancelled", {"arguments": args}, {"message": "stopped by the user"})
+            break
         elif args is not None and name in ("search_pages", "read_pages", "extract_text", "zoom_region", "calculate"):
             try:
                 result, images, output = getattr(episode, name)(args)

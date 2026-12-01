@@ -262,11 +262,18 @@ def test_a_failed_pass_does_not_keep_its_model_alive(tmp_path):
     assert failure.value is not None and towers[0]() is None
 
 
-def test_the_working_tree_is_the_recorded_v1_0_1_code():
-    """experiments/specs/app_v1.0.1.json records the code of this version; a change needs a new record."""
+def test_the_v1_0_1_record_matches_its_commit_and_the_working_tree_is_the_latest_record():
+    """Each code version is recorded (experiments/specs/app_v*.json). v1.0.1 is checked at its commit; the working
+    tree must equal the latest record (v1.1.0), so a further change needs a new record."""
     import hashlib
+    import subprocess
     from conftest import REPO_ROOT
 
-    record = json.loads((REPO_ROOT / "experiments" / "specs" / "app_v1.0.1.json").read_text())
-    for path, expected in record["code_sha256"].items():
+    v101 = json.loads((REPO_ROOT / "experiments" / "specs" / "app_v1.0.1.json").read_text())
+    for path, expected in v101["code_sha256"].items():
+        blob = subprocess.run(["git", "-C", str(REPO_ROOT), "show", f"{v101['commit']}:{path}"], check=True,
+                              capture_output=True).stdout
+        assert hashlib.sha256(blob).hexdigest() == expected, path
+    latest = json.loads((REPO_ROOT / "experiments" / "specs" / "app_v1.1.0.json").read_text())
+    for path, expected in latest["code_sha256"].items():
         assert hashlib.sha256((REPO_ROOT / path).read_bytes()).hexdigest() == expected, path

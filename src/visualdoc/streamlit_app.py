@@ -43,24 +43,22 @@ import streamlit as st
 from PIL import Image, ImageDraw
 
 from visualdoc.answering import LUNA_PROFILE, NOT_ANSWERABLE
-from visualdoc.app import (MAX_QUESTION_CHARS, REPO_ROOT, AgentAnswer, AppAnswer, B1App, CostRefused, Document,
-                           PoolDocumentRefused, UnavailableRetriever)
+from visualdoc.agent import AgentLimits
+from visualdoc.app import (B1_DEADLINE_S, MAX_QUESTION_CHARS, REPO_ROOT, AgentAnswer, AppAnswer, B1App, Cancelled,
+                           CostRefused, DeadlineExceeded, Document, PoolDocumentRefused, UnavailableRetriever)
 from visualdoc.retrieval import BM25Index
 
-SAMPLES_DIR = REPO_ROOT / "data" / "external" / "financebench" / "pdfs"
-# Public filings. Their visual indexes (condition cuda-torch2.14) are in data/cache/demo/visual_index/;
-# with another data dir or encoder condition, the sidebar shows that questions use keyword search.
+SAMPLES_DIR = REPO_ROOT / "data" / "external" / "independent_filings" / "pdfs"
+# Independent public filings (v1.1.0): companies outside FinanceBench, TAT-DQA and MMLongBench-Doc, and outside the
+# acceptance set (data/external/independent_filings/manifest.json gives URLs and SHA-256). The suggested questions are
+# demonstrations, not evaluation items. With another data dir or encoder condition, the sidebar shows keyword search.
 SAMPLES: dict[str, list[str]] = {
-    "AMD_2022_10K": ["What was AMD's total net revenue in 2022, and how much did it grow from 2021?",
-                     "What drove the decline in AMD's operating income in 2022?"],
-    "BOEING_2022_10K": ["What was Boeing's gross margin in 2022?",
-                        "Which business segments generated Boeing's revenue in 2022, and how much did each contribute?"],
-    "MICROSOFT_2023_10K": ["What was Microsoft's operating margin in fiscal 2023?",
-                           "How much did Microsoft spend on research and development in fiscal 2023?"],
-    "NIKE_2023_10K": ["What was Nike's inventory turnover in fiscal 2023?",
-                      "How much cash did Nike return to shareholders in fiscal 2023?"],
-    "PEPSICO_2023Q1_EARNINGS": ["By how much did PepsiCo raise its 2023 organic revenue growth guidance?",
-                                "What was PepsiCo's reported EPS in Q1 2023?"],
+    "starbucks_fy2024_ar": ["What were Starbucks' total net revenues in fiscal 2024?",
+                            "How many stores did Starbucks operate at the end of fiscal 2024?"],
+    "tractorsupply_2024_ar": ["What were Tractor Supply's net sales in fiscal 2024?",
+                              "How many Tractor Supply stores were open at the end of fiscal 2024?"],
+    "mattel_2024_q4_release": ["What were Mattel's net sales for the full year 2024?",
+                               "By how much did Mattel's full-year 2024 net sales change compared with 2023?"],
 }
 WORKFLOWS = {"b1": "Direct (B1)", "agent": "Agent (experimental)"}
 WORKFLOW_HELP = ["One reading of the 4 best-ranked pages: the validated baseline",
@@ -393,11 +391,13 @@ def rankings(app: B1App, document: Document, question: str) -> dict[str, Any]:
 
 
 def run_question(app: B1App, document: Document, question: str, workflow: str,
-                 thread: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+                 thread: list[dict[str, Any]] | None = None, *, cancel: threading.Event | None = None,
+                 progress: Any = None) -> dict[str, Any]:
     """Ask once and keep everything the conversation shows; an exception becomes the turn's error.
 
     With ``thread``, the turn is stored, and the viewer focused, before this returns: a click during a
     long call makes Streamlit rerun at the caller's next ``st`` call, which must not lose a paid answer.
+    Without it no ``st`` call is made, so a worker thread may run it (``start_job``).
     """
     turn: dict[str, Any] = {"id": uuid.uuid4().hex[:10], "question": question, "workflow": workflow,
                             "answer": None, "error": None, "elapsed": 0.0, "charged": 0.0, "ranking": None,
@@ -406,7 +406,12 @@ def run_question(app: B1App, document: Document, question: str, workflow: str,
         spent = app.spent_usd
         started = time.perf_counter()
         try:
-            turn["answer"] = app.ask_agent(document, question) if workflow == "agent" else app.ask(document, question)
+            turn["answer"] = (app.ask_agent(document, question, cancel=cancel, progress=progress) if workflow == "agent"
+                              else app.ask(document, question, cancel=cancel))
+        except Cancelled:
+            turn["error"] = "Stopped by you before the model call: nothing was sent."
+        except DeadlineExceeded as error:
+            turn["error"] = f"No answer: {friendly_error(error, app)}."
         except CostRefused as error:
             message = friendly_error(error, app)
             turn["error"] = (message[:1].upper() + message[1:] if message.lower().startswith("refused")
@@ -415,7 +420,10 @@ def run_question(app: B1App, document: Document, question: str, workflow: str,
             turn["error"] = friendly_error(error, app)
         except Exception as error:  # an API or network failure (openai errors are plain Exceptions)
             message = str(error) and friendly_error(error, app)[:400]
-            turn["error"] = f"The model call failed ({message or type(error).__name__})."
+            if "timeout" in type(error).__name__.lower() and time.perf_counter() - started >= B1_DEADLINE_S - 1:
+                turn["error"] = f"No answer within the {B1_DEADLINE_S:.0f} s time limit: the model call timed out."
+            else:
+                turn["error"] = f"The model call failed ({message or type(error).__name__})."
         turn["elapsed"] = time.perf_counter() - started
         turn["charged"] = round(app.spent_usd - spent, 9)
         if turn["error"] and turn["charged"] > 0:
@@ -427,6 +435,77 @@ def run_question(app: B1App, document: Document, question: str, workflow: str,
         del thread[:-MAX_TURNS]
         focus_turn(document, turn)
     return turn
+
+
+def start_job(app: B1App, document: Document, question: str, workflow: str) -> dict[str, Any]:
+    """Answer in a worker thread, so the page can show progress and a Stop button meanwhile (v1.1.0)."""
+    job: dict[str, Any] = {"id": uuid.uuid4().hex[:10], "sha": document.sha256, "name": document.name,
+                           "question": question, "workflow": workflow, "cancel": threading.Event(), "steps": [],
+                           "turn": None, "started": time.perf_counter()}
+
+    def work() -> None:
+        job["turn"] = run_question(app, document, question, workflow, cancel=job["cancel"], progress=job["steps"].append)
+
+    job["thread"] = threading.Thread(target=work, name=f"question-{job['id']}", daemon=True)
+    job["thread"].start()
+    st.session_state.job = job
+    return job
+
+
+def finish_job(document: Document | None) -> bool:
+    """Store a finished job's turn in its document's conversation; True if one was stored."""
+    ss = st.session_state
+    job = ss.get("job")
+    if job is None or job["thread"].is_alive():
+        return False
+    ss.pop("job")
+    if job["turn"] is not None:
+        thread = ss.threads.setdefault(job["sha"], [])
+        thread.append(job["turn"])
+        del thread[:-MAX_TURNS]
+        if document is not None and document.sha256 == job["sha"]:
+            focus_turn(document, job["turn"])
+    return True
+
+
+STEP_LABELS = {"search_pages": "searched the document", "read_pages": "read pages", "extract_text": "read a page's text",
+               "zoom_region": "zoomed into a region", "calculate": "asked the calculator", "finish": "wrote the answer",
+               "finish_rejected": "answer rejected by a check, revising", "protocol_error": "reply incomplete, retrying",
+               "api_error": "model call failed", "timeout": "model call timed out"}
+
+
+def progress_text(job: dict[str, Any]) -> str:
+    """Provisional progress only: what has happened so far, never a partial answer."""
+    elapsed = time.perf_counter() - job["started"]
+    if job["workflow"] == "agent":
+        limit = AgentLimits().max_seconds
+        lines = [f"**Agent working** · {elapsed:.0f} s of at most {limit:.0f} s · provisional steps, not an answer"]
+        for record in job["steps"]:
+            action = record.get("action") or record.get("status") or "model call"
+            lines.append(f"{record.get('call', '?')}. {STEP_LABELS.get(action, action.replace('_', ' '))}")
+    else:
+        lines = [f"**Reading the 4 best-ranked pages** · {elapsed:.0f} s of at most {B1_DEADLINE_S:.0f} s"]
+    if job["cancel"].is_set():
+        lines.append("Stopping: a model call already sent cannot be recalled, so this ends when it returns.")
+    return "  \n".join(lines)
+
+
+def job_panel(document: Document) -> None:
+    """The running question: progress until it ends, a Stop button, then the page reruns with the answer."""
+    ss = st.session_state
+    job = ss.job
+    with st.chat_message("user", avatar=AVATARS["user"]):
+        st.markdown(md(job["question"]))
+    with st.chat_message("assistant", avatar=AVATARS["assistant"]):
+        if st.button("Stop", key=f"stop-{job['id']}", icon=":material/stop_circle:", disabled=job["cancel"].is_set()):
+            job["cancel"].set()
+        area = st.empty()
+        while job["thread"].is_alive():  # a click elsewhere reruns the page here; the job keeps running
+            area.markdown(progress_text(job))
+            time.sleep(0.25)
+    finish_job(document)
+    ss.scroll_chat = True
+    st.rerun()
 
 
 def focus_viewer(document: Document, page: int, marks: dict[int, list[str]]) -> None:
@@ -572,9 +651,12 @@ def index_progress(app: B1App, document: Document) -> None:
 
 def conversation(app: B1App, document: Document, samples: dict[str, tuple[Path, list[str]]]) -> None:
     ss = st.session_state
+    finish_job(document)  # a question that ended while this page was not polling it
+    job = ss.get("job")
     thread: list[dict[str, Any]] = ss.threads.setdefault(document.sha256, [])
     box = st.container(height=560, border=False, key="chat_pane")
-    question = st.chat_input("Ask a question about this document", key="chat_input", max_chars=MAX_QUESTION_CHARS)
+    question = st.chat_input("Ask a question about this document", key="chat_input", max_chars=MAX_QUESTION_CHARS,
+                             disabled=job is not None)
     st.caption("Each question is answered on its own, without the earlier turns: "
                "name the company, the metric and the period.")
     question = question or ss.pop("pending", None)
@@ -599,15 +681,13 @@ def conversation(app: B1App, document: Document, samples: dict[str, tuple[Path, 
                     turn["compare"] = run_question(app, document, turn["question"], other)
                 st.rerun()
 
-        if question:
-            with st.chat_message("user", avatar=AVATARS["user"]):
-                st.markdown(md(question))
-            with st.chat_message("assistant", avatar=AVATARS["assistant"]):
-                label = "The agent is working (up to 8 model calls)…" if ss.workflow == "agent" else "Reading the best pages…"
-                with st.spinner(label):
-                    run_question(app, document, question, ss.workflow, thread)
-            ss.scroll_chat = True
-            st.rerun()
+        if question and job is None:
+            job = start_job(app, document, question, ss.workflow)
+        if job is not None and job["sha"] == document.sha256:
+            job_panel(document)
+        elif job is not None:
+            st.caption(f"A question about {md(job['name'])} is being answered; its answer appears in that "
+                       "document's conversation.")
     if ss.pop("scroll_chat", False):  # only after a new turn: a citation click must not move the conversation
         st.html("<script>setTimeout(() => {const pane = window.parent.document.querySelector('.st-key-chat_pane') "
                 "|| document.querySelector('.st-key-chat_pane'); if (pane) pane.scrollTop = pane.scrollHeight;}, 300)"
@@ -647,7 +727,13 @@ def render_answer(app: B1App, document: Document, turn: dict[str, Any], v: dict[
                 "pages the model would read.")
         pages, label = v["pages_read"], "Pages read"
     elif state == "error":
-        st.error(f"No valid answer: {md(v['error'])}")
+        error = str(v["error"] or "")
+        if error.startswith("cancelled"):
+            st.warning("Stopped by you before an answer was checked. The steps so far are in the trace.")
+        elif error.startswith("deadline"):
+            st.error(f"No answer within the {AgentLimits().max_seconds:.0f} s time limit. The steps so far are in the trace.")
+        else:
+            st.error(f"No valid answer: {md(error)}")
         pages, label = v["pages_read"], "Pages read"
     elif state == "abstain":
         st.markdown("**Not answerable** from the pages read. The document may not state it, or retrieval missed it.")

@@ -34,5 +34,6 @@
   "src/visualdoc/visual_index.py": "77e45498c88a1acea5ec39f5c3c7e498845bd4f0f0bcfbcbcd3cc9637e8b448e",
   "src/visualdoc/web.py": "941a378139fd80d7a842878a0de7e5d7c3374daf0dcfc213ebda62a15922fa12",
   "src/visualdoc/streamlit_app.py": "5fe41140df95ddc8c9cf4fa72b6454b2068b62c3f6afb723ec25121810876d26"
- }
+ },
+ "commit": "30e64e2c428a0cad72ff429778f0ed93d112a399"
 }

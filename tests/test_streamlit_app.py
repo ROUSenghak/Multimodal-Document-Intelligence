@@ -526,3 +526,20 @@ def test_only_the_last_turns_are_kept(tmp_path, pdf, monkeypatch):
         ui.run_question(app, document, f"question {i} about revenue", "b1", thread)
     assert [turn["question"] for turn in thread] == ["question 2 about revenue", "question 3 about revenue",
                                                      "question 4 about revenue"]
+
+
+def test_a_stopped_question_says_so_and_progress_is_provisional(tmp_path, pdf):
+    """v1.1.0: Stop before the model call sends nothing; the progress text lists steps, never an answer."""
+    api = RecordingAPI()
+    app = B1App(data_dir=tmp_path / "data", live=True, create=api)
+    document = app.open_document(pdf)
+    cancel = threading.Event()
+    cancel.set()
+    turn = ui.run_question(app, document, "How much did revenue grow?", "b1", cancel=cancel)
+    assert turn["error"].startswith("Stopped by you") and api.requests == [] and turn["charged"] == 0
+    agent_turn = ui.run_question(app, document, "How much did revenue grow?", "agent", cancel=cancel)
+    assert agent_turn["answer"].result.aborted.startswith("cancelled") and agent_turn["charged"] == 0
+    job = {"workflow": "agent", "started": time.perf_counter(), "cancel": cancel,
+           "steps": [{"call": 1, "action": "search_pages"}, {"call": 2, "action": "calculate"}]}
+    text = ui.progress_text(job)
+    assert "provisional" in text and "searched the document" in text and "Stopping" in text

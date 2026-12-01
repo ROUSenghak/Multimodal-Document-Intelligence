@@ -48,7 +48,7 @@ from dataclasses import asdict, dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from .citations import _canonical_numbers, best_quote_match, quote_match_score
+from .citations import QUOTE_FUZZY_MAX_WORDS, _canonical_numbers, best_quote_match, bounded_quote_match
 
 CURRENCIES = (
     "USD", "EUR", "GBP", "JPY", "CNY", "CAD", "CHF", "AUD", "HKD", "SEK", "NOK", "DKK",
@@ -647,10 +647,17 @@ def calculate(arguments: Mapping[str, Any], *, page_texts: Mapping[int, str], se
                      f"no text for page {operand.page}: cannot verify {operand.id}; use zoom_region/extract_text"
                      if not text.strip() else f"{tag}: page text available"):
             continue
-        score = quote_match_score(operand.quote, text)
-        check(f"quote:{operand.id}", score >= QUOTE_THRESHOLD,
-              f"{tag}: quote found on the page (match {score:.2f})" if score >= QUOTE_THRESHOLD
-              else f"{tag}: the quote is not on page {operand.page} (match {score:.2f} < {QUOTE_THRESHOLD})")
+        match = bounded_quote_match(operand.quote, text)
+        if match is None:  # v1.1.0, C1: a long quote is checked only when verbatim
+            check(f"quote:{operand.id}", False,
+                  f"{tag}: the quote has {len(operand.quote.split())} words and is not verbatim on page {operand.page}; "
+                  f"quote at most {QUOTE_FUZZY_MAX_WORDS} words, copied exactly from the line that prints the value")
+            score, window = 0.0, ""
+        else:
+            score, window = match
+            check(f"quote:{operand.id}", score >= QUOTE_THRESHOLD,
+                  f"{tag}: quote found on the page (match {score:.2f})" if score >= QUOTE_THRESHOLD
+                  else f"{tag}: the quote is not on page {operand.page} (match {score:.2f} < {QUOTE_THRESHOLD})")
         if operand.id in values:
             magnitude = _canonical_magnitude(values[operand.id])
             in_quote = magnitude in _magnitude_forms(operand.quote)
@@ -663,7 +670,6 @@ def calculate(arguments: Mapping[str, Any], *, page_texts: Mapping[int, str], se
                   else f"{tag}: the value {operand.value} does not occur on page {operand.page}")
             if in_quote and in_page:
                 # The value must sit where the quote matches the page, not merely somewhere on the page.
-                window = _best_window(operand.quote, text)
                 tied = magnitude in _magnitude_forms(window)
                 check(f"value_at_quote:{operand.id}", tied,
                       f"{tag}: {operand.value} is in the page text the quote matches" if tied

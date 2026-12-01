@@ -369,10 +369,20 @@ def test_the_spend_guard_and_api_errors_stop_the_episode_with_its_trace(document
 
 
 def test_the_time_limit_forces_finish(document):
-    ticks = iter([0, 0, 400, 400, 400, 400])
+    """Near the deadline the next call is the forced finish (v1.1.0, C2: when less than finish_reserve_s is left;
+    v1.0.x forced it only once 300 s had passed, and still sent it)."""
+    ticks = iter([0, 0, 40, 40, 40, 40])  # 5 s left: below the 12 s finish reserve, above the 3 s minimum
+    script = Script([("search_pages", {"query": "x"}), finish(41190, [2])])
+    result = run(document, script, clock=lambda: next(ticks, 40))
+    assert result.calls == 2 and script.requests[1]["tool_choice"] != "required" and result.forced_finish
+
+
+def test_past_the_deadline_no_call_is_sent(document):
+    """v1.1.0, C2: v1.0.x sent a forced finish even after its time limit; now the episode stops on the deadline."""
+    ticks = iter([0, 0, 400])
     script = Script([("search_pages", {"query": "x"}), finish(41190, [2])])
     result = run(document, script, clock=lambda: next(ticks, 400))
-    assert result.calls == 2 and script.requests[1]["tool_choice"] != "required" and result.forced_finish
+    assert result.calls == 1 and result.aborted.startswith("deadline") and len(script.requests) == 1
 
 
 def test_ocr_citations_and_unsupported_numbers_are_flagged(document):

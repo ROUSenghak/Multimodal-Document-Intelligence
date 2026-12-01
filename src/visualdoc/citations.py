@@ -92,6 +92,22 @@ def best_quote_match(quote: str, page_text: str) -> tuple[float, str]:
     return _best_match(normalize_evidence_text(quote), normalize_evidence_text(page_text))
 
 
+# v1.1.0, condition C1: a quote longer than this (in words) is fuzzy-matched only if it is verbatim on the page.
+# The fuzzy search cost grows with the quote's length times the page's; for a long quote unrelated to the page no
+# exact bound prunes it (minutes per quote in v1.0.x). The readers are asked for at most 30 words; on development
+# replies 0.3 % of quotes exceeded 40 words (E8: 1/227, E10: 1/445).
+QUOTE_FUZZY_MAX_WORDS = 40
+
+
+def bounded_quote_match(quote: str, page_text: str, max_words: int | None = QUOTE_FUZZY_MAX_WORDS) -> tuple[float, str] | None:
+    """``best_quote_match``, or None for a non-verbatim quote longer than ``max_words`` (not verified)."""
+    quote_norm, page_norm = normalize_evidence_text(quote), normalize_evidence_text(page_text)
+    if (max_words is not None and len(quote_norm.split()) > max_words
+            and not (quote_norm and quote_norm in page_norm)):
+        return None
+    return _best_match(quote_norm, page_norm)
+
+
 @lru_cache(maxsize=256)
 def _best_match(quote_norm: str, page_norm: str) -> tuple[float, str]:
     """Exact maximum of the windows' ratios, with the search pruned by two upper bounds.
@@ -242,6 +258,7 @@ class GroundingCheck:
     derived_numbers: bool
     answer_requires_evidence: bool
     threshold: float
+    long_quotes: tuple[int, ...] = ()  # v1.1.0: pages whose quote was too long to verify (not verbatim, > 40 words)
 
     @property
     def quotes_supported(self) -> bool:
@@ -280,10 +297,9 @@ def check_grounding(
     invalid = tuple(item.page for item in evidence if item.page not in cited_set or item.page not in page_texts)
     represented = {item.page for item in evidence if item.page in cited_set}
     missing = () if answer == NOT_ANSWERABLE else tuple(page for page in cited if page not in represented)
-    scores = tuple(
-        (item.page, quote_match_score(item.quote, page_texts.get(item.page, "")))
-        for item in evidence
-    )
+    matches = [bounded_quote_match(item.quote, page_texts.get(item.page, "")) for item in evidence]
+    scores = tuple((item.page, 0.0 if match is None else match[0]) for item, match in zip(evidence, matches))
+    long_quotes = tuple(item.page for item, match in zip(evidence, matches) if match is None)
 
     answer_numbers = _canonical_numbers(answer)
     if answer == NOT_ANSWERABLE or not answer_numbers or derived_numbers:
@@ -293,5 +309,5 @@ def check_grounding(
         numeric_support = all(number in cited_numbers for number in answer_numbers)
     return GroundingCheck(
         scores, invalid, missing, numeric_support, answer_numbers, derived_numbers,
-        answer != NOT_ANSWERABLE, threshold,
+        answer != NOT_ANSWERABLE, threshold, long_quotes,
     )

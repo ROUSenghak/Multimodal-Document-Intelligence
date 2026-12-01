@@ -110,6 +110,28 @@ SESSION_CEILING_USD = 0.10
 # the session is charged once) and a bounded wait.
 OPENAI_MAX_RETRIES = 0
 OPENAI_TIMEOUT_S = 120
+# v1.1.0, condition C2: a B1 question's deadline (its one model call's client timeout). v1.0.x waited up to 120 s.
+# The agent's deadline is AgentLimits.max_seconds (45 s).
+B1_DEADLINE_S = 20.0
+
+
+class DeadlineExceeded(RuntimeError):
+    """A question ran out of time before its model call could be sent (v1.1.0)."""
+
+
+class Cancelled(RuntimeError):
+    """The user stopped the question before its model call was sent (v1.1.0)."""
+
+
+def with_timeout(create: Callable[..., Any], seconds: float) -> Callable[..., Any]:
+    """``create`` with its client timeout capped at ``seconds`` when it is an OpenAI client method; else unchanged.
+
+    The request itself is unchanged (fingerprints and caches are not affected); only the HTTP wait is bounded.
+    """
+    resource = getattr(create, "__self__", None)
+    if resource is not None and hasattr(resource, "with_options"):
+        return resource.with_options(timeout=max(0.1, min(OPENAI_TIMEOUT_S, seconds))).create
+    return create
 
 # Every MMLongBench-Doc document name (revision 2ff6aa92...), read from the doc_id column only, and the
 # SHA-256 of the pool PDFs whose bytes were on disk. A test pins this file's SHA-256.
@@ -655,12 +677,17 @@ class B1App:
 
     # --- asking ------------------------------------------------------------------------------------
 
-    def ask(self, document: Document | str | Path, question: str, *, k: int | None = None) -> AppAnswer:
-        """B1 on one question: retrieve once, read once, verify once, under the per-request and session ceilings."""
-        with self._question_lock:
-            return self._ask(document, question, k=k)
+    def ask(self, document: Document | str | Path, question: str, *, k: int | None = None, cancel: Any = None) -> AppAnswer:
+        """B1 on one question: retrieve once, read once, verify once, under the per-request and session ceilings.
 
-    def _ask(self, document: Document | str | Path, question: str, *, k: int | None = None) -> AppAnswer:
+        v1.1.0: the model call must return within ``B1_DEADLINE_S`` of the start; ``cancel`` (an Event) stops the
+        question before the call is sent (a call already sent cannot be recalled, and stays charged).
+        """
+        with self._question_lock:
+            return self._ask(document, question, k=k, cancel=cancel)
+
+    def _ask(self, document: Document | str | Path, question: str, *, k: int | None = None, cancel: Any = None) -> AppAnswer:
+        question_started = time.perf_counter()
         document = document if isinstance(document, Document) else self.open_document(document)
         question = str(question)
         if not question.strip():
@@ -685,7 +712,15 @@ class B1App:
             usd=0.0,
             latency_s=time.perf_counter() - started,
         )
-        create = self._send_live if self.live else OfflineB1Reader(texts)
+        def send(**request):
+            if cancel is not None and cancel.is_set():
+                raise Cancelled("stopped by the user before the model call; nothing was sent")
+            remaining = B1_DEADLINE_S - (time.perf_counter() - question_started)
+            if remaining < 1.0:
+                raise DeadlineExceeded(f"the question's {B1_DEADLINE_S:.0f} s were used before the model call; nothing was sent")
+            return self._send_live(_timeout=remaining, **request)
+
+        create = send if self.live else OfflineB1Reader(texts)
         spent_before = self.spent_usd
         self._question = question  # for the attempt record written just before a live send
         try:  # the pipeline opens no PDF itself: cached page text, and renders through page_png (PDF lock inside)
@@ -729,7 +764,8 @@ class B1App:
             identity_warning=identity_warning,
         )
 
-    def ask_agent(self, document: Document | str | Path, question: str) -> AgentAnswer:
+    def ask_agent(self, document: Document | str | Path, question: str, *, cancel: Any = None,
+                  progress: Callable[[dict[str, Any]], None] | None = None) -> AgentAnswer:
         """The optional agent mode: a bounded tool-using episode, warm-started with B1's top 4 pages.
 
         Each model call is checked before it is sent: against the episode cap, the per-request
@@ -738,9 +774,10 @@ class B1App:
         allows, and the result says so.
         """
         with self._question_lock:
-            return self._ask_agent(document, question)
+            return self._ask_agent(document, question, cancel=cancel, progress=progress)
 
-    def _ask_agent(self, document: Document | str | Path, question: str) -> AgentAnswer:
+    def _ask_agent(self, document: Document | str | Path, question: str, *, cancel: Any = None,
+                   progress: Callable[[dict[str, Any]], None] | None = None) -> AgentAnswer:
         document = document if isinstance(document, Document) else self.open_document(document)
         question = str(question)
         if not question.strip():
@@ -777,18 +814,25 @@ class B1App:
 
         def on_call(record: dict[str, Any]) -> None:
             self._log({"record": "agent_call", "mode": self.mode, "question": question, **record})
+            if progress is not None:  # v1.1.0: provisional progress for the page (never the answer)
+                try:
+                    progress(dict(record))
+                except Exception:  # a display problem must not stop the episode
+                    pass
 
         create = self.create if self.live else OfflineAgentReader(texts)
         remaining = round(self.session_ceiling_usd - self.spent_usd, 9) if self.live else None
         result = run_agent(question, environment, create, warm_pages=warm, retriever=retriever_name,
                            retrieval_fallback_reason=fallback, limits=self.agent_limits, max_usd=remaining,
-                           spend_guard=spend_guard, on_call=on_call)
+                           spend_guard=spend_guard, on_call=on_call, cancel=cancel,
+                           create_with_timeout=(lambda seconds: with_timeout(self.create, seconds)) if self.live else None)
         observed = round(result.cost_observed_usd, 9) if self.live else None
         if self.live and observed is not None:
             charged_so_far = self.spent_usd - spent_before
             if observed > charged_so_far:  # the bound was too low (it should not be): charge the difference
                 self.spent_usd = round(self.spent_usd + observed - charged_so_far, 9)
         fallback_answer, fallback_error = None, None
+        # B1 answers instead only after an API error: never after the deadline or a cancellation (no time is left).
         if result.aborted and result.aborted.startswith("api_error") and self.spent_usd < self.session_ceiling_usd:
             try:
                 fallback_answer = self.ask(document, question)
@@ -818,7 +862,7 @@ class B1App:
         with self.run_log_path.open("a") as handle:
             handle.write(json.dumps(record, sort_keys=True, default=str) + "\n")
 
-    def _send_live(self, **request):
+    def _send_live(self, _timeout: float | None = None, **request):
         """Send one request to the paid API, charging its upper bound to the session first.
 
         Charging before sending (E8's rule) counts a call that fails or times out after it
@@ -831,7 +875,7 @@ class B1App:
                    "cost_upper_usd": round(upper, 9), "charged_usd": round(upper, 9), "session_spent_usd": self.spent_usd}
         self._log({"record": "attempt", **attempt})  # written before sending: a failed paid call stays on record
         try:
-            return self.create(**request)
+            return (with_timeout(self.create, _timeout) if _timeout is not None else self.create)(**request)
         except Exception as error:
             self._log({"record": "attempt_failed", **attempt, "error": f"{type(error).__name__}: {error}"})
             raise
