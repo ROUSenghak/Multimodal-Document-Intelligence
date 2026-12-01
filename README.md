@@ -133,7 +133,7 @@ PYTHONPATH=src .venv/bin/python -m visualdoc.app serve
 
 Usage details, the visual index and the web page's safeguards: [`docs/application.md`](docs/application.md).
 
-**Streamlit demo.** `scripts/run_demo.sh` starts a nicer front end with sample 10-K filings, PDF upload, B1 and agent modes, and the agent's steps, calculations and zooms (`docs/application.md` §9).
+**Streamlit demo.** `scripts/run_demo.sh` starts the main front end: sample filings or PDF upload, a per-document conversation with clickable page citations, a page viewer with zoom and located-quote highlights, B1 or the agent, and a research mode with retrieval scores, traces, checks, costs and a B1-vs-agent comparison (`docs/application.md` §9).
 
 
 ---
