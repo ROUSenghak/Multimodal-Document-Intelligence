@@ -1,0 +1,34 @@
+{
+ "commit": "6e1056126e4104154c0b83e0c09cc044b1ab6293",
+ "dirty": [
+  "M .gitignore",
+  " M experiments/specs/app_v1.0.1.json",
+  " M src/visualdoc/agent.py",
+  " M src/visualdoc/app.py",
+  " M src/visualdoc/calculator.py",
+  " M src/visualdoc/citations.py",
+  " M src/visualdoc/streamlit_app.py",
+  " M tests/test_agent.py",
+  " M tests/test_perf_v101.py",
+  " M tests/test_streamlit_app.py",
+  "?? data/external/independent_filings/",
+  "?? experiments/specs/acceptance_v1.json",
+  "?? experiments/specs/app_v1.1.0.json",
+  "?? notebooks/13_acceptance_evaluation.ipynb",
+  "?? tests/test_v110_reliability.py"
+ ],
+ "code_sha256": {
+  "src/visualdoc/agent.py": "36a5bd3af68e599ad3edeaa2503e236ae70c740351316c3a67dc49e54e7a8068",
+  "src/visualdoc/answering.py": "7a7404f83ecf9fd15a2315d340f05ee7e3952de83d9d2f7066b1588900755c22",
+  "src/visualdoc/app.py": "181d192defbbd04f888a8c81bb5722e4e5a0289718bf81370cd0250256ca38d7",
+  "src/visualdoc/calculator.py": "6bfdc733a187a0ca6f3519c6dbe13814b49bdfc0f5dc20d83d587f17ab4ff62b",
+  "src/visualdoc/citations.py": "aade6cc7b5690637e3dc8279611dd83c44f6ead557b86926f39a35f4ddadcc34",
+  "src/visualdoc/documents.py": "1a8d4957d3ec9a7c101a90081f1175425b229a4ee355a21027e0ea7a6b451739",
+  "src/visualdoc/pipeline.py": "542443fd3bb1f371af16182b2df54079c1f4dbbc023c467e0d9e6ae5f38d26e5",
+  "src/visualdoc/retrieval.py": "f40af90d578d4b9981807e491d7215367074bac87b0a2ed231044c80c9a3d4b9",
+  "src/visualdoc/tools.py": "65c704e93d8d9e472dd007aec8bc583f779557a89b15c22f90b9fbd8d1a75756",
+  "src/visualdoc/visual_index.py": "77e45498c88a1acea5ec39f5c3c7e498845bd4f0f0bcfbcbcd3cc9637e8b448e",
+  "src/visualdoc/web.py": "941a378139fd80d7a842878a0de7e5d7c3374daf0dcfc213ebda62a15922fa12"
+ },
+ "spec_sha256": "f0a35b544087e51c8cb811dd1663bf5cce6fb850101bcdeff31460ee2af39716"
+}
