@@ -1,0 +1,1712 @@
+{
+ "experiment": "perf_live_v1",
+ "status": "draft",
+ "date_drafted": "2026-12-01",
+ "purpose": "End-to-end answering latency of v1.0.0 vs v1.0.1 (behaviour-preserving changes P1-P4) with the paid reader, on development data.",
+ "notebook": "notebooks/12_performance_profiling.ipynb (section 'Live benchmark')",
+ "code": {
+  "v1.0.0": {
+   "commit": "2d8e49073c0d441618fe9bc1695551335a2ffe19",
+   "code_sha256": {
+    "src/visualdoc/agent.py": "c30d5a09203e73fb74a6ea650a57ae07b2f98049ad159306293e10ddcbafaac6",
+    "src/visualdoc/answering.py": "7a7404f83ecf9fd15a2315d340f05ee7e3952de83d9d2f7066b1588900755c22",
+    "src/visualdoc/app.py": "f361ca15cdb45e1882cb9db6eb80c882c7843aea1672eff73384e175d16910e3",
+    "src/visualdoc/calculator.py": "f51477a2fa76fb2d49b362a8f943f6b67e69e798e308913684da943bb90e8435",
+    "src/visualdoc/citations.py": "db2ce7188dfd14e6f68b27d7ad507a31b0955c3e5ee5805665c2b168bd980190",
+    "src/visualdoc/documents.py": "1a8d4957d3ec9a7c101a90081f1175425b229a4ee355a21027e0ea7a6b451739",
+    "src/visualdoc/pipeline.py": "491aadd22c90015cde212200f4742c483c33d40b5615008111d348564ad5318a",
+    "src/visualdoc/retrieval.py": "f40af90d578d4b9981807e491d7215367074bac87b0a2ed231044c80c9a3d4b9",
+    "src/visualdoc/tools.py": "65c704e93d8d9e472dd007aec8bc583f779557a89b15c22f90b9fbd8d1a75756",
+    "src/visualdoc/visual_index.py": "7a568a0eebb365b72676939dda16d854d6b2ea04908138d4b886bafd7d6e8586",
+    "src/visualdoc/web.py": "941a378139fd80d7a842878a0de7e5d7c3374daf0dcfc213ebda62a15922fa12"
+   },
+   "loaded_as": "visualdoc_ref (tag files, package folder renamed)"
+  },
+  "v1.0.1": {
+   "branch": "perf/v1.0.1",
+   "code_sha256": "recorded per run (the run's provenance)"
+  }
+ },
+ "reference_package_root": "/home/onyxia/work/Multimodal-Document-Intelligence/.ref_v1.0.0",
+ "index_stores": [
+  "/home/onyxia/work/Multimodal-Document-Intelligence/experiments/runs/perf/live/inputs/index_data/visual_index"
+ ],
+ "environment": {
+  "hardware": "Datalab A100 MIG 1g.5gb, 8-core CPU quota",
+  "python_env": ".venv-cu126",
+  "encoder": "ColQwen2 condition cuda-torch2.14, one shared instance",
+  "reader": "gpt-6-luna, temperature 0, reasoning_effort none (application profile); served model recorded per call",
+  "client": "OpenAI(max_retries=0, timeout=120), official endpoint"
+ },
+ "questions": [
+  {
+   "id": "mmlb:mmlb-1013",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/COSTCO_2021_10K.pdf",
+   "question": "What is common equity for COSTCO in FY2021?"
+  },
+  {
+   "id": "mmlb:mmlb-1014",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/COSTCO_2021_10K.pdf",
+   "question": "What is total long-term Liabilities for COSTCO in FY 2021? Anwser in millions"
+  },
+  {
+   "id": "mmlb:mmlb-1015",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/COSTCO_2021_10K.pdf",
+   "question": "what is EBITDA for costco in FY2021?"
+  },
+  {
+   "id": "mmlb:mmlb-1016",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/COSTCO_2021_10K.pdf",
+   "question": "what is long-term debt of Costco in FY 2021? Anwser in millions."
+  },
+  {
+   "id": "mmlb:mmlb-1017",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/COSTCO_2021_10K.pdf",
+   "question": "what is total debt of COSTCO in FY 2021?Answer in millions."
+  },
+  {
+   "id": "mmlb:mmlb-1018",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/COSTCO_2021_10K.pdf",
+   "question": "what is total debt to EBITDA ratio of COSTCO in FY2021?round your answer to three decimal places."
+  },
+  {
+   "id": "mmlb:mmlb-1019",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/COSTCO_2021_10K.pdf",
+   "question": "what is total liabilities for COSTCO in FY 2021?Answer in millions."
+  },
+  {
+   "id": "mmlb:mmlb-1020",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/COSTCO_2021_10K.pdf",
+   "question": "what is Long-term Debt to Total Liabilities for COSTCO in FY2021? Round your answer to two decimal places."
+  },
+  {
+   "id": "mmlb:mmlb-1021",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/COSTCO_2021_10K.pdf",
+   "question": "what is current liabilities to total liabilities for COSTCO in FY2021? Round your answer to three decimal places."
+  },
+  {
+   "id": "mmlb:mmlb-1022",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/COSTCO_2021_10K.pdf",
+   "question": "What is total liabilities for costco in FY 2021?"
+  },
+  {
+   "id": "mmlb:mmlb-1023",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/COSTCO_2021_10K.pdf",
+   "question": "what is total debt to total assets for costco in FY 2021?"
+  },
+  {
+   "id": "mmlb:mmlb-1024",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/COSTCO_2021_10K.pdf",
+   "question": "what is Operating cash flow to Current Liabilitiesfor COSTCO in FY2021? Round your answer to three decimal places."
+  },
+  {
+   "id": "mmlb:mmlb-1025",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/COSTCO_2021_10K.pdf",
+   "question": "How much shares did COSTCO repurchase in FY2021?"
+  },
+  {
+   "id": "mmlb:mmlb-1026",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/COSTCO_2021_10K.pdf",
+   "question": "How much did COSTCO spend on repurchasing of common stock in FY2021?Answer in millions."
+  },
+  {
+   "id": "mmlb:mmlb-1027",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/COSTCO_2021_10K.pdf",
+   "question": "What does Costco rely heavily on for its financial performance in FY2021?"
+  },
+  {
+   "id": "mmlb:mmlb-1028",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/COSTCO_2021_10K.pdf",
+   "question": "How many membership warehouses did COSTCO operate at 2021?"
+  },
+  {
+   "id": "mmlb:mmlb-1051",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/AMAZON_2017_10K.pdf",
+   "question": "What is Amazon's FY2017 days payable outstanding (DPO)?Round your answer to two decimal places."
+  },
+  {
+   "id": "mmlb:mmlb-1052",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/AMAZON_2017_10K.pdf",
+   "question": "what is Amazon's FY2017 Operating Profit Margin Before Depreciation? round your answer to three decimal"
+  },
+  {
+   "id": "mmlb:mmlb-1053",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/AMAZON_2017_10K.pdf",
+   "question": "what is Amazon's FY2017 return on asset ? round your answer to three decimal"
+  },
+  {
+   "id": "mmlb:mmlb-1054",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/AMAZON_2017_10K.pdf",
+   "question": "what is Amazon's FY2017 return on equity? round your answer to three decimal"
+  },
+  {
+   "id": "mmlb:mmlb-1055",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/AMAZON_2017_10K.pdf",
+   "question": "what is Amazon's FY2017 effective tax rate? round your answer to three decimal"
+  },
+  {
+   "id": "mmlb:mmlb-1056",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/AMAZON_2017_10K.pdf",
+   "question": "what is Amazon's FY2017 Interest Expense to Average Long-Term Debt Ratio? round your answer to three decimal"
+  },
+  {
+   "id": "mmlb:mmlb-1057",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/AMAZON_2017_10K.pdf",
+   "question": "what is Amazon's FY2017 cash balance to total liability ratio? round your answer to three decimal"
+  },
+  {
+   "id": "mmlb:mmlb-1058",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/AMAZON_2017_10K.pdf",
+   "question": "what is Amazon's FY2017 debt to ebitda ratio? round your answer to three decimal"
+  },
+  {
+   "id": "mmlb:mmlb-1059",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/AMAZON_2017_10K.pdf",
+   "question": "what is the percentage change of return for allowance from 2016 to 2017? Round your answer to one decimal"
+  },
+  {
+   "id": "mmlb:mmlb-1060",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/AMAZON_2017_10K.pdf",
+   "question": "what are the components of cost of sales for Amazon's FY2017?"
+  },
+  {
+   "id": "mmlb:mmlb-1061",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/AMAZON_2017_10K.pdf",
+   "question": "How do Amazon recognize least cost?"
+  },
+  {
+   "id": "mmlb:mmlb-1062",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/AMAZON_2017_10K.pdf",
+   "question": "what amount is liabilities for unredeemed gift cards in FY2017 for Amazon? Answer in billion."
+  },
+  {
+   "id": "mmlb:mmlb-1063",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/AMAZON_2017_10K.pdf",
+   "question": "what is depreciation expense on property and equipment in 2017 for Amazon? Answer in billion"
+  },
+  {
+   "id": "mmlb:mmlb-1064",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/AMAZON_2017_10K.pdf",
+   "question": "what is the total amount of expected future amortization expense of acquired intangible assets as of December 31, 2017 for Amazon? Answer in million"
+  },
+  {
+   "id": "mmlb:mmlb-1065",
+   "kind": "10k",
+   "pdf": "data/external/mmlongbench_doc/documents/AMAZON_2017_10K.pdf",
+   "question": "what is the total long-term capital lease obligation related to technology infrastructure, and buildings? Answer in million"
+  },
+  {
+   "id": "tat:d26c6673bdd6c9583c66a37a8b2335be",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/87d7fddb42cdd7554e61be3c70ebb97b.pdf",
+   "question": "Why would the unrecognized tax benefits, if recognized, not impact the company's effective tax rate?",
+   "answer_type": "span"
+  },
+  {
+   "id": "tat:94a5c1c73470591232621ca83dd45929",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/2ca7befd8512a6a28ea3a8e3c4cf164d.pdf",
+   "question": "How many franchise restaurants were acquired in 2017?",
+   "answer_type": "span"
+  },
+  {
+   "id": "tat:66902022b42e3af60e0ae0d9820a64e4",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/fdfcffb51837fc90fe9ef6352620c60e.pdf",
+   "question": "What were the finance leases for 2022?",
+   "answer_type": "span"
+  },
+  {
+   "id": "tat:d91abd5598be74adaa8b8a84cfac62db",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/168d8b4e350cd1466e20530e331c8765.pdf",
+   "question": "What is the difference between 181-360 and >360 due for all countries?",
+   "answer_type": "arithmetic"
+  },
+  {
+   "id": "tat:62e8be23e9350061acba8fb6fd21a8a2",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/757d2de493d8a5ccd38a9b526c891e4b.pdf",
+   "question": "What was the difference in the fair value amount between purchased technology and trademarks and tradenames?",
+   "answer_type": "arithmetic"
+  },
+  {
+   "id": "tat:c038abba79d6412e67874eec44dfca60",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/d19b1157e1005318026d196a804c3eec.pdf",
+   "question": "What was the average losses recognized in other income (expense), net, across the 3 year period?",
+   "answer_type": "arithmetic"
+  },
+  {
+   "id": "tat:9dbb2760483c63a510139e0063343c54",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/2213379a66c4432592ef7375092347ce.pdf",
+   "question": "What is the net average shell egg selling price (rounded) in 2018?",
+   "answer_type": "span"
+  },
+  {
+   "id": "tat:8a3cee1b015feb4d189a2f556be83788",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/658be0c705f43657a86f4182a9e524fd.pdf",
+   "question": "How much was the average operating income from 2015 to 2019?",
+   "answer_type": "arithmetic"
+  },
+  {
+   "id": "tat:9ce14f203dc8a7b020db464969ef6fe0",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/09a6000ccf5038981fb89ae406302262.pdf",
+   "question": "What is the average sales for years F19 and F18?",
+   "answer_type": "arithmetic"
+  },
+  {
+   "id": "tat:bcae48bb6aff1a6ecabd924db9207aa4",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/8151aa1c9aa6f6a7c9cd3b003dec18e3.pdf",
+   "question": "What was the percentage change in Capital redemption reserve in 2019 from 2018?",
+   "answer_type": "arithmetic"
+  },
+  {
+   "id": "tat:10651e846ab65aa01b094478df6879d9",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/a439e497dcd9dba6faef30e08235b44a.pdf",
+   "question": "What are the components under Equity securities?",
+   "answer_type": "multi-span"
+  },
+  {
+   "id": "tat:c3edcd223bccfaf6558446092a1475e3",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/3861e03f793e31daddd801464efe8808.pdf",
+   "question": "What was the percentage change in the net Total other (expense) income between 2017 and 2018?",
+   "answer_type": "arithmetic"
+  },
+  {
+   "id": "tat:3ddefa400dc5f8d798f9ef0e3f8a8f55",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/798620f02a15a34e0204fe4dc11765cf.pdf",
+   "question": "How many components of deferred tax assets exceeded $50,000 thousand in 2019?",
+   "answer_type": "count"
+  },
+  {
+   "id": "tat:fa29482755863820fee9cbf4a620dd38",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/0069c940cfca223b2789cbbcc846b038.pdf",
+   "question": "What is the Free Cash Flow in 2018?",
+   "answer_type": "span"
+  },
+  {
+   "id": "tat:3cc18afadb8620dd833f87abba3349d1",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/b4b921e8e4d4451df5ecaffd8e855419.pdf",
+   "question": "What was the change in the number of shares granted in 2019 from 2018?",
+   "answer_type": "arithmetic"
+  },
+  {
+   "id": "tat:785b3053f9532fa3189751955199bfb5",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/b067d384a24b8710f28f32274947dc51.pdf",
+   "question": "What was the amount of Non-current deferred tax assets in 2018?",
+   "answer_type": "span"
+  },
+  {
+   "id": "tat:35f8dc25c2094e0e9a54854fa0b78c66",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/072057b32a9b61def14de83615f8a0e5.pdf",
+   "question": "What was the State income taxes, net of federal tax benefit in 2020?",
+   "answer_type": "span"
+  },
+  {
+   "id": "tat:ab09785972d1b33b783520eda6eda114",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/92ab4c71945163474b3117146a87a904.pdf",
+   "question": "What was the Total Other operating expenses in 2018?",
+   "answer_type": "span"
+  },
+  {
+   "id": "tat:f589cc929040250411756afe7f887cf8",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/88eb280848fd4008eaa54f6a71823cd5.pdf",
+   "question": "What are the respective expected volatility in 2017 and 2018?",
+   "answer_type": "multi-span"
+  },
+  {
+   "id": "tat:1dcec0486e992984508c4b2fa098d0f5",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/d9fe5c766ae2316afe0399e754160e75.pdf",
+   "question": "What is the value of Kyocera resale products as a percentage of AVX's total sales in 2018? ",
+   "answer_type": "arithmetic"
+  },
+  {
+   "id": "tat:e8b35351d5bb7e0821bf3cac436ab06f",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/9ae53f38717755a38d1662e5bd81f01e.pdf",
+   "question": "What is the average Legal reserve within Appropriation of earnings?",
+   "answer_type": "arithmetic"
+  },
+  {
+   "id": "tat:58f206e4774930c336cb01d4f33aeb8e",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/4b528eb35807a61dcad7b7f9c3b994a2.pdf",
+   "question": "What was the net cash provided by operating activities in 2017?",
+   "answer_type": "span"
+  },
+  {
+   "id": "tat:5faff2539fdb1e0ea2d74038b9b04ad9",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/04aea9b8928c7258bd119ad0d4ac68be.pdf",
+   "question": "What is the average ending balance for fiscal years 2018 and 2019?",
+   "answer_type": "arithmetic"
+  },
+  {
+   "id": "tat:56b1febb6d1280979526038738a6da2a",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/5e3ec8d852eee5c35e5e763adf436adb.pdf",
+   "question": "What are the respective values of Finjan Blue future commitments that are less than one year and between 2-5 years?",
+   "answer_type": "multi-span"
+  },
+  {
+   "id": "tat:174e191e74ba063171fff6bf036fe420",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/8973f4f7da31f44e14e540fd2da00723.pdf",
+   "question": "What was the average employee termination cost per employee in 2018?",
+   "answer_type": "arithmetic"
+  },
+  {
+   "id": "tat:663fa9feffdcb3cca5e1949afe178832",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/39e4d8451914be777f7a671673803001.pdf",
+   "question": "What is lease related and other charges?",
+   "answer_type": "span"
+  },
+  {
+   "id": "tat:b90cdd4cf5316c3d6fe8526bcc656332",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/2d0a18481b593ddb25ad895e642c8b6c.pdf",
+   "question": "What is the percentage change in the company's 2018 and 2019 income tax expense?",
+   "answer_type": "arithmetic"
+  },
+  {
+   "id": "tat:d7b90eea35d3ae9b7778c903cde68248",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/dd59f51fb5ae5c0435b09ab86bb62380.pdf",
+   "question": "Was there a material bad debt expense in 2019, 2018 and 2017?",
+   "answer_type": "span"
+  },
+  {
+   "id": "tat:d40266f1677052504b643a419dd5b20f",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/784ffc40b8607b94b6f8b8f5a750ad65.pdf",
+   "question": "What are the items under deferred tax liabilities?",
+   "answer_type": "multi-span"
+  },
+  {
+   "id": "tat:62780ddb006bd4d1b42ce01bf6bfac75",
+   "kind": "tat_dev",
+   "pdf": "data/external/tatdqa/docs/dev/dev/f6368ece2c45f8080d07ccc5817d2431.pdf",
+   "question": "What is the value of the goodwill impairment charge in the third quarter of 2018?",
+   "answer_type": "span"
+  }
+ ],
+ "execution_order": [
+  {
+   "question": "mmlb:mmlb-1016",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1016",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1016",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1016",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1020",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1020",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1020",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1020",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1026",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1026",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1026",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1026",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:35f8dc25c2094e0e9a54854fa0b78c66",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:35f8dc25c2094e0e9a54854fa0b78c66",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:35f8dc25c2094e0e9a54854fa0b78c66",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:35f8dc25c2094e0e9a54854fa0b78c66",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1064",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1064",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1064",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1064",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:c038abba79d6412e67874eec44dfca60",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:c038abba79d6412e67874eec44dfca60",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:c038abba79d6412e67874eec44dfca60",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:c038abba79d6412e67874eec44dfca60",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1056",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1056",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1056",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1056",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1028",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1028",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1028",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1028",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:d26c6673bdd6c9583c66a37a8b2335be",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:d26c6673bdd6c9583c66a37a8b2335be",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:d26c6673bdd6c9583c66a37a8b2335be",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:d26c6673bdd6c9583c66a37a8b2335be",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1065",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1065",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1065",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1065",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:9ce14f203dc8a7b020db464969ef6fe0",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:9ce14f203dc8a7b020db464969ef6fe0",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:9ce14f203dc8a7b020db464969ef6fe0",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:9ce14f203dc8a7b020db464969ef6fe0",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1061",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1061",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1061",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1061",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1019",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1019",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1019",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1019",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1017",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1017",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1017",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1017",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1057",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1057",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1057",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1057",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1023",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1023",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1023",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1023",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:9dbb2760483c63a510139e0063343c54",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:9dbb2760483c63a510139e0063343c54",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:9dbb2760483c63a510139e0063343c54",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:9dbb2760483c63a510139e0063343c54",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:785b3053f9532fa3189751955199bfb5",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:785b3053f9532fa3189751955199bfb5",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:785b3053f9532fa3189751955199bfb5",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:785b3053f9532fa3189751955199bfb5",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:1dcec0486e992984508c4b2fa098d0f5",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:1dcec0486e992984508c4b2fa098d0f5",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:1dcec0486e992984508c4b2fa098d0f5",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:1dcec0486e992984508c4b2fa098d0f5",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1055",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1055",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1055",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1055",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:c3edcd223bccfaf6558446092a1475e3",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:c3edcd223bccfaf6558446092a1475e3",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:c3edcd223bccfaf6558446092a1475e3",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:c3edcd223bccfaf6558446092a1475e3",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:ab09785972d1b33b783520eda6eda114",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:ab09785972d1b33b783520eda6eda114",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:ab09785972d1b33b783520eda6eda114",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:ab09785972d1b33b783520eda6eda114",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:94a5c1c73470591232621ca83dd45929",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:94a5c1c73470591232621ca83dd45929",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:94a5c1c73470591232621ca83dd45929",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:94a5c1c73470591232621ca83dd45929",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1053",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1053",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1053",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1053",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1013",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1013",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1013",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1013",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:10651e846ab65aa01b094478df6879d9",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:10651e846ab65aa01b094478df6879d9",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:10651e846ab65aa01b094478df6879d9",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:10651e846ab65aa01b094478df6879d9",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1014",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1014",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1014",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1014",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1027",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1027",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1027",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1027",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1051",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1051",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1051",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1051",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1059",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1059",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1059",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1059",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1025",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1025",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1025",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1025",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:d7b90eea35d3ae9b7778c903cde68248",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:d7b90eea35d3ae9b7778c903cde68248",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:d7b90eea35d3ae9b7778c903cde68248",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:d7b90eea35d3ae9b7778c903cde68248",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1060",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1060",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1060",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1060",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:f589cc929040250411756afe7f887cf8",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:f589cc929040250411756afe7f887cf8",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:f589cc929040250411756afe7f887cf8",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:f589cc929040250411756afe7f887cf8",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:66902022b42e3af60e0ae0d9820a64e4",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:66902022b42e3af60e0ae0d9820a64e4",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:66902022b42e3af60e0ae0d9820a64e4",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:66902022b42e3af60e0ae0d9820a64e4",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:fa29482755863820fee9cbf4a620dd38",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:fa29482755863820fee9cbf4a620dd38",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:fa29482755863820fee9cbf4a620dd38",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:fa29482755863820fee9cbf4a620dd38",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:8a3cee1b015feb4d189a2f556be83788",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:8a3cee1b015feb4d189a2f556be83788",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:8a3cee1b015feb4d189a2f556be83788",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:8a3cee1b015feb4d189a2f556be83788",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:56b1febb6d1280979526038738a6da2a",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:56b1febb6d1280979526038738a6da2a",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:56b1febb6d1280979526038738a6da2a",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:56b1febb6d1280979526038738a6da2a",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:62e8be23e9350061acba8fb6fd21a8a2",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:62e8be23e9350061acba8fb6fd21a8a2",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:62e8be23e9350061acba8fb6fd21a8a2",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:62e8be23e9350061acba8fb6fd21a8a2",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:62780ddb006bd4d1b42ce01bf6bfac75",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:62780ddb006bd4d1b42ce01bf6bfac75",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:62780ddb006bd4d1b42ce01bf6bfac75",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:62780ddb006bd4d1b42ce01bf6bfac75",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:5faff2539fdb1e0ea2d74038b9b04ad9",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:5faff2539fdb1e0ea2d74038b9b04ad9",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:5faff2539fdb1e0ea2d74038b9b04ad9",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:5faff2539fdb1e0ea2d74038b9b04ad9",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:3cc18afadb8620dd833f87abba3349d1",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:3cc18afadb8620dd833f87abba3349d1",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:3cc18afadb8620dd833f87abba3349d1",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:3cc18afadb8620dd833f87abba3349d1",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1022",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1022",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1022",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1022",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:3ddefa400dc5f8d798f9ef0e3f8a8f55",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:3ddefa400dc5f8d798f9ef0e3f8a8f55",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:3ddefa400dc5f8d798f9ef0e3f8a8f55",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:3ddefa400dc5f8d798f9ef0e3f8a8f55",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1063",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1063",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1063",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1063",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1062",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1062",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1062",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1062",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:e8b35351d5bb7e0821bf3cac436ab06f",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:e8b35351d5bb7e0821bf3cac436ab06f",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:e8b35351d5bb7e0821bf3cac436ab06f",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:e8b35351d5bb7e0821bf3cac436ab06f",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:bcae48bb6aff1a6ecabd924db9207aa4",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:bcae48bb6aff1a6ecabd924db9207aa4",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:bcae48bb6aff1a6ecabd924db9207aa4",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:bcae48bb6aff1a6ecabd924db9207aa4",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:58f206e4774930c336cb01d4f33aeb8e",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:58f206e4774930c336cb01d4f33aeb8e",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:58f206e4774930c336cb01d4f33aeb8e",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:58f206e4774930c336cb01d4f33aeb8e",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:d40266f1677052504b643a419dd5b20f",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:d40266f1677052504b643a419dd5b20f",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:d40266f1677052504b643a419dd5b20f",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:d40266f1677052504b643a419dd5b20f",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1058",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1058",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1058",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1058",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:d91abd5598be74adaa8b8a84cfac62db",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:d91abd5598be74adaa8b8a84cfac62db",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:d91abd5598be74adaa8b8a84cfac62db",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:d91abd5598be74adaa8b8a84cfac62db",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1018",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1018",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1018",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1018",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:174e191e74ba063171fff6bf036fe420",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:174e191e74ba063171fff6bf036fe420",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:174e191e74ba063171fff6bf036fe420",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:174e191e74ba063171fff6bf036fe420",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1052",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1052",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1052",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1052",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1054",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1054",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1054",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1054",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1024",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1024",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1024",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1024",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:b90cdd4cf5316c3d6fe8526bcc656332",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:b90cdd4cf5316c3d6fe8526bcc656332",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:b90cdd4cf5316c3d6fe8526bcc656332",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:b90cdd4cf5316c3d6fe8526bcc656332",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1015",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1015",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1015",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1015",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1021",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "mmlb:mmlb-1021",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1021",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "mmlb:mmlb-1021",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:663fa9feffdcb3cca5e1949afe178832",
+   "version": "v1.0.1",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:663fa9feffdcb3cca5e1949afe178832",
+   "version": "v1.0.0",
+   "workflow": "agent"
+  },
+  {
+   "question": "tat:663fa9feffdcb3cca5e1949afe178832",
+   "version": "v1.0.0",
+   "workflow": "b1"
+  },
+  {
+   "question": "tat:663fa9feffdcb3cca5e1949afe178832",
+   "version": "v1.0.1",
+   "workflow": "b1"
+  }
+ ],
+ "conditions": "documents opened, page text cached, indexes and query model loaded before the first cell; separate reply caches per version; every answer uncached; query embeddings computed live (shared encoder)",
+ "known_confounders": [
+  "provider-side prompt caching: identical requests of the second version in a block may be served with cached input; balanced by the randomised cell order and recorded per call (cached_prompt_tokens), analysed by position in block",
+  "reader alias drift during the run: served model recorded per call; arms interleaved"
+ ],
+ "metrics": [
+  "end-to-end latency per question (median, p90, p95, max; bootstrap 95% CI)",
+  "local processing time",
+  "model time",
+  "verification time",
+  "calculator time",
+  "model calls",
+  "prompt and completion tokens",
+  "charged and observed cost",
+  "failures (API, schema, aborted episodes)",
+  "answer agreement between versions (reader run-to-run variation; not an accuracy claim)"
+ ],
+ "analysis": {
+  "pairing": "by question, within workflow",
+  "contrast": "v1.0.1 - v1.0.0: median paired difference with a 10,000-draw bootstrap CI (question resampling; 10-Ks are 2 documents, so also reported per document type)",
+  "targets": {
+   "b1_local_median_s": 0.5,
+   "b1_total_median_s": 5,
+   "b1_total_p95_s": 10,
+   "agent_total_median_s": 12,
+   "agent_total_p95_s": 30
+  },
+  "missed_targets": "investigated and reported; no cell excluded"
+ },
+ "budget": {
+  "ceiling_charged_usd": 2.0,
+  "cell_worst_case_usd": {
+   "b1": 0.001,
+   "agent": 0.03
+  },
+  "expected_charged_usd": 0.864,
+  "expected_observed_usd": 0.261,
+  "worst_case_charged_usd": 3.76,
+  "basis": "fin_eval_v1 per-question costs (FinanceBench-like for the 10-Ks, TAT-DQA for TAT); planning use only"
+ },
+ "stop_rules": [
+  "refuse a cell whose worst case could cross the ceiling (the run stops there)",
+  "3 consecutive API failures",
+  "no rerun because of results"
+ ],
+ "approval": {
+  "status": "pending",
+  "by": null,
+  "date": null,
+  "spec_sha256": null
+ }
+}
