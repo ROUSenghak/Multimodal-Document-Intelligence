@@ -51,7 +51,7 @@ from typing import Any, Callable
 
 from .agent import AgentLimits, AgentResult, BudgetRefused, run_agent
 from .answering import LUNA_PROFILE, check_profiled_request, profiled_request_fingerprint
-from .documents import OCR_MIN_NATIVE_WORDS, extract_pages, inspect_document, open_pdf, render_pages, sha256_file
+from .documents import OCR_MIN_NATIVE_WORDS, extract_pages, get_page, open_pdf, page_text, render_pages, sha256_file
 from .pipeline import B1Result, Budget, JsonlReplyCache, Step, answer_question_b1
 from .retrieval import BM25Index, CachedVisualIndex
 from .tools import ZoomResult, zoom_region
@@ -455,6 +455,7 @@ class B1App:
         self._question = ""
         self.documents: dict[str, Document] = {}
         self._texts: dict[str, dict[int, str]] = {}
+        self._native: dict[str, dict[int, str]] = {}  # native text read by open_document, until page_texts() takes it
         self._indexes: OrderedDict[str, dict] = OrderedDict()  # a few documents' embeddings in memory
         self._thumbnails: OrderedDict[tuple[str, int], bytes] = OrderedDict()
 
@@ -474,18 +475,26 @@ class B1App:
                   "specification is approved (AGENTS.md)"
         if is_test_pool_document(path.name) or is_test_pool_document(name):
             raise PoolDocumentRefused(refusal)
-        if path.is_file() and sha256_file(path) in POOL_PDF_SHA256:  # a renamed copy of a hashed pool PDF
+        sha256 = sha256_file(path) if path.is_file() else None
+        if sha256 in POOL_PDF_SHA256:  # a renamed copy of a hashed pool PDF
             raise PoolDocumentRefused(refusal)
         with self._pdf_lock:
             with open_pdf(path) as pdf:  # clear errors for missing, corrupt or encrypted files
                 page_count = pdf.page_count
-            if page_count == 0:
-                raise ValueError(f"{name} has no pages")
-            if page_count > self.max_pages:  # checked before any page text is read
-                raise ValueError(f"{name} has {page_count} pages; this app accepts up to {self.max_pages}")
-            profile = inspect_document(path)
-        ocr_pages = tuple(i + 1 for i, words in enumerate(profile.native_words_per_page) if words < OCR_MIN_NATIVE_WORDS)
-        document = Document(profile.sha256, path, name, profile.page_count, profile.born_digital, ocr_pages)
+                if page_count == 0:
+                    raise ValueError(f"{name} has no pages")
+                if page_count > self.max_pages:  # checked before any page text is read
+                    raise ValueError(f"{name} has {page_count} pages; this app accepts up to {self.max_pages}")
+                # One pass over the native text layer (no OCR): the profile below, and the native text kept
+                # for page_texts(), which then runs OCR only on the pages that need it (v1.0.1; v1.0.0 read
+                # the native layer twice, once here through inspect_document and again for the page text).
+                native = [page_text(page, ocr_min_native_words=0) for page in pdf]
+        words = [item.native_words for item in native]
+        ocr_pages = tuple(i + 1 for i, count in enumerate(words) if count < OCR_MIN_NATIVE_WORDS)
+        born_digital = bool(words) and all(count >= OCR_MIN_NATIVE_WORDS for count in words)
+        document = Document(sha256, path, name, page_count, born_digital, ocr_pages)
+        if sha256 not in self._texts:
+            self._native[sha256] = {item.page: item.text for item in native if item.page not in ocr_pages}
         self.documents[document.sha256] = document
         return document
 
@@ -518,10 +527,25 @@ class B1App:
         return choices
 
     def page_texts(self, document: Document) -> dict[int, str]:
-        """Page text by the frozen policy (native layer, OCR below 30 words), computed once per document."""
+        """Page text by the frozen policy (native layer, OCR below 30 words), computed once per document.
+
+        Keyed by the document's SHA-256 (content, not path). It equals ``extract_pages(document.path)``:
+        native pages reuse the text read by ``open_document``; only pages under the OCR threshold are
+        read again, by the same ``page_text`` function.
+        """
         if document.sha256 not in self._texts:
+            native = self._native.pop(document.sha256, None)
             with self._pdf_lock:
-                self._texts[document.sha256] = {page.page: page.text for page in extract_pages(document.path)}
+                if native is None or len(native) + len(document.ocr_pages) != document.page_count:
+                    texts = {page.page: page.text for page in extract_pages(document.path)}
+                else:
+                    texts = dict(native)
+                    if document.ocr_pages:
+                        with open_pdf(document.path) as pdf:
+                            for number in document.ocr_pages:
+                                texts[number] = page_text(get_page(pdf, number)).text
+                    texts = {number: texts[number] for number in range(1, document.page_count + 1)}
+            self._texts[document.sha256] = texts
         return self._texts[document.sha256]
 
     def page_png(self, document: Document, page: int) -> bytes:
@@ -656,10 +680,10 @@ class B1App:
         spent_before = self.spent_usd
         self._question = question  # for the attempt record written just before a live send
         try:
-            with self._pdf_lock:  # the pinned pipeline extracts and renders the PDF itself
+            with self._pdf_lock:  # the pinned pipeline renders the PDF itself
                 result = answer_question_b1(document.path, question, create,
                                             primary_retriever=self.visual_retriever(document),
-                                            k=k, budget=budget, cache=self.cache)
+                                            k=k, budget=budget, cache=self.cache, page_texts=texts)
         except ValueError as error:
             if "per-request ceiling" in str(error):
                 raise CostRefused(f"refused before any model call: {error} (per-request ceiling "
