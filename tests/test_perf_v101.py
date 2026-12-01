@@ -260,3 +260,13 @@ def test_a_failed_pass_does_not_keep_its_model_alive(tmp_path):
         encoder.encode_pages({1: png(1)[0]})
     gc.collect()
     assert failure.value is not None and towers[0]() is None
+
+
+def test_the_working_tree_is_the_recorded_v1_0_1_code():
+    """experiments/specs/app_v1.0.1.json records the code of this version; a change needs a new record."""
+    import hashlib
+    from conftest import REPO_ROOT
+
+    record = json.loads((REPO_ROOT / "experiments" / "specs" / "app_v1.0.1.json").read_text())
+    for path, expected in record["code_sha256"].items():
+        assert hashlib.sha256((REPO_ROOT / path).read_bytes()).hexdigest() == expected, path
