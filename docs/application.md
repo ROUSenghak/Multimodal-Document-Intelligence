@@ -254,48 +254,105 @@ The JSON API takes `"mode": "agent"` on `POST /api/ask`, and `POST`/`GET /api/in
 - `tests/test_agent.py`: every tool, limit, invalid call and `finish` rule, with scripted models.
 - `tests/test_app_v1.py`: agent mode offline and with a mocked API, spending, B1 fallback, index jobs, encoder conditions, web routes.
 
-## 9. Streamlit demo (2026-11-30)
+## 9. Streamlit demo (2026-11-30, redesigned 2026-12-01)
 
-A demo front end over `B1App`: `src/visualdoc/streamlit_app.py`. It is a new module that calls only the application's public methods, so every measured module, guard and check is unchanged.
+A front end over `B1App`: `src/visualdoc/streamlit_app.py`. It is not a measured system. It calls only the application's public methods, so every measured module, guard and check is unchanged: `experiments/specs/fin_eval_v1.json` pins the SHA-256 of all eleven application modules, and the demo is not one of them.
 
 **Start** (GPU environment `.venv-cu126`; `pip install -r requirements/demo.txt` once):
 
 ```bash
 scripts/run_demo.sh                    # offline: retrieval runs, answers are labelled placeholders
-VISUALDOC_LIVE=1 scripts/run_demo.sh   # live: paid calls to gpt-6-luna, session ceiling $1.00
+VISUALDOC_LIVE=1 scripts/run_demo.sh   # live: paid calls to gpt-6-luna, server ceiling $1.00
 ```
 
-The script prints the address to open. On the Datalab, that is the VS Code proxy address `…/proxy/8501/`.
+The script prints the address to open. On the Datalab, that is the VS Code proxy address `…/proxy/8501/`. `.streamlit/config.toml` (read from the repository root) sets a neutral light and dark theme; the browser's preference picks one, and the settings menu switches it.
 
-**What the page offers:**
-- **Documents:** five sample filings (AMD, Boeing, Microsoft and Nike 10-Ks, PepsiCo's Q1 2023 earnings release), or a PDF upload (50 MB, 200 pages).
-- **Visual index:** a build button with a progress bar. Questions use BM25 until the index exists.
-- **Questions:** example-question buttons, and a choice of B1 or the agent.
-- **Answers:** the cited pages, the citation check, time and cost, and tabs for:
-  - the evidence quotes;
-  - the pages read;
-  - the agent's steps;
-  - the calculator's operands, checks and refusals;
-  - zoomed regions.
+### Layout
+
+- **Left panel: the document.**
+  - A sample filing (AMD, Boeing, Microsoft and Nike 10-Ks, PepsiCo's Q1 2023 earnings release) or a PDF upload (50 MB, 200 pages).
+  - The page count, and whether the pages have a text layer.
+  - The retrieval status: *visual page index ready*, or *keyword search only*, with the reason (no index yet, an index built under another encoder condition). While another document's index is being built, a ready index is reported as unusable until the build finishes, because the encoder is busy. A **Build visual index** button with a progress bar.
+  - The answering mode: **Direct (B1)** by default, or **Agent (experimental)**.
+  - The research-mode switch, and an Offline or Live badge with the server's spend.
+- **Centre: the conversation.**
+  - One thread per document. Switching document shows that document's thread, and switching back restores the earlier one.
+  - Suggested questions for the samples.
+  - Each answer shows the following:
+    - the answer text;
+    - the calculator's result, with its unit and scale, when the agent computed it;
+    - **Sources**, one button per cited page;
+    - the quotes, each marked *found on the page* or *not found verbatim on the page*;
+    - warnings, such as a cited page read through OCR;
+    - one line with the mode, the retriever, the time and the cost.
+  - Distinct states for:
+    - the offline placeholder, which says there is no answer and shows the pages that would be read;
+    - *Not answerable*;
+    - no valid answer;
+    - a refusal before any call, such as the spend ceiling;
+    - an API failure, which states that the call's upper bound stays charged;
+    - the agent's fallback to B1.
+  - **How this answer was found** (collapsed): the retriever, the pages read, the agent's steps in plain words, and the calculations with operands and checks.
+- **Right: the page viewer.**
+  - It renders the page from the PDF itself.
+  - Previous and next buttons, a page number, and zoom (Fit, 150 %, 200 %, 300 %) with horizontal and vertical position sliders.
+  - A citation button opens its page here. The button of the page on display is marked. If the page has a highlighted quote, the current zoom is kept and its window is moved onto the quote; otherwise the viewer returns to Fit.
+
+**Follow-up questions are not supported by the backend.** Neither `ask` nor `ask_agent` receives earlier turns, and the reply cache is keyed by the request. The thread is a history: each question is answered on its own, and the page says so under the input. Adding context would change retrieval and the prompt, which would be a new, unmeasured condition.
+
+**Evidence highlighting.** A quote is highlighted only when all three hold:
+- the grounding check matched it on its page (score ≥ 0.9);
+- the page has a native text layer;
+- PyMuPDF's `search_for` locates it.
+
+In every other case the evidence stays at page level, and the viewer says why. Neither the application nor the reader provides coordinates. A located quote shows where the quoted text is, not that the answer is right. An informal check on 2026-12-01 (not a frozen measurement) used the replies of the git-ignored fin_eval_v1 full run. Of the quotes the check found, `search_for` located 88.5 % (1,047/1,183). It still located 32 of the 165 quotes the check did not find, which is why the check gates the highlight.
+
+**Page numbers** are 1-based PDF page indices everywhere ("p. 54"). The printed page number is added only when the PDF defines page labels ("p. 54 (printed 51)"). None of the five samples defines them.
+
+### Research mode
+
+Each answer gains seven tabs:
+
+| Tab | Shows |
+|---|---|
+| Retrieval | The ColQwen2 and BM25 top 10 with scores, and the pages read. The scores are recomputed after the answer from the cached query embedding; the answer used the ranking in its trace. |
+| Trace | B1's retrieve, read, verify and BM25-logging steps. The agent's steps: arguments, tool output, latency, cost bound. Also its calculations and the zoomed regions, which show where it looked, not evidence. |
+| Verification | The citation check (cited, read, not read, off by one, uncited) and the grounding check (numeric support, answer numbers, quote scores). Also whether each quote was located for highlighting. |
+| Pages & text | The extracted text of each page read, labelled native or OCR, and the B1 retrieved, supplied and dropped pages. |
+| Cost & model | Charged upper bound, observed list-price cost, tokens, cache hit, served model, system fingerprint, request fingerprint. The agent's per-call tokens are in the run log. |
+| Compare | Runs the other workflow on the same question and tabulates both. In live mode the button states the cost bound. This is an illustration; notebook 11 holds the measured comparison. |
+| Raw | The answer's `to_dict()`, collapsed. |
+
+### Behaviour the demo adds around `B1App`
+
+- **One question at a time.** A lock kept on the shared `B1App` instance serialises `ask` and `ask_agent` across browser sessions. `B1App`'s spend ledger and attempt records assume one caller. This also makes each answer's charged cost exact: the ledger's change while the lock was held.
+- **Documents are opened once per server.** Opening hashes and profiles the PDF, about 4 s for a 10-K. The old page did it on every interaction.
+- **An error while asking becomes an error turn.** Every exception from `ask` or `ask_agent` is caught, and the history is kept. A reply citing a repeated page or a page outside the PDF is shown, not indexed into the PDF. Server paths and content-hash file names are removed from messages.
+- **The spend ceiling is per server process, not per browser.** `VISUALDOC_SESSION_CEILING_USD` caps the server's ledger across every browser session, and the sidebar says so.
 
 **Settings** (environment):
 
 | Variable | Effect | Default |
 |---|---|---|
 | `VISUALDOC_LIVE=1` | paid answers | offline |
-| `VISUALDOC_SESSION_CEILING_USD` | session ceiling on the charged upper bound | 1.00 |
+| `VISUALDOC_SESSION_CEILING_USD` | ceiling of the server's ledger on the charged upper bound | 1.00 |
 | `VISUALDOC_DEMO_DATA_DIR` | data folder | `data/cache/demo`, git-ignored |
 | `VISUALDOC_DEVICE` | encoder device | `cuda` when available |
 | `VISUALDOC_ENCODER_CONDITION` | encoder condition | `cuda-torch2.14` on the GPU |
 
-**Notes:**
-- **Sample indexes.** The five filings' visual indexes are byte copies of the fin_eval indexes (condition `cuda-torch2.14`) in `data/cache/demo/visual_index/`. On the A100, a new upload indexes in about 0.7 s per page.
-- **First question.** It loads the 4.4 GB encoder (about 30 s). Later questions encode in under a second.
-- **Proxy settings.** XSRF and CORS checks are disabled in the launcher, because the Datalab's authenticated proxy rewrites the request origin. Do not expose the port any other way.
-- **Not part of the evaluation.** The demo is a front end, not a measured system: fin_eval_v1 measured `B1App` directly.
-- **Checked offline (2026-11-30)** with Streamlit's `AppTest`:
-  - the page loads;
-  - B1 and agent episodes run with ColQwen2 visual retrieval on the GPU;
-  - the answer, metrics, tabs and page images render.
+### Notes and limitations
 
-  Live answers and access through the Datalab proxy are not yet checked.
+- **Sample indexes.** The five filings' visual indexes are byte copies of the fin_eval indexes, under condition `cuda-torch2.14`, in `data/cache/demo/visual_index/`. With another data folder or encoder condition, the sidebar shows that the samples use keyword search, and why.
+- **New uploads.** On the A100, a new upload indexes in about 0.7 s per page. The first new question loads the 4.4 GB encoder.
+- **Speed.** Even offline, a B1 question takes a few seconds on a 10-K. The pinned pipeline extracts the PDF text again (§5).
+- **Viewer while another session asks.** A question holds the application's PDF lock inside the pinned pipeline, for a whole live call. Other sessions' viewers keep their controls and position but show a notice instead of the page until it finishes. A citation label not yet cached may still wait for the lock.
+- **Calculator interpretation.** The calculator checks provenance and arithmetic, not meaning. For example, periods are compared as text, and the scale label stated by the model is trusted. The page therefore shows each operand's line item, scale, period and quote next to its page. Changing `calculator.py` would be a new condition of the measured agent.
+- **Proxy settings.** XSRF and CORS checks are disabled in the launcher, because the Datalab's authenticated proxy rewrites the request origin. Do not expose the port any other way.
+
+### Tests
+
+```bash
+env -u OPENAI_API_KEY PYTHONPATH=src .venv-cu126/bin/python -m pytest -q tests/test_streamlit_app.py
+```
+
+`tests/test_streamlit_app.py` (30 tests, about 30 s) drives the page with Streamlit's `AppTest`, on small generated PDFs with an offline app or a mocked API: no network, no model. It checks the interface, not model accuracy. It is skipped in `.venv`, which has no Streamlit.
