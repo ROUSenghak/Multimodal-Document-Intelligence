@@ -42,7 +42,7 @@ from typing import Any, Protocol
 
 from .answering import B1_SCHEMA, LUNA_PROFILE, NOT_ANSWERABLE, EvidenceQuote, parse_profiled_reply, png_size
 from .calculator import CALCULATE_PARAMETERS, calculate
-from .citations import check_citations, check_grounding
+from .citations import check_citations, check_grounding, period_column_check
 from .tools import ToolInputError, ZoomResult, page_text_result
 
 AGENT_PROMPT_VERSION = "v1-agent-1"  # unchanged in v1.1.0: only error-path feedback (C3) differs
@@ -703,6 +703,22 @@ def run_agent(
     if final["calculation_id"] is not None and final["calculation_id"] in episode.calculations:
         if episode.calculations[final["calculation_id"]].mode == "expression":
             warnings.append("the formula was written by the model: check that it matches the intended definition")
+    # v1.2.0, condition C4 (a warning, never a change of answer): a value read from another period's column.
+    if final["error"] is None and answer != NOT_ANSWERABLE:
+        calc = episode.calculations.get(final["calculation_id"]) if final["calculation_id"] else None
+        if calc is None:
+            hit = period_column_check(question, answer, {page: page_texts.get(page, "") for page in cited},
+                                      page_texts.values())
+            if hit:
+                warnings.append(f"the answer's number is printed in the {hit[1]} column of p.{hit[2]}, but the question "
+                                f"asks about {hit[0]}: check the period")
+        else:
+            for operand in calc.operands:
+                hit = period_column_check(operand.period, operand.value, {operand.page: page_texts.get(operand.page, "")},
+                                          page_texts.values())
+                if hit:
+                    warnings.append(f"operand {operand.id} ({operand.value}) is printed in the {hit[1]} column of "
+                                    f"p.{hit[2]}, but its period is given as {operand.period}: check the period")
     citation_dict = asdict(citations)
     citation_dict.update(all_supplied=citations.all_supplied, ok=citations.ok)
     grounding_dict = asdict(grounding)

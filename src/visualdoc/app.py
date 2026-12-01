@@ -50,6 +50,7 @@ from types import SimpleNamespace
 from typing import Any, Callable
 
 from .agent import AgentLimits, AgentResult, BudgetRefused, run_agent
+from .citations import period_column_check
 from .answering import LUNA_PROFILE, check_profiled_request, profiled_request_fingerprint
 from .documents import OCR_MIN_NATIVE_WORDS, extract_pages, get_page, open_pdf, page_text, render_pages, sha256_file
 from .pipeline import B1Result, Budget, JsonlReplyCache, Step, answer_question_b1
@@ -197,6 +198,7 @@ class AppAnswer:
     session_spent_usd: float
     session_ceiling_usd: float
     identity_warning: str | None
+    warnings: list[str] = field(default_factory=list)  # v1.2.0: shown to the user; never used to change the answer
 
     @property
     def offline(self) -> bool:
@@ -207,6 +209,7 @@ class AppAnswer:
         document["path"] = str(self.document.path)
         return {
             "mode": self.mode,
+            "warnings": self.warnings,
             "offline_placeholder": self.offline,
             "document": document,
             "bm25_pages": self.bm25_pages,
@@ -748,7 +751,15 @@ class B1App:
                 self.spent_usd = round(self.spent_usd + observed - charged_so_far, 9)
         charged = round(self.spent_usd - spent_before, 9)  # 0 offline and on a cache hit
         identity_warning = self._identity_warning(result)
-        self._log({"record": "answer", "mode": self.mode, "charged_usd": charged, "observed_usd": observed,
+        warnings = []
+        reply = result.reply
+        if reply.error is None and reply.answer != "Not answerable":  # v1.2.0, condition C4 (a warning only)
+            hit = period_column_check(question, reply.answer, {p: texts[p] for p in reply.cited_pages if p in texts},
+                                      texts.values())
+            if hit:
+                warnings.append(f"the answer's number is printed in the {hit[1]} column of p.{hit[2]}, but the question "
+                                f"asks about {hit[0]}: check the period")
+        self._log({"record": "answer", "warnings": warnings, "mode": self.mode, "charged_usd": charged, "observed_usd": observed,
                    "session_spent_usd": self.spent_usd, "document_sha256": document.sha256,
                    "identity_warning": identity_warning, **result.to_dict()})
         return AppAnswer(
@@ -762,6 +773,7 @@ class B1App:
             session_spent_usd=self.spent_usd,
             session_ceiling_usd=self.session_ceiling_usd,
             identity_warning=identity_warning,
+            warnings=warnings,
         )
 
     def ask_agent(self, document: Document | str | Path, question: str, *, cancel: Any = None,

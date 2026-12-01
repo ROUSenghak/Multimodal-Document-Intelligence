@@ -311,3 +311,123 @@ def check_grounding(
         scores, invalid, missing, numeric_support, answer_numbers, derived_numbers,
         answer != NOT_ANSWERABLE, threshold, long_quotes,
     )
+
+
+# --- period column check (v1.2.0, condition C4: a warning only; no answer is changed) -----------------------------
+#
+# Multi-year financial tables print one column per period. On independent filings (acceptance_v1) about half the
+# wrong answers were the right row in the previous year's column. This check finds, for a single-year question, the
+# column a numeric answer is printed in, from the year header above its row, and reports a mismatch. Strict by design
+# (otherwise undecided): the header holds only distinct years (a range is one column), the row exactly one number per
+# year column, the value 3+ significant digits and on exactly one line of the page; dated headers (fiscal year ends)
+# are not interpreted. Rules frozen on TAT-DQA dev (258 single-year questions: 1 false alarm on gold answers; 79/85
+# simulated other-column answers flagged) before any out-of-sample check.
+
+YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
+MONTHS = re.compile(r"\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(tember)?|oct(ober)?|nov(ember)?|dec(ember)?)\b", re.I)
+NUM = re.compile(r"\(?-?\$?\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\)?%?")
+
+
+def _value(token: str):
+    raw = token.strip().replace("$", "").replace(",", "").replace("%", "").strip()
+    negative = raw.startswith("(") and raw.endswith(")") or raw.startswith("-")
+    raw = raw.strip("()-").strip()
+    try:
+        value = Decimal(raw)
+    except InvalidOperation:
+        return None
+    return -value if negative else value
+
+
+def question_year(question: str):
+    years = set(YEAR.findall(question))
+    if len(years) != 1:
+        return None  # no year, or a comparison of years: no single column is asked for
+    if re.search(r"\b(change|increase|decrease|growth|difference|average|compared?|from)\b", question, re.I):
+        return None
+    return years.pop()
+
+
+def answer_value(answer):
+    if isinstance(answer, bool):
+        return None
+    tokens = NUM.findall(str(answer))
+    if len(tokens) != 1:
+        return None
+    return _value(tokens[0])
+
+
+YEAR_COLUMN = re.compile(r"(?<!\d)(?:19|20)\d{2}(?:\s*[-–]\s*(?:19|20)?\d{2})?(?!\d)")
+
+
+def header_years(line: str):
+    """The year columns of a header line: only distinct years (a range is one column), no other number."""
+    columns = YEAR_COLUMN.findall(line)
+    if len(columns) < 2 or len(set(columns)) != len(columns) or MONTHS.search(line):
+        return None
+    rest = YEAR_COLUMN.sub(" ", line)
+    if NUM.search(rest):
+        return None
+    return [c if YEAR.fullmatch(c) else None for c in columns]  # a range column has no single year
+
+
+def column_year(page_text: str, value: Decimal):
+    """(year of the column holding value, header years) when a year header sits above a row holding value; else None.
+
+    Strict: the row must hold exactly one number per year column, and the header only years. Otherwise undecided.
+    """
+    lines = page_text.splitlines()
+    if len(abs(value).normalize().as_tuple().digits) < 3:
+        return None  # short numbers (2.7, 0.6) recur by coincidence across a page's tables
+    rows = []
+    for i, line in enumerate(lines):
+        values = [_value(t) for t in NUM.findall(line) if not YEAR.fullmatch(t.strip())]
+        hits = [j for j, v in enumerate(values) if v is not None and abs(v) == abs(value)]
+        if hits:
+            rows.append((i, values, hits))
+    if len(rows) != 1:
+        return None  # the value is printed on several lines (or none): which one was read is unknown
+    for i, values, hits in rows:
+        if len(hits) != 1 or len(values) < 2:
+            return None
+        for k in range(i - 1, max(-1, i - 40), -1):
+            years = header_years(lines[k])
+            if years is None:
+                continue
+            if len(values) != len(years) or years[hits[0]] is None:
+                return None
+            return years[hits[0]], [y for y in years if y]
+        return None
+    return None
+
+
+NON_CALENDAR_FISCAL_YEAR = re.compile(
+    r"fiscal (?:year|years|quarter)s? (?:end(?:ed|ing|s)?|close[sd]?)\b[^.]{0,80}?\b(?:january|february|march|april|may|june|"
+    r"july|august|september|october|november)\b|\b5[23][- ]week\b|fiscal (?:years? )?\d{4} (?:ended|ending)", re.I)
+
+
+def non_calendar_fiscal_year(document_texts) -> bool:
+    """True when a filing states a fiscal year that does not end in December (or a 52/53-week year).
+
+    Its column headers then carry period-end years (fiscal 2024 = the column dated 2025), which the year-header rule
+    cannot map: the period check stays silent for such a document. A guard can only remove warnings.
+    """
+    return any(NON_CALENDAR_FISCAL_YEAR.search(text or "") for text in document_texts)
+
+
+def period_column_check(question: str, answer, page_texts, document_texts=None):
+    """None, or (asked year, column year, page) when ``answer`` is printed in another year's column of a page."""
+    year = question_year(question)
+    value = answer_value(answer)
+    if year is None or value is None:
+        return None
+    if document_texts is not None and non_calendar_fiscal_year(document_texts):
+        return None
+    for page, text in page_texts.items():
+        found = column_year(text, value)
+        if found is not None:
+            column, years = found
+            if year in years and column != year:
+                return year, column, page
+            return None
+    return None
