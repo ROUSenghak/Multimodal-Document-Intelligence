@@ -104,3 +104,48 @@ def test_live_b1_requests_are_byte_identical_to_v1_0_0(tmp_path, pdf):
     assert answer.result.request_fingerprint == reference.request_fingerprint
     assert answer.result.grounding == reference.grounding and answer.result.supplied_pages == reference.supplied_pages
 
+
+# --- P3: GPU encoder lifecycle -----------------------------------------------------------------------------
+
+
+def test_an_index_build_releases_the_query_model_and_queries_reload_it(tmp_path):
+    """v1.0.0 kept the query model loaded during index builds: on the 5 GB MIG slice every build after a
+    question ran out of memory. Orchestration check on the fake model (the real GPU run is notebook 12's
+    lifecycle): the query model is freed before the passes, reloaded by the next query, same embeddings."""
+    from test_visual_index import fake_colqwen2_parts
+    from visualdoc.visual_index import ColQwen2Encoder
+
+    _, Model, Processor, png = fake_colqwen2_parts()
+    loads = []
+    encoder = ColQwen2Encoder(work_dir=tmp_path / "work", device="cpu",
+                              load_model=lambda: loads.append(1) or Model(), load_processor=Processor)
+    before = encoder.encode_query("How much?")
+    assert encoder._query_model is not None and len(loads) == 1
+    pages = {1: png(1)[0], 2: png(2)[0]}
+    first = encoder.encode_pages(pages)
+    assert encoder._query_model is None and len(loads) == 3  # released, then the two passes
+    after = encoder.encode_query("How much?")
+    assert len(loads) == 4 and (after == before).all()  # reloaded on demand; identical embedding
+    second = encoder.encode_pages(pages)  # document switching: build, ask, build again
+    assert all((first[p] == second[p]).all() for p in pages)
+
+
+def test_a_failed_index_build_leaves_the_encoder_usable(tmp_path):
+    from test_visual_index import fake_colqwen2_parts
+    from visualdoc.visual_index import ColQwen2Encoder
+
+    _, Model, Processor, png = fake_colqwen2_parts()
+    calls = []
+
+    def load():
+        calls.append(1)
+        if len(calls) == 2:  # the first pass of the first build fails (e.g. out of memory)
+            raise RuntimeError("CUDA out of memory (simulated)")
+        return Model()
+
+    encoder = ColQwen2Encoder(work_dir=tmp_path / "work", device="cpu", load_model=load, load_processor=Processor)
+    encoder.encode_query("How much?")
+    with pytest.raises(RuntimeError, match="out of memory"):
+        encoder.encode_pages({1: png(1)[0]})
+    assert encoder.encode_pages({1: png(1)[0]})[1].shape[1] > 0  # retried without a restart
+    assert encoder.encode_query("How much?").shape[0] > 0
