@@ -264,3 +264,64 @@ This investigation was offline, on development filings only. The acceptance set 
 - The candidate sent the note in exactly the 96 cells of the 8 filings with a definition. The reference never sent it.
 - An earlier dry run had exposed a harness bug: the reference folder shadowed the candidate package, so both arms ran v1.1.0. The worker now checks the modules it actually imported, not the files on disk.
 - The earlier live benchmark was not affected: its worker asserted the imported module's location before adding the reference path.
+
+### 9.1 fiscal_dev_v1 results (paid run, 2026-12-02; spec unchanged after approval, `experiments/frozen/fiscal_dev_v1/`)
+
+- **Run:** 264/264 cells, 0 failures, $1.091 charged against the $1.50 ceiling.
+- **Shared retrieval is valid.** B1's four supplied pages were identical across versions for 66 of 66 questions. OCR differed only on Five Below (4 pages in v1.1.0, 82 in v1.3.0); on the other 10 filings the two versions had identical text.
+
+| | B1 v1.1.0 | B1 v1.3.0 | Agent v1.1.0 | Agent v1.3.0 |
+|---|---|---|---|---|
+| At-risk accuracy (n = 15) | 0/15 | 2/15 | 6/15 | 11/15 |
+| Paired difference [bootstrap 95 % CI]; fixed / broken | | +0.13 [0, +0.33]; 2 / 0 | | +0.33 [+0.13, +0.60]; 5 / 0 |
+| At-risk period errors | 2 | 0 | 4 | 3 |
+| Control accuracy (n = 51) | 23/51 | 23/51 | 46/51 | 45/51 |
+| Control difference [95 % CI]; fixed / broken | | 0.00 [−0.06, +0.06]; 1 / 1 | | −0.02 [−0.08, +0.04]; 1 / 2 |
+| Period errors, all 66 questions | 3 | 1 | 4 | 3 |
+| Median / p95 answer time | 1.93 / 3.92 s | 2.03 / 4.18 s | 5.47 / 18.5 s | 5.40 / 17.5 s |
+| Prompt tokens per question | 4,020 | 4,164 | 27,057 | 27,678 |
+| Charged cost (66 questions) | $0.0529 | $0.0539 | $0.4866 | $0.4975 |
+
+**Decision rule** (pre-registered): **met.**
+- At-risk accuracy improved in both workflows.
+- Pooled sign test: 7 fixed, 0 broken, p = 0.016. Pooling counts gap-5 twice; counting each question once gives 6 / 0, p = 0.031.
+- Both control lower bounds are above −0.10.
+
+**Critical assessment.**
+- **A partial fix.** Period errors fell from 7 to 4. Of the 7 fixes, 4 were period errors that became correct; 3 were abstentions that became correct (agent).
+  - The candidate still makes period errors on Torrid (agent, torrid-1 and torrid-2) and Macy's (agent, macys-4), although their notes are correct.
+  - It made one new period error on a control (kohls-1, B1, fiscal 2022's column). Kohl's note is the flattened table form, with trailing unrelated text and a near-duplicate from p. 44. Note quality may matter. Trimming or deduplicating the note would be tuning on this set, so it was not done.
+- **Run-to-run noise.** On the 3 filings without a note, requests were identical in both versions.
+  - B1: 0 of 18 verdicts changed.
+  - Agent: 1 of 18 changed (clorox-2, correct → wrong). That is pure noise, about 6 %.
+  - The agent's 5 / 0 at-risk result exceeds that noise, but there is one replicate and only 15 at-risk questions; the CIs are wide.
+- **B1 is limited by retrieval on long 10-Ks, not by periods.** The verified statement page was among B1's 4 pages for 2 of 15 at-risk and 13 of 51 control questions. B1 abstained on 13 of 15 at-risk questions in both versions. C5 cannot help when the table is not supplied. This affects application readiness more than period handling, and it is outside this fix.
+- **C5 and C6 separately.**
+  - C5 alone is measured on the 7 noted filings with unchanged text: at risk, B1 +0.15 (2 / 0) and agent +0.38 (5 / 0).
+  - On Five Below the two act together; its note exists only because of OCR, so the effects cannot be separated there. C5 + C6 changed no accuracy verdict on Five Below (0 of 12 pairs): the page images were readable in both versions.
+  - C6's measurable effect is on verification. On Five Below, agent calculator checks went from 0 verified / 4 refused to 2 verified / 2 refused.
+  - Across all computation questions, agent answers backed by a verified calculation rose from 7/11 to 10/11.
+- **Not affected:** latency and cost (+2 % charged; +198 prompt tokens on average, 87–298, only on filings with a note).
+
+**Ingestion.** The run's ingest timings are confounded: v1.1.0 built each visual index (GPU, 60–130 s per filing) and v1.3.0 copied it.
+- Measured separately, text extraction is identical (2–5 s) on 10 filings.
+- On Five Below, C6 adds about 320 s at first opening: 326 s sequential OCR of 82 pages, against about 15 s for v1.1.0's 4 pages.
+
+### 9.2 OCR latency (offline, Five Below; `experiments/frozen/fiscal_dev_v1/ocr_latency_*`)
+
+- **Where the time goes.** Rendering at 150 dpi takes ≤ 15 ms per page; Tesseract takes the rest (0.8–6 s per page, about 4 s on average).
+- **Tesseract threading does not help.** 8 pages took 23.9 s by default and 19.9 s with `OMP_THREAD_LIMIT=1`.
+- **The CPU count is misleading.** The container shows 256 CPUs, but its cgroup quota is 8.
+- **Page-parallel OCR, one process per page, byte-identical to sequential OCR on all 84 pages:**
+  - 4 workers: 83 s (3.9×);
+  - 8 workers: 43 s (7.5×).
+- **The text is not cached on disk.** It is kept in memory only, so every restart or new session re-OCRs the document. The visual index, by contrast, is already stored on disk by SHA-256.
+
+**Proposal (not implemented; awaiting the assessment):**
+1. **Store page texts on disk.** Key them by document SHA-256 plus the text policy: OCR language, dpi, word threshold, garbled rule, PyMuPDF version. This mirrors `VisualIndexStore` and makes a repeat opening about 3 s instead of 326 s.
+2. **OCR the flagged pages in a small process pool,** sized by the cgroup quota (not `os.cpu_count()`), capped at 4, with `OMP_THREAD_LIMIT=1`. First opening would drop to about 85 s with identical text.
+
+**Rejected:**
+- Lower dpi: changes the text.
+- Lazy per-page OCR: C5's definition search and the text tools need every page.
+- Overlapping OCR with the GPU index build: more concurrency for less gain than (1) and (2).
