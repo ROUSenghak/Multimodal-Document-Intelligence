@@ -78,3 +78,4 @@ data/external/scanned_acceptance/
 
 # Independent public filings (demo and acceptance): third-party PDFs are not committed; the manifest records URL and SHA-256
 data/external/independent_filings/pdfs/
+data/external/fiscal_dev/pdfs/

@@ -1,0 +1,3022 @@
+{
+ "experiment": "fiscal_dev_v1",
+ "status": "draft",
+ "date_drafted": "2026-12-02",
+ "purpose": "Controlled development evaluation of fiscal-period interpretation: v1.1.0 (release) vs the v1.3.0 candidate (C5 the filing's own fiscal-year definitions given to the reader; C6 OCR for unreadable text layers).",
+ "root_cause": {
+  "finding": "Fiscal-period errors come from table interpretation, not extraction or retrieval of the table: the page images are legible, but the question names a fiscal year in the company's convention while the column headers show period-end dates or their years (Torrid: fiscal 2024 = column dated 2025), and companies differ (Macy's, Gap, Kohl's, Torrid, Five Below name by start year; Signet, Boot Barn by end year). The definition is printed on another page (cover, MD&A or notes) that retrieval reached the reader's top 4 pages for only 4 of 6 filings tested. The calculator inherits the error: an operand's period is stated by the model and cannot be verified.",
+  "secondary": "Unreadable text layers (Five Below: 79/80 pages) silently disable every text-based step (search fallback, text tool, quote verification, calculator provenance); the page images remain readable.",
+  "evidence": "notebook 14 (offline investigation) and docs/performance.md section 9"
+ },
+ "conditions": {
+  "C5": "documents.fiscal_period_definitions / fiscal_period_note: verbatim defining sentences (up to 3, with pages) added after the question in the B1 request and the agent's first message; none found = request unchanged",
+  "C6": "documents.text_layer_garbled: a page with > 5 % rare characters is read by OCR"
+ },
+ "versions": {
+  "reference": {
+   "name": "v1.1.0",
+   "tag": "v1.1.0",
+   "code_sha256": {
+    "src/visualdoc/agent.py": "36a5bd3af68e599ad3edeaa2503e236ae70c740351316c3a67dc49e54e7a8068",
+    "src/visualdoc/answering.py": "7a7404f83ecf9fd15a2315d340f05ee7e3952de83d9d2f7066b1588900755c22",
+    "src/visualdoc/app.py": "181d192defbbd04f888a8c81bb5722e4e5a0289718bf81370cd0250256ca38d7",
+    "src/visualdoc/calculator.py": "6bfdc733a187a0ca6f3519c6dbe13814b49bdfc0f5dc20d83d587f17ab4ff62b",
+    "src/visualdoc/citations.py": "aade6cc7b5690637e3dc8279611dd83c44f6ead557b86926f39a35f4ddadcc34",
+    "src/visualdoc/documents.py": "1a8d4957d3ec9a7c101a90081f1175425b229a4ee355a21027e0ea7a6b451739",
+    "src/visualdoc/pipeline.py": "542443fd3bb1f371af16182b2df54079c1f4dbbc023c467e0d9e6ae5f38d26e5",
+    "src/visualdoc/retrieval.py": "f40af90d578d4b9981807e491d7215367074bac87b0a2ed231044c80c9a3d4b9",
+    "src/visualdoc/tools.py": "65c704e93d8d9e472dd007aec8bc583f779557a89b15c22f90b9fbd8d1a75756",
+    "src/visualdoc/visual_index.py": "77e45498c88a1acea5ec39f5c3c7e498845bd4f0f0bcfbcbcd3cc9637e8b448e",
+    "src/visualdoc/web.py": "941a378139fd80d7a842878a0de7e5d7c3374daf0dcfc213ebda62a15922fa12",
+    "src/visualdoc/streamlit_app.py": "dc27098ba2bd4ded8852297c274ff8b82ae9c2103cbbfdc30214469ab9cbec13"
+   },
+   "loaded_as": "visualdoc_ref"
+  },
+  "candidate": {
+   "name": "v1.3.0 candidate",
+   "branch": "fix/fiscal-periods",
+   "code_sha256": {
+    "src/visualdoc/agent.py": "d1bf34a505cf03d22590bc1432ce0a39a47b9dc7b9e0546f38720d5978a328d1",
+    "src/visualdoc/answering.py": "7a7404f83ecf9fd15a2315d340f05ee7e3952de83d9d2f7066b1588900755c22",
+    "src/visualdoc/app.py": "87bcea9039353b53011b05687529a4de75a389022be90ea45d79f44781b9f7a1",
+    "src/visualdoc/calculator.py": "6bfdc733a187a0ca6f3519c6dbe13814b49bdfc0f5dc20d83d587f17ab4ff62b",
+    "src/visualdoc/citations.py": "aade6cc7b5690637e3dc8279611dd83c44f6ead557b86926f39a35f4ddadcc34",
+    "src/visualdoc/documents.py": "a43fefa05a9dd1e65e198b077d9aad6b8c2a0d2a4b4e68b2610e0da36c6fe485",
+    "src/visualdoc/pipeline.py": "00a4b7f0b752b550f938a841f5a066682cdee9d2566540a6f2a1739c310c0959",
+    "src/visualdoc/retrieval.py": "f40af90d578d4b9981807e491d7215367074bac87b0a2ed231044c80c9a3d4b9",
+    "src/visualdoc/tools.py": "65c704e93d8d9e472dd007aec8bc583f779557a89b15c22f90b9fbd8d1a75756",
+    "src/visualdoc/visual_index.py": "77e45498c88a1acea5ec39f5c3c7e498845bd4f0f0bcfbcbcd3cc9637e8b448e",
+    "src/visualdoc/web.py": "941a378139fd80d7a842878a0de7e5d7c3374daf0dcfc213ebda62a15922fa12",
+    "src/visualdoc/streamlit_app.py": "dc27098ba2bd4ded8852297c274ff8b82ae9c2103cbbfdc30214469ab9cbec13"
+   }
+  }
+ },
+ "reference_package_root": "/home/onyxia/work/Multimodal-Document-Intelligence/.ref_v1.1.0",
+ "filings": {
+  "bootbarn_fy2025_10k": {
+   "url": "https://s201.q4cdn.com/136683698/files/doc_financials/2025/q4/84302048-d10d-4204-8f36-46f4b290d4c8.pdf",
+   "sha256": "84a07302b71eb89ec887f9a52468665e52d1c725ba8905580faaaca9deb45914",
+   "pages": 125,
+   "fiscal_naming": "end-year names (fiscal 2025 ended March 29, 2025)"
+  },
+  "clorox_fy2024_ar": {
+   "url": "https://s204.q4cdn.com/178752512/files/doc_financials/2024/ar/Clorox-FY24-Integrated-Annual-Report.pdf",
+   "sha256": "e8e554317417f8d2923662a9609e345708029a345422e8a2e7d189308c7403f2",
+   "pages": 59,
+   "fiscal_naming": "June year end, end-year names"
+  },
+  "fivebelow_fy2024_ar": {
+   "url": "https://s22.q4cdn.com/969286406/files/doc_financials/2024/ar/FIVE_2024-Annual-Report.pdf",
+   "sha256": "31c89e2b32a3f68bff0236fb99a332ef5fa742123b5a8228184f69e6167477a9",
+   "pages": 84,
+   "fiscal_naming": "start-year names (fiscal 2024 ended February 1, 2025); garbled text layer"
+  },
+  "gap_fy2024_ars": {
+   "url": "https://s204.q4cdn.com/320226404/files/doc_financials/2024/ar/FY-2024-ARS-Revised-4-4-25.pdf",
+   "sha256": "2e37585fe222340c194b3a965a28e584789ebda9982bb6ee172966e350ac23b5",
+   "pages": 90,
+   "fiscal_naming": "start-year names"
+  },
+  "kohls_fy2024_10k": {
+   "url": "https://s204.q4cdn.com/271435555/files/doc_financials/2024/ar/71d79ab2-38d8-434d-a129-42ba3418de7e.pdf",
+   "sha256": "1b0119277188f41f4f95d1cf4240312c56a16cc26457eb28817650c278c0a78a",
+   "pages": 120,
+   "fiscal_naming": "start-year names (definition in a table)"
+  },
+  "macys_fy2024_10k": {
+   "url": "https://s202.q4cdn.com/285121676/files/doc_financials/2024/q4/v2/macys-2024-10-k-final.pdf",
+   "sha256": "ef347acd92f15bb7db3fa77df7ee8741d34f7c52cf12cdf04755e2c6924744e9",
+   "pages": 85,
+   "fiscal_naming": "start-year names"
+  },
+  "mattel_2023_10k": {
+   "url": "https://s21.q4cdn.com/605014885/files/doc_financials/2023/q4/Mattel-2023-Form-10-K.pdf",
+   "sha256": "1d6b1936b932a91d70d5fa719b400c4130a318b0f97da6ae9ba0f1686282c41f",
+   "pages": 114,
+   "fiscal_naming": "calendar year"
+  },
+  "signet_fy2025_ar": {
+   "url": "https://s26.q4cdn.com/755441662/files/doc_financials/annual/signet-annual-report-FY2025.pdf",
+   "sha256": "cbb43f647379b8766d0a89295977af627895569325e19e3270dac98c8c66cd47",
+   "pages": 126,
+   "fiscal_naming": "end-year names (Fiscal 2025 ended February 1, 2025)"
+  },
+  "starbucks_fy2024_ar": {
+   "url": "https://s203.q4cdn.com/326826266/files/doc_financials/2024/ar/Starbucks-Fiscal-2024-Annual-Report.pdf",
+   "sha256": "3a4ed724de138fc492b156247da500bdeb3c64ea295ab31772990ccf4e66ea5e",
+   "pages": 109,
+   "fiscal_naming": "September year end, end-year names"
+  },
+  "torrid_fy2024_ar": {
+   "url": "https://s21.q4cdn.com/270299821/files/doc_financials/2024/ar/Torrid-Holdings-Inc-2024-Annual-Report.pdf",
+   "sha256": "f2db3b4fd862ba26438fcedbded868049239419a2d64161a1165a17024901716",
+   "pages": 103,
+   "fiscal_naming": "start-year names, statements dated by end year"
+  },
+  "tractorsupply_2024_ar": {
+   "url": "https://s23.q4cdn.com/539497486/files/doc_downloads/2025/04/2024-Tractor-Supply-Company-Annual-Report-vFinal.pdf",
+   "sha256": "94720de119b028d3df08d7c9963528fe06e82efd0171db0975b8a0f980ebccc2",
+   "pages": 100,
+   "fiscal_naming": "52/53-week year ending in late December"
+  }
+ },
+ "questions": [
+  {
+   "id": "bootbarn-1",
+   "doc": "bootbarn_fy2025_10k",
+   "type": "income",
+   "at_risk": false,
+   "question": "What were Boot Barn's net sales in fiscal 2025, in thousands of dollars?",
+   "answer": "1,911,104",
+   "evidence_pages": [
+    46
+   ],
+   "period_error_values": [
+    "1,667,009"
+   ],
+   "verified": [
+    {
+     "page": 46,
+     "row": "Net sales",
+     "column": 0,
+     "printed": "1,911,104"
+    }
+   ]
+  },
+  {
+   "id": "bootbarn-2",
+   "doc": "bootbarn_fy2025_10k",
+   "type": "income",
+   "at_risk": false,
+   "question": "What was Boot Barn's net income in fiscal 2024, in thousands of dollars?",
+   "answer": "146,996",
+   "evidence_pages": [
+    46
+   ],
+   "period_error_values": [
+    "180,942"
+   ],
+   "verified": [
+    {
+     "page": 46,
+     "row": "Net income",
+     "column": 1,
+     "printed": "146,996"
+    }
+   ]
+  },
+  {
+   "id": "bootbarn-3",
+   "doc": "bootbarn_fy2025_10k",
+   "type": "balance",
+   "at_risk": false,
+   "question": "What were Boot Barn's total assets at the end of fiscal 2025, in thousands of dollars?",
+   "answer": "2,018,021",
+   "evidence_pages": [
+    58
+   ],
+   "period_error_values": [
+    "1,705,592"
+   ],
+   "verified": [
+    {
+     "page": 58,
+     "row": "Total assets",
+     "column": 0,
+     "printed": "2,018,021"
+    }
+   ]
+  },
+  {
+   "id": "bootbarn-4",
+   "doc": "bootbarn_fy2025_10k",
+   "type": "balance",
+   "at_risk": false,
+   "question": "What were Boot Barn's inventories at the end of fiscal 2024, in thousands of dollars?",
+   "answer": "599,120",
+   "evidence_pages": [
+    58
+   ],
+   "period_error_values": [
+    "747,191"
+   ],
+   "verified": [
+    {
+     "page": 58,
+     "row": "Inventories",
+     "column": 1,
+     "printed": "599,120"
+    }
+   ]
+  },
+  {
+   "id": "bootbarn-5",
+   "doc": "bootbarn_fy2025_10k",
+   "type": "computation",
+   "at_risk": false,
+   "question": "By what percentage did Boot Barn's net sales grow from fiscal 2024 to fiscal 2025, rounded to one decimal?",
+   "answer": "14.6%",
+   "evidence_pages": [
+    46
+   ],
+   "period_error_values": [],
+   "verified": [
+    {
+     "page": 46,
+     "row": "Net sales",
+     "column": 0,
+     "printed": "1,911,104"
+    },
+    {
+     "page": 46,
+     "row": "Net sales",
+     "column": 1,
+     "printed": "1,667,009"
+    }
+   ]
+  },
+  {
+   "id": "bootbarn-6",
+   "doc": "bootbarn_fy2025_10k",
+   "type": "control",
+   "at_risk": false,
+   "question": "What were Boot Barn's total assets as of March 29, 2025, in thousands of dollars?",
+   "answer": "2,018,021",
+   "evidence_pages": [
+    58
+   ],
+   "period_error_values": [
+    "1,705,592"
+   ],
+   "verified": [
+    {
+     "page": 58,
+     "row": "Total assets",
+     "column": 0,
+     "printed": "2,018,021"
+    }
+   ]
+  },
+  {
+   "id": "clorox-1",
+   "doc": "clorox_fy2024_ar",
+   "type": "income",
+   "at_risk": false,
+   "question": "What were Clorox's net sales in fiscal year 2024, in millions of dollars?",
+   "answer": "7,093",
+   "evidence_pages": [
+    28
+   ],
+   "period_error_values": [
+    "7,389",
+    "7,107"
+   ],
+   "verified": [
+    {
+     "page": 28,
+     "row": "Net sales",
+     "column": 0,
+     "printed": "7,093"
+    }
+   ]
+  },
+  {
+   "id": "clorox-2",
+   "doc": "clorox_fy2024_ar",
+   "type": "income",
+   "at_risk": false,
+   "question": "What were Clorox's net earnings in fiscal year 2023, in millions of dollars?",
+   "answer": "161",
+   "evidence_pages": [
+    28
+   ],
+   "period_error_values": [
+    "292",
+    "471"
+   ],
+   "verified": [
+    {
+     "page": 28,
+     "row": "Net earnings",
+     "column": 1,
+     "printed": "161"
+    }
+   ]
+  },
+  {
+   "id": "clorox-3",
+   "doc": "clorox_fy2024_ar",
+   "type": "balance",
+   "at_risk": false,
+   "question": "What were Clorox's total assets at the end of fiscal year 2024, in millions of dollars?",
+   "answer": "5,751",
+   "evidence_pages": [
+    30
+   ],
+   "period_error_values": [
+    "5,945"
+   ],
+   "verified": [
+    {
+     "page": 30,
+     "row": "Total assets",
+     "column": 0,
+     "printed": "5,751"
+    }
+   ]
+  },
+  {
+   "id": "clorox-4",
+   "doc": "clorox_fy2024_ar",
+   "type": "balance",
+   "at_risk": false,
+   "question": "What were Clorox's net inventories at the end of fiscal year 2023, in millions of dollars?",
+   "answer": "696",
+   "evidence_pages": [
+    30
+   ],
+   "period_error_values": [
+    "637"
+   ],
+   "verified": [
+    {
+     "page": 30,
+     "row": "Inventories, net",
+     "column": 1,
+     "printed": "696"
+    }
+   ]
+  },
+  {
+   "id": "clorox-5",
+   "doc": "clorox_fy2024_ar",
+   "type": "computation",
+   "at_risk": false,
+   "question": "By what percentage did Clorox's net sales change from fiscal year 2023 to fiscal year 2024, rounded to one decimal?",
+   "answer": "-4.0%",
+   "evidence_pages": [
+    28
+   ],
+   "period_error_values": [
+    "4.0%"
+   ],
+   "verified": [
+    {
+     "page": 28,
+     "row": "Net sales",
+     "column": 0,
+     "printed": "7,093"
+    },
+    {
+     "page": 28,
+     "row": "Net sales",
+     "column": 1,
+     "printed": "7,389"
+    }
+   ]
+  },
+  {
+   "id": "clorox-6",
+   "doc": "clorox_fy2024_ar",
+   "type": "control",
+   "at_risk": false,
+   "question": "What were Clorox's cash and cash equivalents as of June 30, 2024, in millions of dollars?",
+   "answer": "202",
+   "evidence_pages": [
+    30
+   ],
+   "period_error_values": [
+    "367"
+   ],
+   "verified": [
+    {
+     "page": 30,
+     "row": "Cash and cash equivalents",
+     "column": 0,
+     "printed": "202"
+    }
+   ]
+  },
+  {
+   "id": "fivebelow-1",
+   "doc": "fivebelow_fy2024_ar",
+   "type": "income",
+   "at_risk": false,
+   "question": "What were Five Below's net sales in fiscal 2024, in thousands of dollars?",
+   "answer": "3,876,527",
+   "evidence_pages": [
+    54
+   ],
+   "period_error_values": [
+    "3,559,369",
+    "3,076,308"
+   ],
+   "verified": [
+    {
+     "page": 54,
+     "row": "Net sales",
+     "column": 0,
+     "printed": "3,876,527"
+    }
+   ]
+  },
+  {
+   "id": "fivebelow-2",
+   "doc": "fivebelow_fy2024_ar",
+   "type": "income",
+   "at_risk": false,
+   "question": "What was Five Below's net income in fiscal 2023, in thousands of dollars?",
+   "answer": "301,106",
+   "evidence_pages": [
+    54
+   ],
+   "period_error_values": [
+    "253,611",
+    "261,528"
+   ],
+   "verified": [
+    {
+     "page": 54,
+     "row": "Net income",
+     "column": 1,
+     "printed": "301,106"
+    }
+   ]
+  },
+  {
+   "id": "fivebelow-3",
+   "doc": "fivebelow_fy2024_ar",
+   "type": "balance",
+   "at_risk": true,
+   "question": "What were Five Below's total assets at the end of fiscal 2024, in thousands of dollars?",
+   "answer": "4,339,574",
+   "evidence_pages": [
+    53
+   ],
+   "period_error_values": [
+    "3,872,037"
+   ],
+   "verified": [
+    {
+     "page": 53,
+     "row": "Total assets",
+     "column": 0,
+     "visual": "balance sheet total row, column February 1, 2025"
+    }
+   ]
+  },
+  {
+   "id": "fivebelow-4",
+   "doc": "fivebelow_fy2024_ar",
+   "type": "balance",
+   "at_risk": true,
+   "question": "What were Five Below's inventories at the end of fiscal 2023, in thousands of dollars?",
+   "answer": "584,627",
+   "evidence_pages": [
+    53
+   ],
+   "period_error_values": [
+    "659,500"
+   ],
+   "verified": [
+    {
+     "page": 53,
+     "row": "Inventories",
+     "column": 1,
+     "printed": "584,627"
+    }
+   ]
+  },
+  {
+   "id": "fivebelow-5",
+   "doc": "fivebelow_fy2024_ar",
+   "type": "computation",
+   "at_risk": false,
+   "question": "By what percentage did Five Below's net sales grow from fiscal 2023 to fiscal 2024, rounded to one decimal?",
+   "answer": "8.9%",
+   "evidence_pages": [
+    54
+   ],
+   "period_error_values": [
+    "15.7%"
+   ],
+   "verified": [
+    {
+     "page": 54,
+     "row": "Net sales",
+     "column": 0,
+     "printed": "3,876,527"
+    },
+    {
+     "page": 54,
+     "row": "Net sales",
+     "column": 1,
+     "printed": "3,559,369"
+    }
+   ]
+  },
+  {
+   "id": "fivebelow-6",
+   "doc": "fivebelow_fy2024_ar",
+   "type": "control",
+   "at_risk": false,
+   "question": "What were Five Below's cash and cash equivalents as of February 1, 2025, in thousands of dollars?",
+   "answer": "331,718",
+   "evidence_pages": [
+    53
+   ],
+   "period_error_values": [
+    "179,749"
+   ],
+   "verified": [
+    {
+     "page": 53,
+     "row": "Cash and cash equivalents",
+     "column": 0,
+     "printed": "331,718"
+    }
+   ]
+  },
+  {
+   "id": "gap-1",
+   "doc": "gap_fy2024_ars",
+   "type": "income",
+   "at_risk": false,
+   "question": "What were Gap Inc.'s net sales in fiscal 2024, in millions of dollars?",
+   "answer": "15,086",
+   "evidence_pages": [
+    50
+   ],
+   "period_error_values": [
+    "14,889",
+    "15,616"
+   ],
+   "verified": [
+    {
+     "page": 50,
+     "row": "Net sales",
+     "column": 0,
+     "printed": "15,086"
+    }
+   ]
+  },
+  {
+   "id": "gap-2",
+   "doc": "gap_fy2024_ars",
+   "type": "income",
+   "at_risk": false,
+   "question": "What was Gap Inc.'s net income in fiscal 2023, in millions of dollars?",
+   "answer": "502",
+   "evidence_pages": [
+    50
+   ],
+   "period_error_values": [
+    "844",
+    "(202)"
+   ],
+   "verified": [
+    {
+     "page": 50,
+     "row": "Net income (loss)",
+     "column": 1,
+     "printed": "502"
+    }
+   ]
+  },
+  {
+   "id": "gap-3",
+   "doc": "gap_fy2024_ars",
+   "type": "balance",
+   "at_risk": true,
+   "question": "What were Gap Inc.'s total assets at the end of fiscal 2024, in millions of dollars?",
+   "answer": "11,885",
+   "evidence_pages": [
+    49
+   ],
+   "period_error_values": [
+    "11,044"
+   ],
+   "verified": [
+    {
+     "page": 49,
+     "row": "Total assets",
+     "column": 0,
+     "printed": "11,885"
+    }
+   ]
+  },
+  {
+   "id": "gap-4",
+   "doc": "gap_fy2024_ars",
+   "type": "balance",
+   "at_risk": true,
+   "question": "What were Gap Inc.'s cash and cash equivalents at the end of fiscal 2023, in millions of dollars?",
+   "answer": "1,873",
+   "evidence_pages": [
+    49
+   ],
+   "period_error_values": [
+    "2,335"
+   ],
+   "verified": [
+    {
+     "page": 49,
+     "row": "Cash and cash equivalents",
+     "column": 1,
+     "printed": "1,873"
+    }
+   ]
+  },
+  {
+   "id": "gap-5",
+   "doc": "gap_fy2024_ars",
+   "type": "computation",
+   "at_risk": true,
+   "question": "What was Gap Inc.'s current ratio (total current assets divided by total current liabilities) at the end of fiscal 2024, rounded to two decimals?",
+   "answer": "1.60",
+   "evidence_pages": [
+    49
+   ],
+   "period_error_values": [
+    "1.42"
+   ],
+   "verified": [
+    {
+     "page": 49,
+     "row": "Total current assets",
+     "column": 0,
+     "printed": "5,203"
+    },
+    {
+     "page": 49,
+     "row": "Total current liabilities",
+     "column": 0,
+     "printed": "3,256"
+    }
+   ]
+  },
+  {
+   "id": "gap-6",
+   "doc": "gap_fy2024_ars",
+   "type": "control",
+   "at_risk": false,
+   "question": "What were Gap Inc.'s total current assets as of February 1, 2025, in millions of dollars?",
+   "answer": "5,203",
+   "evidence_pages": [
+    49
+   ],
+   "period_error_values": [
+    "4,395"
+   ],
+   "verified": [
+    {
+     "page": 49,
+     "row": "Total current assets",
+     "column": 0,
+     "printed": "5,203"
+    }
+   ]
+  },
+  {
+   "id": "kohls-1",
+   "doc": "kohls_fy2024_10k",
+   "type": "income",
+   "at_risk": false,
+   "question": "What were Kohl's net sales in fiscal 2024, in millions of dollars?",
+   "answer": "15,385",
+   "evidence_pages": [
+    41
+   ],
+   "period_error_values": [
+    "16,586",
+    "17,161"
+   ],
+   "verified": [
+    {
+     "page": 41,
+     "row": "Net sales",
+     "column": 0,
+     "printed": "15,385"
+    }
+   ]
+  },
+  {
+   "id": "kohls-2",
+   "doc": "kohls_fy2024_10k",
+   "type": "income",
+   "at_risk": false,
+   "question": "What was Kohl's net income in fiscal 2023, in millions of dollars?",
+   "answer": "317",
+   "evidence_pages": [
+    41
+   ],
+   "period_error_values": [
+    "109",
+    "(19)"
+   ],
+   "verified": [
+    {
+     "page": 41,
+     "row": "Net income (loss)",
+     "column": 1,
+     "printed": "317"
+    }
+   ]
+  },
+  {
+   "id": "kohls-3",
+   "doc": "kohls_fy2024_10k",
+   "type": "balance",
+   "at_risk": true,
+   "question": "What were Kohl's total assets at the end of fiscal 2024, in millions of dollars?",
+   "answer": "13,559",
+   "evidence_pages": [
+    40
+   ],
+   "period_error_values": [
+    "14,009"
+   ],
+   "verified": [
+    {
+     "page": 40,
+     "row": "Total assets",
+     "column": 0,
+     "printed": "13,559"
+    }
+   ]
+  },
+  {
+   "id": "kohls-4",
+   "doc": "kohls_fy2024_10k",
+   "type": "balance",
+   "at_risk": true,
+   "question": "What were Kohl's merchandise inventories at the end of fiscal 2023, in millions of dollars?",
+   "answer": "2,880",
+   "evidence_pages": [
+    40
+   ],
+   "period_error_values": [
+    "2,945"
+   ],
+   "verified": [
+    {
+     "page": 40,
+     "row": "Merchandise inventories",
+     "column": 1,
+     "printed": "2,880"
+    }
+   ]
+  },
+  {
+   "id": "kohls-5",
+   "doc": "kohls_fy2024_10k",
+   "type": "computation",
+   "at_risk": false,
+   "question": "By what percentage did Kohl's net sales change from fiscal 2023 to fiscal 2024, rounded to one decimal?",
+   "answer": "-7.2%",
+   "evidence_pages": [
+    41
+   ],
+   "period_error_values": [
+    "-3.4%"
+   ],
+   "verified": [
+    {
+     "page": 41,
+     "row": "Net sales",
+     "column": 0,
+     "printed": "15,385"
+    },
+    {
+     "page": 41,
+     "row": "Net sales",
+     "column": 1,
+     "printed": "16,586"
+    }
+   ]
+  },
+  {
+   "id": "kohls-6",
+   "doc": "kohls_fy2024_10k",
+   "type": "control",
+   "at_risk": false,
+   "question": "What were Kohl's cash and cash equivalents as of February 1, 2025, in millions of dollars?",
+   "answer": "134",
+   "evidence_pages": [
+    40
+   ],
+   "period_error_values": [
+    "183"
+   ],
+   "verified": [
+    {
+     "page": 40,
+     "row": "Cash and cash equivalents",
+     "column": 0,
+     "printed": "134"
+    }
+   ]
+  },
+  {
+   "id": "macys-1",
+   "doc": "macys_fy2024_10k",
+   "type": "income",
+   "at_risk": false,
+   "question": "What were Macy's net sales in fiscal 2024, in millions of dollars?",
+   "answer": "22,293",
+   "evidence_pages": [
+    40
+   ],
+   "period_error_values": [
+    "23,092",
+    "24,442"
+   ],
+   "verified": [
+    {
+     "page": 40,
+     "row": "Net sales",
+     "column": 0,
+     "printed": "22,293"
+    }
+   ]
+  },
+  {
+   "id": "macys-2",
+   "doc": "macys_fy2024_10k",
+   "type": "income",
+   "at_risk": false,
+   "question": "What was Macy's net income in fiscal 2023, in millions of dollars?",
+   "answer": "45",
+   "evidence_pages": [
+    40
+   ],
+   "period_error_values": [
+    "582",
+    "1,146"
+   ],
+   "verified": [
+    {
+     "page": 40,
+     "row": "Net income",
+     "column": 1,
+     "printed": "45"
+    }
+   ]
+  },
+  {
+   "id": "macys-3",
+   "doc": "macys_fy2024_10k",
+   "type": "balance",
+   "at_risk": true,
+   "question": "What were Macy's total assets at the end of fiscal 2024, in millions of dollars?",
+   "answer": "16,402",
+   "evidence_pages": [
+    42
+   ],
+   "period_error_values": [
+    "16,246"
+   ],
+   "verified": [
+    {
+     "page": 42,
+     "row": "Total Assets",
+     "column": 0,
+     "printed": "16,402"
+    }
+   ]
+  },
+  {
+   "id": "macys-4",
+   "doc": "macys_fy2024_10k",
+   "type": "balance",
+   "at_risk": true,
+   "question": "What were Macy's merchandise inventories at the end of fiscal 2023, in millions of dollars?",
+   "answer": "4,361",
+   "evidence_pages": [
+    42
+   ],
+   "period_error_values": [
+    "4,468"
+   ],
+   "verified": [
+    {
+     "page": 42,
+     "row": "Merchandise inventories",
+     "column": 1,
+     "printed": "4,361"
+    }
+   ]
+  },
+  {
+   "id": "macys-5",
+   "doc": "macys_fy2024_10k",
+   "type": "computation",
+   "at_risk": true,
+   "question": "By how much did Macy's total assets change from the end of fiscal 2023 to the end of fiscal 2024, in millions of dollars?",
+   "answer": "156",
+   "evidence_pages": [
+    42
+   ],
+   "period_error_values": [],
+   "verified": [
+    {
+     "page": 42,
+     "row": "Total Assets",
+     "column": 0,
+     "printed": "16,402"
+    },
+    {
+     "page": 42,
+     "row": "Total Assets",
+     "column": 1,
+     "printed": "16,246"
+    }
+   ]
+  },
+  {
+   "id": "macys-6",
+   "doc": "macys_fy2024_10k",
+   "type": "control",
+   "at_risk": false,
+   "question": "What were Macy's cash and cash equivalents as of February 1, 2025, in millions of dollars?",
+   "answer": "1,306",
+   "evidence_pages": [
+    42
+   ],
+   "period_error_values": [
+    "1,034"
+   ],
+   "verified": [
+    {
+     "page": 42,
+     "row": "Cash and cash equivalents",
+     "column": 0,
+     "printed": "1,306"
+    }
+   ]
+  },
+  {
+   "id": "mattel-1",
+   "doc": "mattel_2023_10k",
+   "type": "income",
+   "at_risk": false,
+   "question": "What were Mattel's net sales in 2023, in thousands of dollars?",
+   "answer": "5,441,219",
+   "evidence_pages": [
+    53
+   ],
+   "period_error_values": [
+    "5,434,687",
+    "5,457,741"
+   ],
+   "verified": [
+    {
+     "page": 53,
+     "row": "Net Sales",
+     "column": 0,
+     "printed": "5,441,219"
+    }
+   ]
+  },
+  {
+   "id": "mattel-2",
+   "doc": "mattel_2023_10k",
+   "type": "income",
+   "at_risk": false,
+   "question": "What was Mattel's net income in 2022, in thousands of dollars?",
+   "answer": "393,913",
+   "evidence_pages": [
+    53
+   ],
+   "period_error_values": [
+    "214,352",
+    "902,987"
+   ],
+   "verified": [
+    {
+     "page": 53,
+     "row": "Net Income",
+     "column": 1,
+     "printed": "393,913"
+    }
+   ]
+  },
+  {
+   "id": "mattel-3",
+   "doc": "mattel_2023_10k",
+   "type": "balance",
+   "at_risk": false,
+   "question": "What were Mattel's total assets at the end of 2023, in thousands of dollars?",
+   "answer": "6,435,822",
+   "evidence_pages": [
+    52
+   ],
+   "period_error_values": [
+    "6,177,661"
+   ],
+   "verified": [
+    {
+     "page": 52,
+     "row": "Total Assets",
+     "column": 0,
+     "printed": "6,435,822"
+    }
+   ]
+  },
+  {
+   "id": "mattel-4",
+   "doc": "mattel_2023_10k",
+   "type": "balance",
+   "at_risk": false,
+   "question": "What were Mattel's inventories at the end of 2022, in thousands of dollars?",
+   "answer": "894,064",
+   "evidence_pages": [
+    52
+   ],
+   "period_error_values": [
+    "571,609"
+   ],
+   "verified": [
+    {
+     "page": 52,
+     "row": "Inventories",
+     "column": 1,
+     "printed": "894,064"
+    }
+   ]
+  },
+  {
+   "id": "mattel-5",
+   "doc": "mattel_2023_10k",
+   "type": "computation",
+   "at_risk": false,
+   "question": "By what percentage did Mattel's net income change from 2022 to 2023, rounded to one decimal?",
+   "answer": "-45.6%",
+   "evidence_pages": [
+    53
+   ],
+   "period_error_values": [
+    "-56.4%"
+   ],
+   "verified": [
+    {
+     "page": 53,
+     "row": "Net Income",
+     "column": 0,
+     "printed": "214,352"
+    },
+    {
+     "page": 53,
+     "row": "Net Income",
+     "column": 1,
+     "printed": "393,913"
+    }
+   ]
+  },
+  {
+   "id": "mattel-6",
+   "doc": "mattel_2023_10k",
+   "type": "control",
+   "at_risk": false,
+   "question": "What were Mattel's total current assets as of December 31, 2023, in thousands of dollars?",
+   "answer": "3,122,347",
+   "evidence_pages": [
+    52
+   ],
+   "period_error_values": [
+    "2,729,035"
+   ],
+   "verified": [
+    {
+     "page": 52,
+     "row": "Total current assets",
+     "column": 0,
+     "printed": "3,122,347"
+    }
+   ]
+  },
+  {
+   "id": "signet-1",
+   "doc": "signet_fy2025_ar",
+   "type": "income",
+   "at_risk": false,
+   "question": "What were Signet Jewelers' sales in Fiscal 2025, in millions of dollars?",
+   "answer": "6,703.8",
+   "evidence_pages": [
+    51
+   ],
+   "period_error_values": [
+    "100.0",
+    "7,171.1",
+    "100.0"
+   ],
+   "verified": [
+    {
+     "page": 51,
+     "row": "Sales",
+     "column": 0,
+     "printed": "6,703.8"
+    }
+   ]
+  },
+  {
+   "id": "signet-2",
+   "doc": "signet_fy2025_ar",
+   "type": "income",
+   "at_risk": false,
+   "question": "What were Signet Jewelers' sales in Fiscal 2024, in millions of dollars?",
+   "answer": "7,171.1",
+   "evidence_pages": [
+    51
+   ],
+   "period_error_values": [
+    "6,703.8",
+    "100.0",
+    "100.0"
+   ],
+   "verified": [
+    {
+     "page": 51,
+     "row": "Sales",
+     "column": 2,
+     "printed": "7,171.1"
+    }
+   ]
+  },
+  {
+   "id": "signet-3",
+   "doc": "signet_fy2025_ar",
+   "type": "balance",
+   "at_risk": false,
+   "question": "What were Signet Jewelers' total assets at the end of Fiscal 2025, in millions of dollars?",
+   "answer": "5,726.6",
+   "evidence_pages": [
+    73
+   ],
+   "period_error_values": [
+    "6,813.2"
+   ],
+   "verified": [
+    {
+     "page": 73,
+     "row": "Total assets",
+     "column": 0,
+     "printed": "5,726.6"
+    }
+   ]
+  },
+  {
+   "id": "signet-4",
+   "doc": "signet_fy2025_ar",
+   "type": "balance",
+   "at_risk": false,
+   "question": "What were Signet Jewelers' cash and cash equivalents at the end of Fiscal 2024, in millions of dollars?",
+   "answer": "1,378.7",
+   "evidence_pages": [
+    73
+   ],
+   "period_error_values": [
+    "604.0",
+    "1"
+   ],
+   "verified": [
+    {
+     "page": 73,
+     "row": "Cash and cash equivalents",
+     "column": 1,
+     "printed": "1,378.7"
+    }
+   ]
+  },
+  {
+   "id": "signet-5",
+   "doc": "signet_fy2025_ar",
+   "type": "computation",
+   "at_risk": false,
+   "question": "By what percentage did Signet Jewelers' sales change from Fiscal 2024 to Fiscal 2025, rounded to one decimal?",
+   "answer": "-6.5%",
+   "evidence_pages": [
+    51
+   ],
+   "period_error_values": [
+    "0.0%"
+   ],
+   "verified": [
+    {
+     "page": 51,
+     "row": "Sales",
+     "column": 0,
+     "printed": "6,703.8"
+    },
+    {
+     "page": 51,
+     "row": "Sales",
+     "column": 2,
+     "printed": "7,171.1"
+    }
+   ]
+  },
+  {
+   "id": "signet-6",
+   "doc": "signet_fy2025_ar",
+   "type": "control",
+   "at_risk": false,
+   "question": "What were Signet Jewelers' total current assets as of February 1, 2025, in millions of dollars?",
+   "answer": "2,712.2",
+   "evidence_pages": [
+    73
+   ],
+   "period_error_values": [
+    "3,536.6"
+   ],
+   "verified": [
+    {
+     "page": 73,
+     "row": "Total current assets",
+     "column": 0,
+     "printed": "2,712.2"
+    }
+   ]
+  },
+  {
+   "id": "starbucks-1",
+   "doc": "starbucks_fy2024_ar",
+   "type": "income",
+   "at_risk": false,
+   "question": "What were Starbucks' total net revenues in fiscal 2024, in millions of dollars?",
+   "answer": "36,176.2",
+   "evidence_pages": [
+    53
+   ],
+   "period_error_values": [
+    "35,975.6",
+    "32,250.3"
+   ],
+   "verified": [
+    {
+     "page": 53,
+     "row": "Total net revenues",
+     "column": 0,
+     "printed": "36,176.2"
+    }
+   ]
+  },
+  {
+   "id": "starbucks-2",
+   "doc": "starbucks_fy2024_ar",
+   "type": "income",
+   "at_risk": false,
+   "question": "What were net earnings attributable to Starbucks in fiscal 2023, in millions of dollars?",
+   "answer": "4,124.5",
+   "evidence_pages": [
+    53
+   ],
+   "period_error_values": [
+    "3,760.9",
+    "3,281.6"
+   ],
+   "verified": [
+    {
+     "page": 53,
+     "row": "Net earnings attributable to Starbucks",
+     "column": 1,
+     "printed": "4,124.5"
+    }
+   ]
+  },
+  {
+   "id": "starbucks-3",
+   "doc": "starbucks_fy2024_ar",
+   "type": "balance",
+   "at_risk": false,
+   "question": "What were Starbucks' total assets at the end of fiscal 2024, in millions of dollars?",
+   "answer": "31,339.3",
+   "evidence_pages": [
+    55
+   ],
+   "period_error_values": [
+    "29,445.5"
+   ],
+   "verified": [
+    {
+     "page": 55,
+     "row": "TOTAL ASSETS",
+     "column": 0,
+     "printed": "31,339.3"
+    }
+   ]
+  },
+  {
+   "id": "starbucks-4",
+   "doc": "starbucks_fy2024_ar",
+   "type": "balance",
+   "at_risk": false,
+   "question": "What were Starbucks' inventories at the end of fiscal 2023, in millions of dollars?",
+   "answer": "1,806.4",
+   "evidence_pages": [
+    55
+   ],
+   "period_error_values": [
+    "1,777.3"
+   ],
+   "verified": [
+    {
+     "page": 55,
+     "row": "Inventories",
+     "column": 1,
+     "printed": "1,806.4"
+    }
+   ]
+  },
+  {
+   "id": "starbucks-5",
+   "doc": "starbucks_fy2024_ar",
+   "type": "computation",
+   "at_risk": false,
+   "question": "By what percentage did Starbucks' total net revenues grow from fiscal 2023 to fiscal 2024, rounded to one decimal?",
+   "answer": "0.6%",
+   "evidence_pages": [
+    53
+   ],
+   "period_error_values": [
+    "11.6%"
+   ],
+   "verified": [
+    {
+     "page": 53,
+     "row": "Total net revenues",
+     "column": 0,
+     "printed": "36,176.2"
+    },
+    {
+     "page": 53,
+     "row": "Total net revenues",
+     "column": 1,
+     "printed": "35,975.6"
+    }
+   ]
+  },
+  {
+   "id": "starbucks-6",
+   "doc": "starbucks_fy2024_ar",
+   "type": "control",
+   "at_risk": false,
+   "question": "What were Starbucks' cash and cash equivalents as of September 29, 2024, in millions of dollars?",
+   "answer": "3,286.2",
+   "evidence_pages": [
+    55
+   ],
+   "period_error_values": [
+    "3,551.5"
+   ],
+   "verified": [
+    {
+     "page": 55,
+     "row": "Cash and cash equivalents",
+     "column": 0,
+     "printed": "3,286.2"
+    }
+   ]
+  },
+  {
+   "id": "torrid-1",
+   "doc": "torrid_fy2024_ar",
+   "type": "income",
+   "at_risk": true,
+   "question": "What were Torrid's net sales in fiscal year 2024, in thousands of dollars?",
+   "answer": "1,103,737",
+   "evidence_pages": [
+    62
+   ],
+   "period_error_values": [
+    "1,151,945",
+    "1,288,144"
+   ],
+   "verified": [
+    {
+     "page": 62,
+     "row": "Net sales",
+     "column": 0,
+     "printed": "1,103,737"
+    }
+   ]
+  },
+  {
+   "id": "torrid-2",
+   "doc": "torrid_fy2024_ar",
+   "type": "income",
+   "at_risk": true,
+   "question": "What was Torrid's net income in fiscal year 2023, in thousands of dollars?",
+   "answer": "11,619",
+   "evidence_pages": [
+    62
+   ],
+   "period_error_values": [
+    "16,318",
+    "50,209"
+   ],
+   "verified": [
+    {
+     "page": 62,
+     "row": "Net income",
+     "column": 1,
+     "printed": "11,619"
+    }
+   ]
+  },
+  {
+   "id": "torrid-3",
+   "doc": "torrid_fy2024_ar",
+   "type": "balance",
+   "at_risk": true,
+   "question": "What were Torrid's total assets at the end of fiscal year 2024, in thousands of dollars?",
+   "answer": "488,441",
+   "evidence_pages": [
+    61
+   ],
+   "period_error_values": [
+    "476,947"
+   ],
+   "verified": [
+    {
+     "page": 61,
+     "row": "Total assets",
+     "column": 0,
+     "printed": "488,441"
+    }
+   ]
+  },
+  {
+   "id": "torrid-4",
+   "doc": "torrid_fy2024_ar",
+   "type": "balance",
+   "at_risk": true,
+   "question": "What was Torrid's inventory at the end of fiscal year 2023, in thousands of dollars?",
+   "answer": "142,199",
+   "evidence_pages": [
+    61
+   ],
+   "period_error_values": [
+    "148,493"
+   ],
+   "verified": [
+    {
+     "page": 61,
+     "row": "Inventory",
+     "column": 1,
+     "printed": "142,199"
+    }
+   ]
+  },
+  {
+   "id": "torrid-5",
+   "doc": "torrid_fy2024_ar",
+   "type": "computation",
+   "at_risk": true,
+   "question": "By what percentage did Torrid's net sales change from fiscal year 2023 to fiscal year 2024, rounded to one decimal?",
+   "answer": "-4.2%",
+   "evidence_pages": [
+    62
+   ],
+   "period_error_values": [
+    "-10.6%"
+   ],
+   "verified": [
+    {
+     "page": 62,
+     "row": "Net sales",
+     "column": 0,
+     "printed": "1,103,737"
+    },
+    {
+     "page": 62,
+     "row": "Net sales",
+     "column": 1,
+     "printed": "1,151,945"
+    }
+   ]
+  },
+  {
+   "id": "torrid-6",
+   "doc": "torrid_fy2024_ar",
+   "type": "control",
+   "at_risk": false,
+   "question": "What were Torrid's net sales for the fiscal year ended February 1, 2025, in thousands of dollars?",
+   "answer": "1,103,737",
+   "evidence_pages": [
+    62
+   ],
+   "period_error_values": [
+    "1,151,945",
+    "1,288,144"
+   ],
+   "verified": [
+    {
+     "page": 62,
+     "row": "Net sales",
+     "column": 0,
+     "printed": "1,103,737"
+    }
+   ]
+  },
+  {
+   "id": "tractorsupply-1",
+   "doc": "tractorsupply_2024_ar",
+   "type": "income",
+   "at_risk": false,
+   "question": "What were Tractor Supply's net sales in fiscal 2024, in thousands of dollars?",
+   "answer": "14,883,231",
+   "evidence_pages": [
+    58
+   ],
+   "period_error_values": [
+    "14,555,741",
+    "14,204,717"
+   ],
+   "verified": [
+    {
+     "page": 58,
+     "row": "Net sales",
+     "column": 0,
+     "printed": "14,883,231"
+    }
+   ]
+  },
+  {
+   "id": "tractorsupply-2",
+   "doc": "tractorsupply_2024_ar",
+   "type": "income",
+   "at_risk": false,
+   "question": "What was Tractor Supply's net income in fiscal 2023, in thousands of dollars?",
+   "answer": "1,107,226",
+   "evidence_pages": [
+    58
+   ],
+   "period_error_values": [
+    "1,101,240",
+    "1,088,712"
+   ],
+   "verified": [
+    {
+     "page": 58,
+     "row": "Net income",
+     "column": 1,
+     "printed": "1,107,226"
+    }
+   ]
+  },
+  {
+   "id": "tractorsupply-3",
+   "doc": "tractorsupply_2024_ar",
+   "type": "balance",
+   "at_risk": false,
+   "question": "What were Tractor Supply's total assets at the end of fiscal 2024, in thousands of dollars?",
+   "answer": "9,805,485",
+   "evidence_pages": [
+    60
+   ],
+   "period_error_values": [
+    "9,188,151"
+   ],
+   "verified": [
+    {
+     "page": 60,
+     "row": "Total assets",
+     "column": 0,
+     "printed": "9,805,485"
+    }
+   ]
+  },
+  {
+   "id": "tractorsupply-4",
+   "doc": "tractorsupply_2024_ar",
+   "type": "balance",
+   "at_risk": false,
+   "question": "What were Tractor Supply's inventories at the end of fiscal 2023, in thousands of dollars?",
+   "answer": "2,645,854",
+   "evidence_pages": [
+    60
+   ],
+   "period_error_values": [
+    "2,840,177"
+   ],
+   "verified": [
+    {
+     "page": 60,
+     "row": "Inventories",
+     "column": 1,
+     "printed": "2,645,854"
+    }
+   ]
+  },
+  {
+   "id": "tractorsupply-5",
+   "doc": "tractorsupply_2024_ar",
+   "type": "computation",
+   "at_risk": false,
+   "question": "By what percentage did Tractor Supply's net sales grow from fiscal 2023 to fiscal 2024, rounded to one decimal?",
+   "answer": "2.2%",
+   "evidence_pages": [
+    58
+   ],
+   "period_error_values": [
+    "2.5%"
+   ],
+   "verified": [
+    {
+     "page": 58,
+     "row": "Net sales",
+     "column": 0,
+     "printed": "14,883,231"
+    },
+    {
+     "page": 58,
+     "row": "Net sales",
+     "column": 1,
+     "printed": "14,555,741"
+    }
+   ]
+  },
+  {
+   "id": "tractorsupply-6",
+   "doc": "tractorsupply_2024_ar",
+   "type": "control",
+   "at_risk": false,
+   "question": "What were Tractor Supply's cash and cash equivalents as of December 28, 2024, in thousands of dollars?",
+   "answer": "251,491",
+   "evidence_pages": [
+    60
+   ],
+   "period_error_values": [
+    "397,071"
+   ],
+   "verified": [
+    {
+     "page": 60,
+     "row": "Cash and cash equivalents",
+     "column": 0,
+     "printed": "251,491"
+    }
+   ]
+  }
+ ],
+ "questions_sha256": "9644eccc11d2a005fd5fa6420b86b20d9793c6817ae19b335e2a434896e7317c",
+ "gold_verification": "every gold is the printed value in the verified row and column of its page (text layer, or OCR for Five Below; fivebelow-3 checked on the page image); the column-to-period mapping follows the filing's own definition. No benchmark label is used.",
+ "execution_order": [
+  {
+   "question": "torrid-1",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "torrid-1",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "torrid-1",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "torrid-1",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "torrid-5",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "torrid-5",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "torrid-5",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "torrid-5",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "kohls-2",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "kohls-2",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "kohls-2",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "kohls-2",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "starbucks-3",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "starbucks-3",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "starbucks-3",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "starbucks-3",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "mattel-1",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "mattel-1",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "mattel-1",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "mattel-1",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "tractorsupply-3",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "tractorsupply-3",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "tractorsupply-3",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "tractorsupply-3",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "mattel-2",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "mattel-2",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "mattel-2",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "mattel-2",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "mattel-5",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "mattel-5",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "mattel-5",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "mattel-5",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "starbucks-5",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "starbucks-5",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "starbucks-5",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "starbucks-5",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "macys-4",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "macys-4",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "macys-4",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "macys-4",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "mattel-3",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "mattel-3",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "mattel-3",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "mattel-3",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "gap-5",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "gap-5",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "gap-5",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "gap-5",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "fivebelow-5",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "fivebelow-5",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "fivebelow-5",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "fivebelow-5",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "tractorsupply-4",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "tractorsupply-4",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "tractorsupply-4",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "tractorsupply-4",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "bootbarn-4",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "bootbarn-4",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "bootbarn-4",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "bootbarn-4",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "clorox-5",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "clorox-5",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "clorox-5",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "clorox-5",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "fivebelow-2",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "fivebelow-2",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "fivebelow-2",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "fivebelow-2",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "kohls-6",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "kohls-6",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "kohls-6",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "kohls-6",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "starbucks-1",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "starbucks-1",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "starbucks-1",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "starbucks-1",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "tractorsupply-5",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "tractorsupply-5",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "tractorsupply-5",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "tractorsupply-5",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "tractorsupply-1",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "tractorsupply-1",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "tractorsupply-1",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "tractorsupply-1",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "clorox-1",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "clorox-1",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "clorox-1",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "clorox-1",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "clorox-6",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "clorox-6",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "clorox-6",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "clorox-6",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "bootbarn-6",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "bootbarn-6",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "bootbarn-6",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "bootbarn-6",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "torrid-2",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "torrid-2",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "torrid-2",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "torrid-2",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "fivebelow-1",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "fivebelow-1",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "fivebelow-1",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "fivebelow-1",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "signet-2",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "signet-2",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "signet-2",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "signet-2",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "signet-3",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "signet-3",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "signet-3",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "signet-3",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "gap-3",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "gap-3",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "gap-3",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "gap-3",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "signet-1",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "signet-1",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "signet-1",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "signet-1",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "fivebelow-6",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "fivebelow-6",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "fivebelow-6",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "fivebelow-6",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "kohls-1",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "kohls-1",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "kohls-1",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "kohls-1",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "clorox-2",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "clorox-2",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "clorox-2",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "clorox-2",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "kohls-4",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "kohls-4",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "kohls-4",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "kohls-4",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "gap-1",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "gap-1",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "gap-1",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "gap-1",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "tractorsupply-2",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "tractorsupply-2",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "tractorsupply-2",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "tractorsupply-2",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "kohls-5",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "kohls-5",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "kohls-5",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "kohls-5",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "fivebelow-3",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "fivebelow-3",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "fivebelow-3",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "fivebelow-3",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "kohls-3",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "kohls-3",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "kohls-3",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "kohls-3",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "macys-2",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "macys-2",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "macys-2",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "macys-2",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "gap-6",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "gap-6",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "gap-6",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "gap-6",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "starbucks-6",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "starbucks-6",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "starbucks-6",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "starbucks-6",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "starbucks-2",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "starbucks-2",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "starbucks-2",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "starbucks-2",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "signet-4",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "signet-4",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "signet-4",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "signet-4",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "starbucks-4",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "starbucks-4",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "starbucks-4",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "starbucks-4",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "bootbarn-5",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "bootbarn-5",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "bootbarn-5",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "bootbarn-5",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "signet-6",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "signet-6",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "signet-6",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "signet-6",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "clorox-4",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "clorox-4",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "clorox-4",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "clorox-4",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "mattel-6",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "mattel-6",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "mattel-6",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "mattel-6",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "tractorsupply-6",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "tractorsupply-6",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "tractorsupply-6",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "tractorsupply-6",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "bootbarn-3",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "bootbarn-3",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "bootbarn-3",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "bootbarn-3",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "macys-6",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "macys-6",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "macys-6",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "macys-6",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "macys-1",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "macys-1",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "macys-1",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "macys-1",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "gap-2",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "gap-2",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "gap-2",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "gap-2",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "bootbarn-1",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "bootbarn-1",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "bootbarn-1",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "bootbarn-1",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "torrid-6",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "torrid-6",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "torrid-6",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "torrid-6",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "macys-5",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "macys-5",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "macys-5",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "macys-5",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "fivebelow-4",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "fivebelow-4",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "fivebelow-4",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "fivebelow-4",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "macys-3",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "macys-3",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "macys-3",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "macys-3",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "torrid-4",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "torrid-4",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "torrid-4",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "torrid-4",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "clorox-3",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "clorox-3",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "clorox-3",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "clorox-3",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "torrid-3",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "torrid-3",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "torrid-3",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "torrid-3",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "signet-5",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "signet-5",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "signet-5",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "signet-5",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "bootbarn-2",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "bootbarn-2",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "bootbarn-2",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "bootbarn-2",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "mattel-4",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "mattel-4",
+   "version": "candidate",
+   "workflow": "agent"
+  },
+  {
+   "question": "mattel-4",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "mattel-4",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "gap-4",
+   "version": "candidate",
+   "workflow": "b1"
+  },
+  {
+   "question": "gap-4",
+   "version": "reference",
+   "workflow": "b1"
+  },
+  {
+   "question": "gap-4",
+   "version": "reference",
+   "workflow": "agent"
+  },
+  {
+   "question": "gap-4",
+   "version": "candidate",
+   "workflow": "agent"
+  }
+ ],
+ "order_seed": 20261202,
+ "conditions_of_run": "one GPU process; both versions share one encoder (identical retrieval); separate reply caches; every answer uncached; documents opened, indexed and warmed before the first cell",
+ "scoring": {
+  "rule": "S-F score_numeric (notebook 11 cells fin-scorer-parse / fin-scorer, hash-checked as in perf_live_v1) at the reference's displayed precision; abstentions, errors and several-number replies are not correct",
+  "period_error": "the reply's single number equals one of the question's period_error_values (the same row's other-period values, or the computation shifted one period)"
+ },
+ "analysis": {
+  "primary": "accuracy on the 15 at-risk questions, candidate vs reference, per workflow and pooled; exact two-sided sign test on discordant pairs; period-error counts",
+  "secondary": [
+   "accuracy on the 51 controls (paired difference, bootstrap 95 % CI): harm check",
+   "overall accuracy by filing and question type",
+   "latency end to end / model / local (median, p90, p95 measured directly), prompt tokens (note size)",
+   "charged and observed cost; failures; C6 effect on Five Below; ingestion time with OCR"
+  ],
+  "decision_rule": "adopt C5 if at-risk accuracy improves in both workflows with a pooled sign-test p < 0.05 and the control difference's 95 % lower bound is above -0.10; otherwise do not adopt and report. C6 is judged on Five Below (extraction recovered, no regression) and on its offline calibration.",
+  "limits": "15 at-risk questions: only a large effect is detectable; one replicate; the reader varies run to run (perf_live_v1: 84 % identical B1 answers on identical requests); questions written by Claude"
+ },
+ "budget": {
+  "ceiling_charged_usd": 1.5,
+  "cell_worst_case_usd": {
+   "b1": 0.001,
+   "agent": 0.03
+  },
+  "expected_charged_usd": 1.02,
+  "expected_observed_usd": 0.4,
+  "basis": "acceptance_v1 per-question charges (B1 $0.0008, agent $0.0069) x 66 questions x 2 versions"
+ },
+ "stop_rules": [
+  "refuse a cell whose worst case could cross the ceiling (the run stops)",
+  "3 consecutive API failures",
+  "no rerun because of results"
+ ],
+ "approval": {
+  "status": "pending"
+ }
+}

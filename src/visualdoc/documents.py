@@ -19,6 +19,7 @@ the whole page fitted in a 768 x 1536 px box (short x long side), opaque RGB PNG
 """
 
 import hashlib
+import re
 from dataclasses import dataclass
 from numbers import Integral
 from pathlib import Path
@@ -100,17 +101,37 @@ def get_page(document: pymupdf.Document, page_number: int) -> pymupdf.Page:
     return document[int(page_number) - 1]
 
 
+# v1.3.0, condition C6: a text layer drawn with a font that has no Unicode map comes out as symbol soup
+# ('$ "#( & .<=G ...) although it has many "words"; such a page is read by OCR like an image-only page. Signal: the
+# share of characters that prose, tables and mathematics rarely use (# & ! @, control and private-use characters).
+# Calibrated on 2,591 non-test pages (project documents incl. math slides, MMLongBench-Doc development documents,
+# independent and development filings, TAT-DQA dev): the one affected filing (Five Below) has 78/80 pages above 0.02;
+# no other page exceeds 0.013. (A wider set including = + < > ^ { } | flagged math slides: rejected.)
+GARBLED_MIN_RATIO = 0.02
+_RARE_CHARACTERS = frozenset("#&!@")
+
+
+def text_layer_garbled(text: str) -> bool:
+    """True when more than 2 % of a page's non-space characters are ones real text almost never uses."""
+    chars = [c for c in text if not c.isspace()]
+    if len(chars) < 200:
+        return False
+    rare = sum(1 for c in chars if c in _RARE_CHARACTERS or ord(c) < 32 or 0xE000 <= ord(c) <= 0xF8FF)
+    return rare / len(chars) > GARBLED_MIN_RATIO
+
+
 def page_text(
     page: pymupdf.Page,
     *,
     ocr_min_native_words: int = OCR_MIN_NATIVE_WORDS,
     ocr_dpi: int = OCR_DPI,
     tessdata: str | Path | None = None,
+    ocr_garbled: bool = True,
 ) -> PageText:
-    """Native text, or full-page OCR when the native layer has too few words."""
+    """Native text, or full-page OCR when the native layer has too few words or (v1.3.0) is garbled."""
     native = page.get_text("text", sort=True)
     native_words = len(native.split())
-    if native_words >= ocr_min_native_words:
+    if native_words >= ocr_min_native_words and not (ocr_garbled and text_layer_garbled(native)):
         return PageText(page.number + 1, native, native_words, ocr_used=False)
 
     tessdata_dir = DEFAULT_TESSDATA_DIR if tessdata is None else Path(tessdata)
@@ -144,3 +165,63 @@ def render_pages(path: str | Path, page_numbers: list[int], **options) -> dict[i
     """PNG bytes of the requested 1-based pages (see ``render_page_png`` for the options)."""
     with open_pdf(path) as document:
         return {number: render_page_png(get_page(document, number), **options) for number in page_numbers}
+
+
+# --- fiscal-period definitions (v1.3.0, condition C5) ------------------------------------------------------------
+#
+# Filings name fiscal years differently: Macy's, Gap or Torrid call the year ended February 1, 2025 "2024", Signet
+# calls it "Fiscal 2025"; statement columns are often headed by period-end dates or their years. A question naming a
+# fiscal year can only be mapped to a column with the filing's own definition, usually printed on another page
+# (cover, MD&A, notes) that retrieval rarely shows the reader. These sentences are found deterministically and given
+# to the reader verbatim, with their pages; a document without such a sentence is unchanged.
+
+_MONTH = r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
+_DATE = rf"{_MONTH}\s+\d{{1,2}},?\s+(?:19|20)\d{{2}}"
+_LABEL = (r"(?:\bfiscal(?:\s+year)?\s+(?:19|20)\d{2}\b|\bFY\s?(?:19|20)?\d{2}\b"
+          r"|[“\"](?:fiscal\s+(?:year\s+)?)?(?:19|20)\d{2}[,]?[”\"])")
+_CUE = (r"(?:\brefer(?:s|red)?\s+to\b|\brepresent(?:s|ed)?\b|\breferences\s+to\b|\bmeans?\b|\bdesignated\b"
+        r"|\bconsist(?:s|ed)?\s+of\b|\bis\s+the\b|\bare\s+the\b)")
+_PERIOD = rf"(?:\b(?:ended|ending|end|to|through)\b[^.;]{{0,40}}?{_DATE})"  # "ended <date>", "from <date> to <date>"
+_CROSS_REFERENCE = re.compile(r"\brefer(?:s|red)?\s+to\s+(?:Item|Part|Note|our\s+(?:Annual|Quarterly)|the\s+(?:Annual|Quarterly)|"
+                              r"Form|Exhibit|Section|page)\b", re.I)
+
+
+def _sentences(text: str) -> list[str]:
+    flat = " ".join(text.split())
+    return [s.strip() for s in re.split(r"(?<=[a-z0-9)”\"])\.\s+(?=[A-Z“\"(])", flat) if s.strip()]
+
+
+def is_fiscal_definition(sentence: str) -> bool:
+    """A sentence linking fiscal-year labels to period dates (at most 90 words, not a cross-reference):
+    "<label> ... refer to / represent / are references to ... ended <date>", "<date> (<label>)", or a fiscal-period
+    table flattened into text ("fiscal ... 2024 February 1, 2025 ... 2023 February 3, 2024")."""
+    if len(sentence.split()) > 90 or _CROSS_REFERENCE.search(sentence):
+        return False
+    if re.search(r"\bfiscal\b", sentence, re.I) and len(re.findall(rf"(?<!\d)(?:19|20)\d{{2}}\s+{_DATE}", sentence)) >= 2:
+        return True  # a small table: "Fiscal Year Ended ... 2024 February 1, 2025 52  2023 February 3, 2024 53"
+    if not re.search(_LABEL, sentence, re.I) or not re.search(_DATE, sentence):
+        return False
+    return bool(re.search(rf"{_DATE}\s*\(\s*{_LABEL}", sentence, re.I)
+                or re.search(rf"{_LABEL}.{{0,200}}?{_CUE}.{{0,160}}?{_PERIOD}", sentence, re.I))
+
+
+def fiscal_period_definitions(page_texts: dict[int, str], limit: int = 3) -> list[tuple[int, str]]:
+    """Up to ``limit`` (3) defining sentences [(page, sentence)], those naming the most dates first, then by page."""
+    found, seen = [], set()
+    for page in sorted(page_texts):
+        for sentence in _sentences(page_texts[page] or ""):
+            if sentence not in seen and is_fiscal_definition(sentence):
+                seen.add(sentence)
+                found.append((page, sentence))
+    found.sort(key=lambda item: (-len(re.findall(_DATE, item[1])), item[0]))
+    return found[:limit]
+
+
+def fiscal_period_note(definitions: list[tuple[int, str]]) -> str | None:
+    """The reader's note: the document's own definitions, quoted with their pages, and how to use them."""
+    if not definitions:
+        return None
+    quoted = "\n".join(f'- p. {page}: "{sentence}"' for page, sentence in definitions)
+    return ("How this document names its fiscal years (quoted from the document):\n" + quoted + "\n"
+            "When the question names a fiscal year, use these definitions to find the column for that period: column "
+            "headers may show period-end dates, whose year can differ from the fiscal year's name.")

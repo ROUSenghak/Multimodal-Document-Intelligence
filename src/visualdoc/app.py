@@ -51,7 +51,9 @@ from typing import Any, Callable
 
 from .agent import AgentLimits, AgentResult, BudgetRefused, run_agent
 from .answering import LUNA_PROFILE, check_profiled_request, profiled_request_fingerprint
-from .documents import OCR_MIN_NATIVE_WORDS, extract_pages, get_page, open_pdf, page_text, render_pages, sha256_file
+from .documents import (OCR_MIN_NATIVE_WORDS, extract_pages, fiscal_period_definitions, fiscal_period_note, get_page,
+                        open_pdf, page_text,
+                        render_pages, sha256_file, text_layer_garbled)
 from .pipeline import B1Result, Budget, JsonlReplyCache, Step, answer_question_b1
 from .retrieval import BM25Index, CachedVisualIndex
 from .tools import ZoomResult, zoom_region
@@ -482,6 +484,7 @@ class B1App:
         self.documents: dict[str, Document] = {}
         self._texts: dict[str, dict[int, str]] = {}
         self._native: dict[str, dict[int, str]] = {}  # native text read by open_document, until page_texts() takes it
+        self._fiscal_notes: dict[str, str | None] = {}  # v1.3.0: the reader's fiscal-period note, per document
         self._indexes: OrderedDict[str, dict] = OrderedDict()  # a few documents' embeddings in memory
         self._thumbnails: OrderedDict[tuple[str, int], bytes] = OrderedDict()
 
@@ -514,10 +517,12 @@ class B1App:
                 # One pass over the native text layer (no OCR): the profile below, and the native text kept
                 # for page_texts(), which then runs OCR only on the pages that need it (v1.0.1; v1.0.0 read
                 # the native layer twice, once here through inspect_document and again for the page text).
-                native = [page_text(page, ocr_min_native_words=0) for page in pdf]
+                native = [page_text(page, ocr_min_native_words=0, ocr_garbled=False) for page in pdf]
         words = [item.native_words for item in native]
-        ocr_pages = tuple(i + 1 for i, count in enumerate(words) if count < OCR_MIN_NATIVE_WORDS)
-        born_digital = bool(words) and all(count >= OCR_MIN_NATIVE_WORDS for count in words)
+        # OCR: too few native words, or (v1.3.0, C6) an unreadable text layer.
+        ocr_pages = tuple(item.page for item in native
+                          if item.native_words < OCR_MIN_NATIVE_WORDS or text_layer_garbled(item.text))
+        born_digital = bool(words) and not ocr_pages
         document = Document(sha256, path, name, page_count, born_digital, ocr_pages)
         if sha256 not in self._texts:
             self._native[sha256] = {item.page: item.text for item in native if item.page not in ocr_pages}
@@ -573,6 +578,13 @@ class B1App:
                     texts = {number: texts[number] for number in range(1, document.page_count + 1)}
             self._texts[document.sha256] = texts
         return self._texts[document.sha256]
+
+    def fiscal_note(self, document: Document) -> str | None:
+        """The document's own fiscal-period definitions as a note for the reader (v1.3.0, C5); None when it has none."""
+        if document.sha256 not in self._fiscal_notes:
+            definitions = fiscal_period_definitions(self.page_texts(document))
+            self._fiscal_notes[document.sha256] = fiscal_period_note(definitions)
+        return self._fiscal_notes[document.sha256]
 
     def page_png(self, document: Document, page: int) -> bytes:
         """The 768-px page image the reader receives (for thumbnails); a few are kept in memory."""
@@ -726,7 +738,7 @@ class B1App:
         try:  # the pipeline opens no PDF itself: cached page text, and renders through page_png (PDF lock inside)
             result = answer_question_b1(document.path, question, create,
                                         primary_retriever=self.visual_retriever(document), k=k, budget=budget,
-                                        cache=self.cache, page_texts=texts,
+                                        cache=self.cache, page_texts=texts, reader_note=self.fiscal_note(document),
                                         render=lambda pages: {page: self.page_png(document, page) for page in pages})
         except ValueError as error:
             if "per-request ceiling" in str(error):
@@ -824,7 +836,7 @@ class B1App:
         remaining = round(self.session_ceiling_usd - self.spent_usd, 9) if self.live else None
         result = run_agent(question, environment, create, warm_pages=warm, retriever=retriever_name,
                            retrieval_fallback_reason=fallback, limits=self.agent_limits, max_usd=remaining,
-                           spend_guard=spend_guard, on_call=on_call, cancel=cancel,
+                           spend_guard=spend_guard, on_call=on_call, cancel=cancel, context_note=self.fiscal_note(document),
                            create_with_timeout=(lambda seconds: with_timeout(self.create, seconds)) if self.live else None)
         observed = round(result.cost_observed_usd, 9) if self.live else None
         if self.live and observed is not None:

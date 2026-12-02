@@ -243,6 +243,7 @@ def answer_question_b1(
     tessdata: str | Path | None = None,
     page_texts: Mapping[int, str] | None = None,
     render: Callable[[list[int]], Mapping[int, bytes]] | None = None,
+    reader_note: str | None = None,
 ) -> B1Result:
     """B1 policy: retrieve once, read once, verify once, all under ``budget``.
 
@@ -260,6 +261,9 @@ def answer_question_b1(
     pages)``'s images. The application passes its cached, lock-guarded renderer so that it need not
     hold its PDF lock for the whole question (the model call included). With both arguments, this
     function itself opens no PDF.
+
+    ``reader_note`` (v1.3.0, condition C5): text added after the question in the reader's request only (retrieval
+    uses the question alone), e.g. the document's own fiscal-period definitions. None leaves the request unchanged.
     """
     if not str(question).strip():
         raise ValueError("the question is empty")
@@ -310,7 +314,8 @@ def answer_question_b1(
     )
     if not kept:
         raise ValueError("even the best-ranked page image does not fit the reader context")
-    request = build_profiled_request(question, kept, profile=profile, contract=contract)
+    reader_question = question if not reader_note else f"{question}\n\n{reader_note}"
+    request = build_profiled_request(reader_question, kept, profile=profile, contract=contract)
     prompt_tokens, cost_upper = check_profiled_request(request, profile=profile, max_cost_usd=budget.max_usd)
     fingerprint = profiled_request_fingerprint(request)
 
