@@ -1,6 +1,6 @@
 {
  "experiment": "fiscal_dev_v1",
- "status": "draft",
+ "status": "approved",
  "date_drafted": "2026-12-02",
  "purpose": "Controlled development evaluation of fiscal-period interpretation: v1.1.0 (release) vs the v1.3.0 candidate (C5 the filing's own fiscal-year definitions given to the reader; C6 OCR for unreadable text layers).",
  "root_cause": {
@@ -3017,6 +3017,10 @@
   "no rerun because of results"
  ],
  "approval": {
-  "status": "pending"
+  "status": "approved",
+  "by": "owner",
+  "date": "2026-12-02",
+  "statement": "Approved. Run the controlled evaluation within the $1.50 budget and push the branch without merging.",
+  "spec_sha256": "b545d93cf1247f788d10e99364b3a6563bcf9ab00d1eb327330a5e816a573052"
  }
 }
