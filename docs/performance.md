@@ -211,3 +211,56 @@ v1.1.0 is recorded in `experiments/specs/app_v1.1.0.json`. It changes answers on
   - any non-inferiority statement;
   - performance on scanned filings (none was in the set);
   - an error rate low enough for unsupervised use. About one answer in five is wrong, mostly the wrong year, so a human must check the cited page.
+
+## 9. Fiscal-period interpretation: root cause and candidate v1.3.0 (branch `fix/fiscal-periods`; not merged)
+
+This investigation was offline, on development filings only. The acceptance set was not used: it only supplied the symptom reported in §7. Evidence and code: notebook 14 and `experiments/specs/fiscal_dev_v1.json`.
+
+**Where the error arises, stage by stage.**
+
+| Stage | Finding | Cause? |
+|---|---|---|
+| Extraction for the reader | The reader receives page images. Headers are legible: Torrid's columns read "February 1, 2025 \| February 3, 2024 \| January 28, 2023". | No |
+| Extraction for text-based steps | The text layer drops the months ("2025 2024 2023"). One filing in 11 (Five Below) has an unreadable text layer on 79 of 80 pages, which silently disables search fallback, the text tool, quote verification and calculator provenance. | Secondary |
+| Retrieval of the table | The right statement or MD&A table is retrieved. | No |
+| Retrieval of the definition | The defining page reached B1's 4 pages for 4 of 6 filings tested (ranks 3–5); for Macy's and Signet it ranked 29–44. | Contributes |
+| Table interpretation (reader) | The question names a fiscal year in the company's convention; the columns show period-end dates or their years. Conventions differ: Macy's, Gap, Kohl's, Torrid and Five Below name the year ended Feb 1, 2025 "2024"; Signet names it "Fiscal 2025"; Boot Barn's fiscal 2025 ends in March. Mapping a name to a column needs the filing's own definition. | **Yes** |
+| Agent reasoning | The agent could search for the definition, but nothing directs it to, and each search costs a call. | Contributes |
+| Calculator input | The calculator verifies that an operand is printed where quoted, not its period, which the model states. A wrong column passes every check. | Inherits |
+
+**Why the v1.2.0 period warning failed.** It read periods from text-layer year headers. These carry period-end years, so they cannot be mapped to fiscal names without the filing's definition.
+
+**Remedy: candidate v1.3.0.** No company-specific rule and no new model.
+
+- **C5, the filing's own definition for the reader.**
+  - At ingestion, up to 3 defining sentences are found deterministically. Three forms are recognised: "… refer to / represent … ended (or to) <date>"; "<date> (fiscal 2024)"; and a flattened fiscal-period table.
+  - They are quoted verbatim with their pages. B1 gets them after the question in its request, not in retrieval; the agent gets them in its first message.
+  - A filing without such a sentence gets a byte-identical request (tested).
+  - **Offline results:**
+    - notes on 8 of 11 development filings, every quoted sentence a genuine definition;
+    - none for Clorox, Mattel and Tractor Supply, whose headers already match their fiscal names;
+    - **0** false extractions on 20 MMLongBench-Doc development documents and 274 TAT-DQA dev documents.
+  - **Cost:** 87–289 extra prompt tokens per request on filings with a note.
+- **C6, OCR for unreadable text layers.**
+  - A page with more than 2 % of `# & ! @`, control or private-use characters is read by OCR.
+  - **Calibration on 2,591 non-test pages:** Five Below 78 of 80 pages flagged; no other page above 0.013. The margin is narrow (0.013 against 0.02).
+  - A wider character set flagged the mathematics slides of `ch2.pdf` and was rejected.
+  - **Cost:** OCR takes about 4 s per affected page, once per document (Five Below: 337 s at first opening).
+
+**Development set and controlled evaluation** (`fiscal_dev_v1`; approval pending).
+
+- **Material:**
+  - 11 public filings from companies outside every benchmark and the acceptance set, with mixed fiscal calendars;
+  - 66 questions: current and prior fiscal-year figures, balance-sheet items at fiscal year ends, a growth or ratio, and a date-phrased control.
+- **Gold answers.** Each is the printed value in the verified row and column of its page (65 mechanically, 1 on the page image). No benchmark label is used.
+- **At-risk questions.** 15 questions target a column whose displayed year differs from the asked fiscal year.
+- **Arms.** v1.1.0 vs the candidate × {B1, agent}: 264 cells, one GPU process, shared encoder, seeded order.
+- **Scoring.** The frozen S-F numeric rule. A period error is an answer equal to another period's value of the same row.
+- **Decision rule, fixed before any output.** Adopt C5 only if at-risk accuracy improves in both workflows (pooled exact sign test p < 0.05) and the controls' paired 95 % lower bound stays above −10 points.
+- **Budget.** Ceiling **$1.50 charged**; expected about $1.02 charged and $0.40 at list price.
+- **Limits.** 15 at-risk questions can only reveal a large effect; there is one replicate; the questions were written by Claude.
+
+**Dry run** (scripted model, no cost; 264/264 cells):
+- The candidate sent the note in exactly the 96 cells of the 8 filings with a definition. The reference never sent it.
+- An earlier dry run had exposed a harness bug: the reference folder shadowed the candidate package, so both arms ran v1.1.0. The worker now checks the modules it actually imported, not the files on disk.
+- The earlier live benchmark was not affected: its worker asserted the imported module's location before adding the reference path.
