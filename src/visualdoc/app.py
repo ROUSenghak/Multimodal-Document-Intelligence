@@ -51,9 +51,9 @@ from typing import Any, Callable
 
 from .agent import AgentLimits, AgentResult, BudgetRefused, run_agent
 from .answering import LUNA_PROFILE, check_profiled_request, profiled_request_fingerprint
-from .documents import (OCR_MIN_NATIVE_WORDS, extract_pages, fiscal_period_definitions, fiscal_period_note, get_page,
-                        open_pdf, page_text,
-                        render_pages, sha256_file, text_layer_garbled)
+from .documents import (OCR_MAX_WORKERS, OCR_MIN_NATIVE_WORDS, PageTextStore, fiscal_period_definitions,
+                        fiscal_period_note, ocr_page_texts, open_pdf, page_text, render_pages, sha256_file,
+                        text_layer_garbled)
 from .pipeline import B1Result, Budget, JsonlReplyCache, Step, answer_question_b1
 from .retrieval import BM25Index, CachedVisualIndex
 from .tools import ZoomResult, zoom_region
@@ -64,6 +64,7 @@ from .visual_index import (
     StoreQueryEncoder,
     VisualIndexStore,
     atomic_write_bytes,
+    cpu_quota,
     import_e5_document,
     import_e5_queries,
 )
@@ -444,6 +445,7 @@ class B1App:
         session_ceiling_usd: float = SESSION_CEILING_USD,
         max_pages: int = MAX_PDF_PAGES,
         max_upload_bytes: int = MAX_UPLOAD_BYTES,
+        ocr_workers: int | None = None,
     ):
         for name, value in (("per_request_ceiling_usd", per_request_ceiling_usd), ("session_ceiling_usd", session_ceiling_usd)):
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value < float("inf"):
@@ -457,6 +459,13 @@ class B1App:
         self.mode = "live" if self.live else "offline"
         self.data_dir = Path(data_dir)
         self.store = VisualIndexStore(self.data_dir / "visual_index")
+        # v1.3.1 (P5, P6): page texts stored on disk by PDF SHA-256 and text policy; OCR by a few processes, never
+        # more than the container's CPU quota (os.cpu_count() reports the host's CPUs, not the quota).
+        self.text_store = PageTextStore(self.data_dir / "page_text")
+        if ocr_workers is not None and (isinstance(ocr_workers, bool) or not isinstance(ocr_workers, int) or ocr_workers < 1):
+            raise ValueError("ocr_workers must be a positive integer")
+        self.ocr_workers = ocr_workers if ocr_workers is not None else min(OCR_MAX_WORKERS, cpu_quota())
+        self.text_stats: dict[str, dict[str, Any]] = {}  # per document: cache status, timings, OCR workers
         self.encoder = _LockedEncoder(encoder) if encoder is not None else None
         # The encoder condition this app's indexes must come from ("e5" unless a declared alternative is in use).
         self.encoder_condition = getattr(encoder, "condition", "e5") if encoder is not None else "e5"
@@ -483,7 +492,8 @@ class B1App:
         self._question = ""
         self.documents: dict[str, Document] = {}
         self._texts: dict[str, dict[int, str]] = {}
-        self._native: dict[str, dict[int, str]] = {}  # native text read by open_document, until page_texts() takes it
+        self._native: dict[str, list] = {}  # native pass of open_document (PageText per page), until page_texts() takes it
+        self._text_lock = threading.Lock()  # one extraction per document, even with several readers
         self._fiscal_notes: dict[str, str | None] = {}  # v1.3.0: the reader's fiscal-period note, per document
         self._indexes: OrderedDict[str, dict] = OrderedDict()  # a few documents' embeddings in memory
         self._thumbnails: OrderedDict[tuple[str, int], bytes] = OrderedDict()
@@ -507,6 +517,7 @@ class B1App:
         sha256 = sha256_file(path) if path.is_file() else None
         if sha256 in POOL_PDF_SHA256:  # a renamed copy of a hashed pool PDF
             raise PoolDocumentRefused(refusal)
+        started = time.perf_counter()
         with self._pdf_lock:
             with open_pdf(path) as pdf:  # clear errors for missing, corrupt or encrypted files
                 page_count = pdf.page_count
@@ -514,19 +525,29 @@ class B1App:
                     raise ValueError(f"{name} has no pages")
                 if page_count > self.max_pages:  # checked before any page text is read
                     raise ValueError(f"{name} has {page_count} pages; this app accepts up to {self.max_pages}")
-                # One pass over the native text layer (no OCR): the profile below, and the native text kept
-                # for page_texts(), which then runs OCR only on the pages that need it (v1.0.1; v1.0.0 read
-                # the native layer twice, once here through inspect_document and again for the page text).
-                native = [page_text(page, ocr_min_native_words=0, ocr_garbled=False) for page in pdf]
-        words = [item.native_words for item in native]
-        # OCR: too few native words, or (v1.3.0, C6) an unreadable text layer.
-        ocr_pages = tuple(item.page for item in native
-                          if item.native_words < OCR_MIN_NATIVE_WORDS or text_layer_garbled(item.text))
-        born_digital = bool(words) and not ocr_pages
+                # v1.3.1 (P5): a stored text for this content and text policy replaces the native pass and the OCR.
+                stored, status = (None, "in memory") if sha256 in self._texts else self.text_store.load(sha256, page_count)
+                native = None
+                if stored is None and sha256 not in self._texts:
+                    # One pass over the native text layer (no OCR): the profile below, and the native text kept
+                    # for page_texts(), which then runs OCR only on the pages that need it (v1.0.1).
+                    native = [page_text(page, ocr_min_native_words=0, ocr_garbled=False) for page in pdf]
+        if stored is not None:
+            ocr_pages = tuple(item.page for item in stored if item.ocr_used)
+            self._texts[sha256] = {item.page: item.text for item in stored}
+            self._native.pop(sha256, None)
+        elif native is not None:
+            # OCR: too few native words, or (v1.3.0, C6) an unreadable text layer.
+            ocr_pages = tuple(item.page for item in native
+                              if item.native_words < OCR_MIN_NATIVE_WORDS or text_layer_garbled(item.text))
+            self._native[sha256] = native
+        else:  # already extracted in this session
+            ocr_pages = self.documents[sha256].ocr_pages
+        born_digital = not ocr_pages
         document = Document(sha256, path, name, page_count, born_digital, ocr_pages)
-        if sha256 not in self._texts:
-            self._native[sha256] = {item.page: item.text for item in native if item.page not in ocr_pages}
         self.documents[document.sha256] = document
+        self.text_stats[sha256] = {"text_cache": status, "open_s": round(time.perf_counter() - started, 3),
+                                   "pages": page_count, "ocr_pages": len(ocr_pages)}
         return document
 
     def save_upload(self, data: bytes, filename: str) -> Document:
@@ -558,26 +579,38 @@ class B1App:
         return choices
 
     def page_texts(self, document: Document) -> dict[int, str]:
-        """Page text by the frozen policy (native layer, OCR below 30 words), computed once per document.
+        """Page text by the frozen policy (native layer; OCR below 30 words or, v1.3.0, a garbled layer), once per document.
 
-        Keyed by the document's SHA-256 (content, not path). It equals ``extract_pages(document.path)``:
-        native pages reuse the text read by ``open_document``; only pages under the OCR threshold are
-        read again, by the same ``page_text`` function.
+        Keyed by the document's SHA-256 (content, not path). It equals ``extract_pages(document.path)``: native pages
+        reuse the text read by ``open_document``; only the pages that need OCR are read again, by the same
+        ``page_text`` function, in up to ``ocr_workers`` processes (v1.3.1, P6). The result is stored on disk
+        (v1.3.1, P5) and read back by the next ``open_document`` of the same content under the same text policy.
         """
-        if document.sha256 not in self._texts:
-            native = self._native.pop(document.sha256, None)
-            with self._pdf_lock:
-                if native is None or len(native) + len(document.ocr_pages) != document.page_count:
-                    texts = {page.page: page.text for page in extract_pages(document.path)}
+        with self._text_lock:
+            if document.sha256 not in self._texts:
+                started = time.perf_counter()
+                native = self._native.pop(document.sha256, None)
+                stored, status = (None, "miss") if native is not None else \
+                    self.text_store.load(document.sha256, document.page_count)
+                if stored is not None:
+                    pages = stored
                 else:
-                    texts = dict(native)
-                    if document.ocr_pages:
-                        with open_pdf(document.path) as pdf:
-                            for number in document.ocr_pages:
-                                texts[number] = page_text(get_page(pdf, number)).text
-                    texts = {number: texts[number] for number in range(1, document.page_count + 1)}
-            self._texts[document.sha256] = texts
-        return self._texts[document.sha256]
+                    if native is None or len(native) != document.page_count:
+                        with self._pdf_lock, open_pdf(document.path) as pdf:
+                            native = [page_text(page, ocr_min_native_words=0, ocr_garbled=False) for page in pdf]
+                    need = [item.page for item in native
+                            if item.native_words < OCR_MIN_NATIVE_WORDS or text_layer_garbled(item.text)]
+                    native_s = time.perf_counter() - started
+                    ocr, workers = ({}, 0) if not need else ocr_page_texts(document.path, need, workers=self.ocr_workers)
+                    pages = [ocr.get(item.page, item) for item in native]
+                    self.text_store.save(document.sha256, pages)
+                    self.text_stats.setdefault(document.sha256, {}).update(
+                        {"ocr_s": round(time.perf_counter() - started - native_s, 3), "ocr_pages": len(need),
+                         "ocr_workers": workers})
+                self._texts[document.sha256] = {item.page: item.text for item in pages}
+                self.text_stats.setdefault(document.sha256, {}).update(
+                    {"page_texts_s": round(time.perf_counter() - started, 3), "text_cache_at_extraction": status})
+            return self._texts[document.sha256]
 
     def fiscal_note(self, document: Document) -> str | None:
         """The document's own fiscal-period definitions as a note for the reader (v1.3.0, C5); None when it has none."""
