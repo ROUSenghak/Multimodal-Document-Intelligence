@@ -1,5 +1,7 @@
 # Project progress log
 
+For the December 2 financial consolidation, selected demo version and current validation evidence, see the [finalization handoff](../FINALIZATION.md). The entries below record earlier checkpoints.
+
 The single place that records what is done, what is running, what each decision rests on, what has been spent, and what is still open. Newest entries first within each section. Dates are UTC+1.
 
 ## Status at a glance

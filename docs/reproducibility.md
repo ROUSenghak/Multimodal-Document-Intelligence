@@ -1,6 +1,6 @@
 # VisualDoc AI: reproducibility guide
 
-- **Date:** 2026-11-26.
+- **Updated** 2026-12-02.
 - **Audience:** anyone who wants to re-derive the reported results, regenerate the intermediate files, or understand what cannot be reproduced.
 - **Ground rules** (`AGENTS.md`): no paid call without the owner's explicit approval; never edit `experiments/frozen/`. The test pool has been used once, by the final evaluation: it may be reported, never used to tune a system (section 10).
 
@@ -20,7 +20,7 @@ Levels 1 and 2 are the default behaviour of the notebooks. Level 3 is never need
 
 ## 2. Environment
 
-**Platform.** Developed and tested on macOS on Apple Silicon (a fanless M1 with 8 GB of RAM). The virtual environment uses Python 3.12.6 (`.venv/pyvenv.cfg`); `pyproject.toml` requires Python ≥ 3.12.
+**Historical E0–E10 platform.** Developed and tested on macOS on Apple Silicon (a fanless M1 with 8 GB of RAM). The virtual environment uses Python 3.12.6 (`.venv/pyvenv.cfg`); `pyproject.toml` requires Python ≥ 3.12.
 
 ```bash
 python3.12 -m venv .venv
@@ -247,5 +247,29 @@ The **test pool** is every MMLongBench-Doc document outside the 20 used in devel
 1. **Report it, never tune on it.** No configuration may be chosen, adjusted or adopted because of a pool result. A1's held-out gain is a reason for a new experiment on new data, not for changing B1 (`experiments/frozen/final/README.md`).
 2. **No per-question error analysis on the pool**, beyond blind scoring adjudication of the 85 queued S-v2 items (`experiments/test_pool_ledger.md`, consequence 3).
 3. **Record anything seen.** The ledger lists every piece of pool information displayed or used, by level, including the final evaluation's steps and one pool reference answer that was quoted in deviation D2's text after the run. Inspect table schemas by column names only.
-4. **The application still refuses pool documents** by name (all 115 names) and, for one PDF, by SHA-256 (`docs/application.md` §4).
+4. **The application still refuses pool documents** by name (all 115 names) and, for one PDF, by SHA-256 (see `src/visualdoc/app.py`).
 5. **Do not re-run notebook 09's paid modes.** A second reader session on the pool would be a second use.
+
+## Financial evaluation and consolidation
+
+Use the existing Onyxia environments. The notebook kernel runs in `.venv`. The CUDA worker runs in `.venv-cu126` under the recorded `cuda-torch2.14` encoder condition. The historical Apple and Linux encoder results belong to their recorded conditions. Re-executing every live benchmark would consume used test sets and needlessly incur cost.
+
+| Notebook | Reproduction scope |
+|---|---|
+| 11, financial evaluation | Use the frozen tables and labelled evaluation in `fin_eval_v1_labels` for the published contrasts. The earlier unlabelled FinanceBench summary has unresolved judgments. The independent audit for the original run passed 31/31. |
+| 12, performance | The saved live and offline runs distinguish ingestion, index and QA times. Use the provenance correction in `perf_live_v1/PROVENANCE_CORRECTION.json` when identifying the imported source. |
+| 13, acceptance | `VISUALDOC_ACC_MODE=report` analyzes prior outputs. The independent filings are already consumed. |
+| 14, fiscal periods | `VISUALDOC_FDEV_MODE=report` reports the controlled comparison. The evaluated code used the 2% C6 threshold. The immutable deviation record explains the discrepancy. |
+| 15, consolidation | Check the per-page hashes in `consolidation_offline_v1/ingest.jsonl`, calculator cases/results and the diagnostic retrieval summary. The development cases were revised during rule development. |
+| 16, consolidation evaluation | Dry mode exercises the application with a scripted reader and development substitutes for the protected U items. The paid comparison requires separate approval. See [finalization record](../FINALIZATION.md) for the execution command, preconditions and observed artifacts. |
+
+From the repository root, verify every top-level frozen package without displaying any question, label or reply. The check on 2026-12-02 covered 406 entries across 29 manifests. It establishes local byte integrity relative to the committed manifests. It does not by itself replicate an empirical effect.
+
+```sh
+set -eu
+for manifest in experiments/frozen/*/SHA256SUMS; do
+    (cd "$(dirname "$manifest")" && sha256sum --check --quiet SHA256SUMS)
+done
+```
+
+All 12 module hashes in each version record matched the Git objects at `7cd1d0f` (v1.3.1) and `ee9e8e4` (v1.4.0). The final comparison must import those exact conditions. For a live result, inspect the run provenance, terminal event, planned order and unique completed cells, failure log, per-call model and fingerprint, and charged spend. Inspect the paired contrast and the full quoted rows for every flagged operand before releasing C7. Keep any later adjudication with the original output digest. The frozen protocol estimates $1.328 charged (about $0.491 observed) with a $2.00 charged ceiling. The 320 planned cells split into 152 unseen, 96 paraphrase and 72 scan comparisons.
