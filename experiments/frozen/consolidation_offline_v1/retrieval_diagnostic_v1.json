@@ -1,0 +1,869 @@
+{
+ "table": {
+  "hit@1": {
+   "ColQwen2 (B1)": 4,
+   "BM25": 4,
+   "RRF of both": 7
+  },
+  "hit@4": {
+   "ColQwen2 (B1)": 15,
+   "BM25": 21,
+   "RRF of both": 21
+  },
+  "hit@8": {
+   "ColQwen2 (B1)": 26,
+   "BM25": 33,
+   "RRF of both": 43
+  },
+  "hit@16": {
+   "ColQwen2 (B1)": 45,
+   "BM25": 49,
+   "RRF of both": 55
+  },
+  "median rank": {
+   "ColQwen2 (B1)": 11,
+   "BM25": 8,
+   "RRF of both": 6
+  }
+ },
+ "rrf_vs_colqwen2": {
+  "hit@4 ColQwen2": 15,
+  "hit@4 RRF": 21,
+  "fixed / broken": "9 / 3",
+  "difference": 0.091,
+  "filing-clustered 95% CI": [
+   -0.015,
+   0.197
+  ]
+ },
+ "per_doc": [
+  {
+   "doc": "bootbarn_fy2025_10k",
+   "pages": 125,
+   "n": 6,
+   "colqwen2_hit4": 1,
+   "bm25_hit4": 4,
+   "colqwen2_median_rank": 20.0,
+   "bm25_median_rank": 3.0
+  },
+  {
+   "doc": "clorox_fy2024_ar",
+   "pages": 59,
+   "n": 6,
+   "colqwen2_hit4": 4,
+   "bm25_hit4": 4,
+   "colqwen2_median_rank": 3.5,
+   "bm25_median_rank": 3.0
+  },
+  {
+   "doc": "fivebelow_fy2024_ar",
+   "pages": 84,
+   "n": 6,
+   "colqwen2_hit4": 1,
+   "bm25_hit4": 3,
+   "colqwen2_median_rank": 12.0,
+   "bm25_median_rank": 5.0
+  },
+  {
+   "doc": "gap_fy2024_ars",
+   "pages": 90,
+   "n": 6,
+   "colqwen2_hit4": 2,
+   "bm25_hit4": 2,
+   "colqwen2_median_rank": 5.5,
+   "bm25_median_rank": 7.0
+  },
+  {
+   "doc": "kohls_fy2024_10k",
+   "pages": 120,
+   "n": 6,
+   "colqwen2_hit4": 1,
+   "bm25_hit4": 3,
+   "colqwen2_median_rank": 12.5,
+   "bm25_median_rank": 4.5
+  },
+  {
+   "doc": "macys_fy2024_10k",
+   "pages": 85,
+   "n": 6,
+   "colqwen2_hit4": 2,
+   "bm25_hit4": 0,
+   "colqwen2_median_rank": 5.5,
+   "bm25_median_rank": 10.5
+  },
+  {
+   "doc": "mattel_2023_10k",
+   "pages": 114,
+   "n": 6,
+   "colqwen2_hit4": 0,
+   "bm25_hit4": 1,
+   "colqwen2_median_rank": 66.5,
+   "bm25_median_rank": 15.5
+  },
+  {
+   "doc": "signet_fy2025_ar",
+   "pages": 126,
+   "n": 6,
+   "colqwen2_hit4": 1,
+   "bm25_hit4": 1,
+   "colqwen2_median_rank": 11.5,
+   "bm25_median_rank": 14.0
+  },
+  {
+   "doc": "starbucks_fy2024_ar",
+   "pages": 109,
+   "n": 6,
+   "colqwen2_hit4": 1,
+   "bm25_hit4": 1,
+   "colqwen2_median_rank": 22.0,
+   "bm25_median_rank": 11.5
+  },
+  {
+   "doc": "torrid_fy2024_ar",
+   "pages": 103,
+   "n": 6,
+   "colqwen2_hit4": 0,
+   "bm25_hit4": 0,
+   "colqwen2_median_rank": 12.0,
+   "bm25_median_rank": 17.5
+  },
+  {
+   "doc": "tractorsupply_2024_ar",
+   "pages": 100,
+   "n": 6,
+   "colqwen2_hit4": 2,
+   "bm25_hit4": 2,
+   "colqwen2_median_rank": 11.0,
+   "bm25_median_rank": 5.5
+  }
+ ],
+ "spearman_pages_hit4": -0.589,
+ "questions": [
+  {
+   "id": "bootbarn-1",
+   "doc": "bootbarn_fy2025_10k",
+   "pages": 125,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 37,
+   "bm25_rank": 2,
+   "rrf_rank": 10,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "bootbarn-2",
+   "doc": "bootbarn_fy2025_10k",
+   "pages": 125,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 37,
+   "bm25_rank": 1,
+   "rrf_rank": 6,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "bootbarn-3",
+   "doc": "bootbarn_fy2025_10k",
+   "pages": 125,
+   "type": "balance",
+   "at_risk": false,
+   "colqwen2_rank": 15,
+   "bm25_rank": 5,
+   "rrf_rank": 5,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "bootbarn-4",
+   "doc": "bootbarn_fy2025_10k",
+   "pages": 125,
+   "type": "balance",
+   "at_risk": false,
+   "colqwen2_rank": 11,
+   "bm25_rank": 8,
+   "rrf_rank": 3,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "bootbarn-5",
+   "doc": "bootbarn_fy2025_10k",
+   "pages": 125,
+   "type": "computation",
+   "at_risk": false,
+   "colqwen2_rank": 25,
+   "bm25_rank": 1,
+   "rrf_rank": 6,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "bootbarn-6",
+   "doc": "bootbarn_fy2025_10k",
+   "pages": 125,
+   "type": "control",
+   "at_risk": false,
+   "colqwen2_rank": 3,
+   "bm25_rank": 4,
+   "rrf_rank": 2,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "clorox-1",
+   "doc": "clorox_fy2024_ar",
+   "pages": 59,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 3,
+   "bm25_rank": 5,
+   "rrf_rank": 3,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "clorox-2",
+   "doc": "clorox_fy2024_ar",
+   "pages": 59,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 1,
+   "bm25_rank": 3,
+   "rrf_rank": 1,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "clorox-3",
+   "doc": "clorox_fy2024_ar",
+   "pages": 59,
+   "type": "balance",
+   "at_risk": false,
+   "colqwen2_rank": 10,
+   "bm25_rank": 2,
+   "rrf_rank": 3,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "clorox-4",
+   "doc": "clorox_fy2024_ar",
+   "pages": 59,
+   "type": "balance",
+   "at_risk": false,
+   "colqwen2_rank": 4,
+   "bm25_rank": 3,
+   "rrf_rank": 3,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "clorox-5",
+   "doc": "clorox_fy2024_ar",
+   "pages": 59,
+   "type": "computation",
+   "at_risk": false,
+   "colqwen2_rank": 8,
+   "bm25_rank": 20,
+   "rrf_rank": 8,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "clorox-6",
+   "doc": "clorox_fy2024_ar",
+   "pages": 59,
+   "type": "control",
+   "at_risk": false,
+   "colqwen2_rank": 3,
+   "bm25_rank": 2,
+   "rrf_rank": 2,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "fivebelow-1",
+   "doc": "fivebelow_fy2024_ar",
+   "pages": 84,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 18,
+   "bm25_rank": 3,
+   "rrf_rank": 5,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "fivebelow-2",
+   "doc": "fivebelow_fy2024_ar",
+   "pages": 84,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 11,
+   "bm25_rank": 2,
+   "rrf_rank": 2,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "fivebelow-3",
+   "doc": "fivebelow_fy2024_ar",
+   "pages": 84,
+   "type": "balance",
+   "at_risk": true,
+   "colqwen2_rank": 13,
+   "bm25_rank": 6,
+   "rrf_rank": 4,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "fivebelow-4",
+   "doc": "fivebelow_fy2024_ar",
+   "pages": 84,
+   "type": "balance",
+   "at_risk": true,
+   "colqwen2_rank": 8,
+   "bm25_rank": 17,
+   "rrf_rank": 9,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "fivebelow-5",
+   "doc": "fivebelow_fy2024_ar",
+   "pages": 84,
+   "type": "computation",
+   "at_risk": false,
+   "colqwen2_rank": 18,
+   "bm25_rank": 19,
+   "rrf_rank": 18,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "fivebelow-6",
+   "doc": "fivebelow_fy2024_ar",
+   "pages": 84,
+   "type": "control",
+   "at_risk": false,
+   "colqwen2_rank": 1,
+   "bm25_rank": 4,
+   "rrf_rank": 2,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "gap-1",
+   "doc": "gap_fy2024_ars",
+   "pages": 90,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 5,
+   "bm25_rank": 9,
+   "rrf_rank": 5,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "gap-2",
+   "doc": "gap_fy2024_ars",
+   "pages": 90,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 6,
+   "bm25_rank": 5,
+   "rrf_rank": 3,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "gap-3",
+   "doc": "gap_fy2024_ars",
+   "pages": 90,
+   "type": "balance",
+   "at_risk": true,
+   "colqwen2_rank": 23,
+   "bm25_rank": 11,
+   "rrf_rank": 11,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "gap-4",
+   "doc": "gap_fy2024_ars",
+   "pages": 90,
+   "type": "balance",
+   "at_risk": true,
+   "colqwen2_rank": 14,
+   "bm25_rank": 20,
+   "rrf_rank": 11,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "gap-5",
+   "doc": "gap_fy2024_ars",
+   "pages": 90,
+   "type": "computation",
+   "at_risk": true,
+   "colqwen2_rank": 3,
+   "bm25_rank": 3,
+   "rrf_rank": 1,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "gap-6",
+   "doc": "gap_fy2024_ars",
+   "pages": 90,
+   "type": "control",
+   "at_risk": false,
+   "colqwen2_rank": 2,
+   "bm25_rank": 1,
+   "rrf_rank": 1,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "kohls-1",
+   "doc": "kohls_fy2024_10k",
+   "pages": 120,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 31,
+   "bm25_rank": 5,
+   "rrf_rank": 8,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "kohls-2",
+   "doc": "kohls_fy2024_10k",
+   "pages": 120,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 16,
+   "bm25_rank": 4,
+   "rrf_rank": 6,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "kohls-3",
+   "doc": "kohls_fy2024_10k",
+   "pages": 120,
+   "type": "balance",
+   "at_risk": true,
+   "colqwen2_rank": 9,
+   "bm25_rank": 2,
+   "rrf_rank": 1,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "kohls-4",
+   "doc": "kohls_fy2024_10k",
+   "pages": 120,
+   "type": "balance",
+   "at_risk": true,
+   "colqwen2_rank": 6,
+   "bm25_rank": 5,
+   "rrf_rank": 3,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "kohls-5",
+   "doc": "kohls_fy2024_10k",
+   "pages": 120,
+   "type": "computation",
+   "at_risk": false,
+   "colqwen2_rank": 27,
+   "bm25_rank": 21,
+   "rrf_rank": 17,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "kohls-6",
+   "doc": "kohls_fy2024_10k",
+   "pages": 120,
+   "type": "control",
+   "at_risk": false,
+   "colqwen2_rank": 2,
+   "bm25_rank": 2,
+   "rrf_rank": 2,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "macys-1",
+   "doc": "macys_fy2024_10k",
+   "pages": 85,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 11,
+   "bm25_rank": 10,
+   "rrf_rank": 9,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "macys-2",
+   "doc": "macys_fy2024_10k",
+   "pages": 85,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 6,
+   "bm25_rank": 11,
+   "rrf_rank": 6,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "macys-3",
+   "doc": "macys_fy2024_10k",
+   "pages": 85,
+   "type": "balance",
+   "at_risk": true,
+   "colqwen2_rank": 9,
+   "bm25_rank": 17,
+   "rrf_rank": 7,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "macys-4",
+   "doc": "macys_fy2024_10k",
+   "pages": 85,
+   "type": "balance",
+   "at_risk": true,
+   "colqwen2_rank": 3,
+   "bm25_rank": 9,
+   "rrf_rank": 6,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "macys-5",
+   "doc": "macys_fy2024_10k",
+   "pages": 85,
+   "type": "computation",
+   "at_risk": true,
+   "colqwen2_rank": 5,
+   "bm25_rank": 28,
+   "rrf_rank": 12,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "macys-6",
+   "doc": "macys_fy2024_10k",
+   "pages": 85,
+   "type": "control",
+   "at_risk": false,
+   "colqwen2_rank": 2,
+   "bm25_rank": 5,
+   "rrf_rank": 1,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "mattel-1",
+   "doc": "mattel_2023_10k",
+   "pages": 114,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 92,
+   "bm25_rank": 19,
+   "rrf_rank": 43,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "mattel-2",
+   "doc": "mattel_2023_10k",
+   "pages": 114,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 85,
+   "bm25_rank": 17,
+   "rrf_rank": 43,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "mattel-3",
+   "doc": "mattel_2023_10k",
+   "pages": 114,
+   "type": "balance",
+   "at_risk": false,
+   "colqwen2_rank": 64,
+   "bm25_rank": 13,
+   "rrf_rank": 33,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "mattel-4",
+   "doc": "mattel_2023_10k",
+   "pages": 114,
+   "type": "balance",
+   "at_risk": false,
+   "colqwen2_rank": 30,
+   "bm25_rank": 14,
+   "rrf_rank": 12,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "mattel-5",
+   "doc": "mattel_2023_10k",
+   "pages": 114,
+   "type": "computation",
+   "at_risk": false,
+   "colqwen2_rank": 69,
+   "bm25_rank": 41,
+   "rrf_rank": 58,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "mattel-6",
+   "doc": "mattel_2023_10k",
+   "pages": 114,
+   "type": "control",
+   "at_risk": false,
+   "colqwen2_rank": 8,
+   "bm25_rank": 2,
+   "rrf_rank": 2,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "signet-1",
+   "doc": "signet_fy2025_ar",
+   "pages": 126,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 11,
+   "bm25_rank": 14,
+   "rrf_rank": 7,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "signet-2",
+   "doc": "signet_fy2025_ar",
+   "pages": 126,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 8,
+   "bm25_rank": 18,
+   "rrf_rank": 5,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "signet-3",
+   "doc": "signet_fy2025_ar",
+   "pages": 126,
+   "type": "balance",
+   "at_risk": false,
+   "colqwen2_rank": 20,
+   "bm25_rank": 14,
+   "rrf_rank": 7,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "signet-4",
+   "doc": "signet_fy2025_ar",
+   "pages": 126,
+   "type": "balance",
+   "at_risk": false,
+   "colqwen2_rank": 21,
+   "bm25_rank": 14,
+   "rrf_rank": 7,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "signet-5",
+   "doc": "signet_fy2025_ar",
+   "pages": 126,
+   "type": "computation",
+   "at_risk": false,
+   "colqwen2_rank": 12,
+   "bm25_rank": 61,
+   "rrf_rank": 30,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "signet-6",
+   "doc": "signet_fy2025_ar",
+   "pages": 126,
+   "type": "control",
+   "at_risk": false,
+   "colqwen2_rank": 1,
+   "bm25_rank": 3,
+   "rrf_rank": 1,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "starbucks-1",
+   "doc": "starbucks_fy2024_ar",
+   "pages": 109,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 10,
+   "bm25_rank": 10,
+   "rrf_rank": 8,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "starbucks-2",
+   "doc": "starbucks_fy2024_ar",
+   "pages": 109,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 4,
+   "bm25_rank": 4,
+   "rrf_rank": 5,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "starbucks-3",
+   "doc": "starbucks_fy2024_ar",
+   "pages": 109,
+   "type": "balance",
+   "at_risk": false,
+   "colqwen2_rank": 59,
+   "bm25_rank": 25,
+   "rrf_rank": 43,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "starbucks-4",
+   "doc": "starbucks_fy2024_ar",
+   "pages": 109,
+   "type": "balance",
+   "at_risk": false,
+   "colqwen2_rank": 26,
+   "bm25_rank": 25,
+   "rrf_rank": 19,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "starbucks-5",
+   "doc": "starbucks_fy2024_ar",
+   "pages": 109,
+   "type": "computation",
+   "at_risk": false,
+   "colqwen2_rank": 18,
+   "bm25_rank": 13,
+   "rrf_rank": 13,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "starbucks-6",
+   "doc": "starbucks_fy2024_ar",
+   "pages": 109,
+   "type": "control",
+   "at_risk": false,
+   "colqwen2_rank": 32,
+   "bm25_rank": 10,
+   "rrf_rank": 15,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "torrid-1",
+   "doc": "torrid_fy2024_ar",
+   "pages": 103,
+   "type": "income",
+   "at_risk": true,
+   "colqwen2_rank": 13,
+   "bm25_rank": 13,
+   "rrf_rank": 9,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "torrid-2",
+   "doc": "torrid_fy2024_ar",
+   "pages": 103,
+   "type": "income",
+   "at_risk": true,
+   "colqwen2_rank": 11,
+   "bm25_rank": 14,
+   "rrf_rank": 8,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "torrid-3",
+   "doc": "torrid_fy2024_ar",
+   "pages": 103,
+   "type": "balance",
+   "at_risk": true,
+   "colqwen2_rank": 11,
+   "bm25_rank": 21,
+   "rrf_rank": 10,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "torrid-4",
+   "doc": "torrid_fy2024_ar",
+   "pages": 103,
+   "type": "balance",
+   "at_risk": true,
+   "colqwen2_rank": 24,
+   "bm25_rank": 46,
+   "rrf_rank": 31,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "torrid-5",
+   "doc": "torrid_fy2024_ar",
+   "pages": 103,
+   "type": "computation",
+   "at_risk": true,
+   "colqwen2_rank": 15,
+   "bm25_rank": 27,
+   "rrf_rank": 17,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "torrid-6",
+   "doc": "torrid_fy2024_ar",
+   "pages": 103,
+   "type": "control",
+   "at_risk": false,
+   "colqwen2_rank": 7,
+   "bm25_rank": 5,
+   "rrf_rank": 2,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "tractorsupply-1",
+   "doc": "tractorsupply_2024_ar",
+   "pages": 100,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 8,
+   "bm25_rank": 6,
+   "rrf_rank": 6,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "tractorsupply-2",
+   "doc": "tractorsupply_2024_ar",
+   "pages": 100,
+   "type": "income",
+   "at_risk": false,
+   "colqwen2_rank": 4,
+   "bm25_rank": 7,
+   "rrf_rank": 5,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "tractorsupply-3",
+   "doc": "tractorsupply_2024_ar",
+   "pages": 100,
+   "type": "balance",
+   "at_risk": false,
+   "colqwen2_rank": 18,
+   "bm25_rank": 3,
+   "rrf_rank": 5,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "tractorsupply-4",
+   "doc": "tractorsupply_2024_ar",
+   "pages": 100,
+   "type": "balance",
+   "at_risk": false,
+   "colqwen2_rank": 15,
+   "bm25_rank": 5,
+   "rrf_rank": 6,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "tractorsupply-5",
+   "doc": "tractorsupply_2024_ar",
+   "pages": 100,
+   "type": "computation",
+   "at_risk": false,
+   "colqwen2_rank": 14,
+   "bm25_rank": 13,
+   "rrf_rank": 11,
+   "b1_top4_matches": true
+  },
+  {
+   "id": "tractorsupply-6",
+   "doc": "tractorsupply_2024_ar",
+   "pages": 100,
+   "type": "control",
+   "at_risk": false,
+   "colqwen2_rank": 1,
+   "bm25_rank": 1,
+   "rrf_rank": 1,
+   "b1_top4_matches": true
+  }
+ ]
+}
