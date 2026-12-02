@@ -344,3 +344,9 @@ C5 and C6 were assessed separately. No question of `fiscal_dev_v1` was re-run or
 - Cost: about 4 s of OCR per affected page at first opening (Five Below: 326 s sequentially). §10 addresses this cost.
 
 **Not adopted:** v1.2.0's period-column warning (PR #4). It caught 0 of 30 acceptance errors, and C5 addresses the same cause. No new evidence supports it.
+
+## 10. v1.3.1 ingestion and demo performance
+
+Notebook 15 measured 11 development filings in fresh processes. The extractor, sequential cold, parallel cold and reopened arms produced a single identical text digest per filing. Median time to first-ready across filings was 3.651 s sequential, 3.621 s parallel and 0.055 s reopened. Most filings have little OCR work. Five Below, with 82 OCR pages, took 330.326 s sequential and 85.494 s parallel (3.86×), then 0.050 s reopened. CPU time shifted into the children (329.77 s total child CPU). Peak RSS was 124 MB for the parallel parent and 143 MB for its largest child. These per-process maxima cannot establish simultaneous total memory. [Frozen ingestion measurements](../experiments/frozen/consolidation_offline_v1/README.md)
+
+On December 2 the browser demo accepted the independent five-page Harbor Works fixture in 0.41 s. Visual indexing initially exhausted the shared GPU allocation. Keyword fallback remained available. With the GPU free, the index took 10.69 s. The first visual query completed in 2.38 s and subsequent browser turns took about 0.82–0.89 s. These observations include local retrieval and a scripted offline reader. For actual paid latency, the historical v1.3.0 fiscal run gave median/p95 of 2.03/4.18 s for B1 and 5.40/17.5 s for the agent. The runs have different documents and measurement boundaries. [Fiscal evaluation](../experiments/frozen/fiscal_dev_v1/README.md) · [Current demo checks](../FINALIZATION.md)
