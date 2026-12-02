@@ -325,3 +325,22 @@ This investigation was offline, on development filings only. The acceptance set 
 - Lower dpi: changes the text.
 - Lazy per-page OCR: C5's definition search and the text tools need every page.
 - Overlapping OCR with the GPU index build: more concurrency for less gain than (1) and (2).
+
+### 9.3 Assessment and adoption (2026-12-02, branch `consolidation/v1.4`; not merged)
+
+C5 and C6 were assessed separately. No question of `fiscal_dev_v1` was re-run or used to tune either condition.
+
+**C5, the filing's fiscal-year definitions: adopted.**
+- Evidence: the pre-registered decision rule was met (§9.1). On the 7 filings where only C5 acted, at-risk accuracy rose in both workflows (B1 2 fixed / 0 broken, agent 5 / 0), with controls flat.
+- Strength: one replicate and 15 at-risk questions. The agent's effect exceeds the measured run-to-run noise (about 6 % of verdicts); B1's effect (2 / 0) is small on its own.
+- Cost: +2 % charged, 87–298 prompt tokens, only on filings with a definition. A filing without one gets a byte-identical request.
+- Residual errors are limitations, not tuning targets: 3 agent period errors with a correct note (Torrid ×2, Macy's), and 1 new B1 period error on a control (Kohl's, where the note is a flattened table with trailing text).
+
+**C6, OCR for unreadable text layers: adopted, on a different ground.**
+- No accuracy effect: 0 of 12 Five Below verdict pairs changed. The reader works from page images, which were legible in both versions.
+- Benefit: text-based steps work again on a garbled filing. Calculator verification on Five Below went from 0 verified / 4 refused to 2 verified / 2 refused, and the search fallback and the text tool get real text.
+- Risk: the threshold rests on one positive filing, with a narrow margin (highest clean page 0.0127, rule 0.02, lowest garbled page 0.025). A false positive replaces a clean page's text layer by OCR of the same page: slower, and possibly a different text, but not unreadable. A garbled page that falls below 2 % stays garbled, as in v1.1.0.
+- The spec's prose says 5 %; the evaluated code used 2 %. A 5 % rule would have caught 20 of 78 garbled pages (`experiments/specs/fiscal_dev_v1_deviations.md`).
+- Cost: about 4 s of OCR per affected page at first opening (Five Below: 326 s sequentially). §10 addresses this cost.
+
+**Not adopted:** v1.2.0's period-column warning (PR #4). It caught 0 of 30 acceptance errors, and C5 addresses the same cause. No new evidence supports it.
