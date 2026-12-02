@@ -264,7 +264,7 @@ def test_a_failed_pass_does_not_keep_its_model_alive(tmp_path):
 
 def test_the_v1_0_1_record_matches_its_commit_and_the_working_tree_is_the_latest_record():
     """Each code version is recorded (experiments/specs/app_v*.json). v1.0.1 is checked at its commit; the working
-    tree must equal the latest record (v1.4.0 candidate on this branch), so a further change needs a new record."""
+    tree backend matches the candidate. A presentation-only revision has a separate hash record."""
     import hashlib
     import subprocess
     from conftest import REPO_ROOT
@@ -275,5 +275,12 @@ def test_the_v1_0_1_record_matches_its_commit_and_the_working_tree_is_the_latest
                               capture_output=True).stdout
         assert hashlib.sha256(blob).hexdigest() == expected, path
     latest = json.loads((REPO_ROOT / "experiments" / "specs" / "app_v1.4.0.json").read_text())
+    demo = json.loads((REPO_ROOT / "experiments" / "specs" / "demo_ui_v1.json").read_text())
     for path, expected in latest["code_sha256"].items():
+        if path == "src/visualdoc/streamlit_app.py":
+            # The frozen candidate included this UI. Check its original bytes and the revised demo view.
+            historical = subprocess.check_output(["git", "-C", str(REPO_ROOT), "show",
+                                                  f"{demo['candidate_commit']}:{path}"])
+            assert hashlib.sha256(historical).hexdigest() == expected
+            expected = demo["ui_sha256"]
         assert hashlib.sha256((REPO_ROOT / path).read_bytes()).hexdigest() == expected, path

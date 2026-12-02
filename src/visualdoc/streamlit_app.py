@@ -310,7 +310,7 @@ def view_of(answer: AppAnswer | AgentAnswer) -> dict[str, Any]:
                  threshold=r.grounding.threshold, numeric_support=r.grounding.numeric_support,
                  citations_ok=r.citations.ok, invalid=list(r.citations.invalid), pages_read=list(r.supplied_pages),
                  retriever=r.retriever, fallback_reason=r.fallback_reason, calculation=None, warnings=[],
-                 calls=0 if r.cache_hit else 1, cache_hit=r.cache_hit)
+                 calls=0 if answer.offline or r.cache_hit else 1, cache_hit=r.cache_hit)
         if any(page in answer.document.ocr_pages for page in reply.cited_pages):
             v["warnings"].append("a cited page is scanned: its text comes from OCR and may contain errors")
     else:
@@ -322,7 +322,7 @@ def view_of(answer: AppAnswer | AgentAnswer) -> dict[str, Any]:
                  citations_ok=bool(r.citations.get("ok")), invalid=list(r.citations.get("invalid", [])),
                  pages_read=list(r.pages_seen), retriever=r.retriever, fallback_reason=r.retrieval_fallback_reason,
                  calculation=r.calculations.get(r.calculation_id) if r.calculation_id else None,
-                 warnings=list(r.warnings), calls=r.calls, cache_hit=False)
+                 warnings=list(r.warnings), calls=0 if answer.offline else r.calls, cache_hit=False)
     v["evidence"] = [(page, quote, scores[i] if i < len(scores) else None) for i, (page, quote) in enumerate(evidence)]
     v["offline"] = answer.offline
     if answer.offline:
@@ -590,7 +590,7 @@ def sidebar(app: B1App, samples: dict[str, tuple[Path, list[str]]]) -> Document 
                        f"{usd(app.session_ceiling_usd, 2)}, all browser sessions together.")
         else:
             st.badge("Offline", color="orange")
-            st.caption("No model is called. Retrieval and checks run; answers are placeholders.")
+            st.caption("Retrieval runs locally. The answer model is offline.")
     return document
 
 
@@ -723,8 +723,8 @@ def render_answer(app: B1App, document: Document, turn: dict[str, Any], v: dict[
     state = v["state"]
     marks = located_quotes(v, document)
     if state == "placeholder":
-        st.info("**Offline placeholder.** No model was called, so there is no answer. Retrieval ran: these are the "
-                "pages the model would read.")
+        st.info("**Offline placeholder.** The answer model is offline. These are the "
+                "pages retrieved for this question.")
         pages, label = v["pages_read"], "Pages read"
     elif state == "error":
         error = str(v["error"] or "")
@@ -891,7 +891,7 @@ def trace_tab(app: B1App, answer: AppAnswer | AgentAnswer) -> None:
                      hide_index=True, width="stretch")
         return
     r = answer.result
-    st.caption(f"Warm start: B1's top {len(r.warm_pages)} pages {r.warm_pages} · {r.calls}/{r.limits.max_calls} calls · "
+    st.caption(f"Warm start: B1's top {len(r.warm_pages)} pages {r.warm_pages} · {r.calls}/{r.limits.max_calls} reader steps · "
                f"{r.searches} searches" + (" · forced finish" if r.forced_finish else "") +
                (f" · stopped: {md(r.aborted)}" if r.aborted else ""))
     for step in r.steps:
@@ -1004,7 +1004,7 @@ def cost_tab(turn: dict[str, Any], answer: AppAnswer | AgentAnswer) -> None:
                  {"item": "request fingerprint", "value": r.request_fingerprint[:16]}]
     else:
         r = answer.result
-        rows += [{"item": "model calls", "value": f"{r.calls} / {r.limits.max_calls}"},
+        rows += [{"item": "model calls", "value": f"{0 if answer.offline else r.calls} / {r.limits.max_calls}"},
                  {"item": "episode cost bound / observed (USD)",
                   "value": f"${r.cost_upper_usd:.4f} / ${r.cost_observed_usd:.4f}"},
                  {"item": "episode cap (USD)", "value": r.limits.episode_cap_usd},

@@ -1,17 +1,33 @@
 #!/usr/bin/env bash
-# Start the VisualDoc AI Streamlit demo (GPU environment .venv-cu126).
-#   scripts/run_demo.sh                    offline (no model call; answers are placeholders)
-#   VISUALDOC_LIVE=1 scripts/run_demo.sh   live (paid; needs OPENAI_API_KEY exported)
+# Start the selected financial application. Pass a CLI subcommand (e.g. ask)
+# to run the same backend without the browser.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-PORT="${PORT:-8501}"
-export PYTHONPATH=src
-export OPENAI_BASE_URL="${OPENAI_BASE_URL:-https://api.openai.com/v1}"   # the Datalab exports it empty
-if [ -n "${VSCODE_PROXY_URI:-}" ]; then
-  echo "Open: ${VSCODE_PROXY_URI//\{\{port\}\}/$PORT}"
-else
-  echo "Open: http://localhost:$PORT"
+project_dir=$PWD
+revision=7cd1d0fa772ac496436d09d8c3fadfc35c6c0f44
+# Notebook 16 measures the working-tree candidate. Isolate the demo so the
+# unvalidated calculator cannot silently enter the public application.
+runtime=$(mktemp -d)
+trap 'rm -rf -- "$runtime"' EXIT
+git archive "$revision" src/visualdoc | tar -x -C "$runtime"
+ln -s "$project_dir/data" "$runtime/data"
+ln -s "$project_dir/resources" "$runtime/resources"
+export PYTHONPATH="$runtime/src"
+export OPENAI_BASE_URL="${OPENAI_BASE_URL:-https://api.openai.com/v1}"
+echo 'Financial application v1.3.1 (7cd1d0f)' >&2
+if (( $# )); then
+  .venv-cu126/bin/python -m visualdoc.app "$@"
+  exit
 fi
-# XSRF/CORS checks are off because the Datalab's authenticated VS Code proxy rewrites the origin.
-exec .venv-cu126/bin/streamlit run src/visualdoc/streamlit_app.py --server.port "$PORT" --server.headless true \
-  --server.enableCORS false --server.enableXsrfProtection false --browser.gatherUsageStats false
+# Presentation changes do not change the pinned backend imports.
+cp src/visualdoc/streamlit_app.py "$runtime/src/visualdoc/streamlit_app.py"
+port=${PORT:-8501}
+if [[ -n "${VSCODE_PROXY_URI:-}" ]]; then
+  echo "Open: ${VSCODE_PROXY_URI//\{\{port\}\}/$port}"
+else
+  echo "Open: http://127.0.0.1:$port"
+fi
+# The authenticated VS Code port proxy connects to loopback. Keep the port local.
+.venv-cu126/bin/streamlit run "$runtime/src/visualdoc/streamlit_app.py" \
+  --server.port "$port" --server.address 127.0.0.1 --server.headless true \
+  --server.maxUploadSize 50 --browser.gatherUsageStats false

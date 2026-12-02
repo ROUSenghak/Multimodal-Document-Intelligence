@@ -1,0 +1,8 @@
+{
+  "backend_record": "app_v1.3.1.json",
+  "backend_commit": "7cd1d0fa772ac496436d09d8c3fadfc35c6c0f44",
+  "candidate_record": "app_v1.4.0.json",
+  "candidate_commit": "ee9e8e49278355e7ce9d096924e0f86728c13e9d",
+  "change": "Presentation only. Offline reader calls are local placeholder steps and the UI reports zero model calls. The selected backend remains v1.3.1.",
+  "ui_sha256": "9a99118ee7c676cc8b065ead7ff617fc5d841fe6690a161c8eaefc82e802e23e"
+}
