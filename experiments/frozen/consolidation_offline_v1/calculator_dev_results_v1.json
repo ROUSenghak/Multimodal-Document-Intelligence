@@ -1,0 +1,123 @@
+{
+ "diagnosis_heldout": {
+  "calculations": 660,
+  "status": {
+   "refused": 394,
+   "ok": 266
+  },
+  "first_failing": {
+   "roles": 20,
+   "expression": 6,
+   "value_at_quote": 110,
+   "quote": 212,
+   "form": 30,
+   "value": 5,
+   "value_in_quote": 3,
+   "value_on_page": 5,
+   "units": 3
+  },
+  "failure_kinds": {
+   "tool arguments (model)": 99,
+   "quote = label + cells, value on page (row form)": 303,
+   "quote paraphrased or misread, value on page": 18,
+   "quote joins text with an ellipsis (not verbatim)": 8,
+   "value absent from its own quote (model)": 3,
+   "value not on the cited page (model: wrong page or value)": 9
+  },
+  "only_row_form": 264
+ },
+ "dev_cases": {
+  "fiscal_dev/ellipsis_other_label": 51,
+  "fiscal_dev/fabricated": 50,
+  "fiscal_dev/negated": 51,
+  "fiscal_dev/other_row_value": 51,
+  "fiscal_dev/row_full": 51,
+  "fiscal_dev/row_skip": 29,
+  "fiscal_dev/row_skip_currency": 29,
+  "fiscal_dev/wrong_page": 51,
+  "tatdqa_dev/ellipsis_other_label": 943,
+  "tatdqa_dev/fabricated": 914,
+  "tatdqa_dev/negated": 861,
+  "tatdqa_dev/other_row_value": 943,
+  "tatdqa_dev/row_full": 944,
+  "tatdqa_dev/row_skip": 555,
+  "tatdqa_dev/row_skip_currency": 555,
+  "tatdqa_dev/wrong_page": 96
+ },
+ "by_kind": {
+  "invalid/ellipsis_other_label": {
+   "n": 994,
+   "accepted_v130": 0,
+   "accepted_v140": 0
+  },
+  "invalid/fabricated": {
+   "n": 964,
+   "accepted_v130": 0,
+   "accepted_v140": 0
+  },
+  "invalid/negated": {
+   "n": 912,
+   "accepted_v130": 0,
+   "accepted_v140": 0
+  },
+  "invalid/other_row_value": {
+   "n": 994,
+   "accepted_v130": 4,
+   "accepted_v140": 4
+  },
+  "invalid/wrong_page": {
+   "n": 147,
+   "accepted_v130": 0,
+   "accepted_v140": 0
+  },
+  "valid/row_full": {
+   "n": 995,
+   "accepted_v130": 995,
+   "accepted_v140": 995
+  },
+  "valid/row_skip": {
+   "n": 584,
+   "accepted_v130": 61,
+   "accepted_v140": 533
+  },
+  "valid/row_skip_currency": {
+   "n": 584,
+   "accepted_v130": 122,
+   "accepted_v140": 539
+  }
+ },
+ "metrics": {
+  "v1.3.0": {
+   "valid cases": 2163,
+   "false rejections": 985,
+   "false rejection rate": 0.4554,
+   "invalid cases": 4011,
+   "false acceptances": 4,
+   "false acceptance 95% Wilson": [
+    0.0004,
+    0.0026
+   ]
+  },
+  "v1.4.0": {
+   "valid cases": 2163,
+   "false rejections": 96,
+   "false rejection rate": 0.0444,
+   "invalid cases": 4011,
+   "false acceptances": 4,
+   "false acceptance 95% Wilson": [
+    0.0004,
+    0.0026
+   ]
+  },
+  "paired": {
+   "accepted only by v1.4.0": 889,
+   "accepted only by v1.3.0": 0,
+   "of which invalid": 0
+  },
+  "v1.4.0 accepted valid cases with the printed value": "2067 / 2067",
+  "by source (v1.4.0 false rejections / valid)": {
+   "fiscal_dev": "0 / 109",
+   "tatdqa_dev": "96 / 2054"
+  }
+ }
+}

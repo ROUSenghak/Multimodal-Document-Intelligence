@@ -109,6 +109,15 @@ def test_offline_placeholder_is_labelled_and_never_looks_like_an_answer(tmp_path
     assert at.session_state["view_marks"] == {}  # a placeholder quote is never highlighted
 
 
+def test_offline_agent_reports_zero_model_calls(tmp_path, samples):
+    at = ask(start(B1App(data_dir=tmp_path / "data"), samples, workflow="agent", research=True),
+             "How much did revenue grow?")
+    no_exception(at)
+    assert any("0 model calls" in caption for caption in texts(at.caption))
+    cost_table = next(frame.value for frame in at.dataframe if "item" in frame.value.columns)
+    assert cost_table.loc[cost_table["item"] == "model calls", "value"].item().startswith("0 /")
+
+
 # --- live, mocked replies ----------------------------------------------------------------------------
 
 

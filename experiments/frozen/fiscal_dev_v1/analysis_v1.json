@@ -1,0 +1,741 @@
+{
+ "run": "experiments/runs/fiscal_dev/run.jsonl",
+ "end": [
+  {
+   "event": "done",
+   "spent_charged_usd": 1.0909175
+  }
+ ],
+ "cells": 264,
+ "accuracy": {
+  "b1": {
+   "at_risk": {
+    "n": 15,
+    "ref": 0.0,
+    "cand": 0.133,
+    "diff": 0.133,
+    "ci95": [
+     0.0,
+     0.333
+    ],
+    "fixed": 2,
+    "broken": 0,
+    "sign_p": 0.5,
+    "reference_wilson": [
+     -0.0,
+     0.204
+    ],
+    "reference_verdicts": {
+     "abstained": 13,
+     "period_error": 2
+    },
+    "candidate_wilson": [
+     0.037,
+     0.379
+    ],
+    "candidate_verdicts": {
+     "abstained": 13,
+     "correct": 2
+    }
+   },
+   "controls": {
+    "n": 51,
+    "ref": 0.451,
+    "cand": 0.451,
+    "diff": 0.0,
+    "ci95": [
+     -0.059,
+     0.059
+    ],
+    "fixed": 1,
+    "broken": 1,
+    "sign_p": 1.0,
+    "reference_wilson": [
+     0.323,
+     0.586
+    ],
+    "reference_verdicts": {
+     "period_error": 1,
+     "abstained": 22,
+     "correct": 23,
+     "wrong": 5
+    },
+    "candidate_wilson": [
+     0.323,
+     0.586
+    ],
+    "candidate_verdicts": {
+     "abstained": 24,
+     "correct": 23,
+     "wrong": 3,
+     "period_error": 1
+    }
+   },
+   "all": {
+    "n": 66,
+    "ref": 0.348,
+    "cand": 0.379,
+    "diff": 0.03,
+    "ci95": [
+     -0.03,
+     0.091
+    ],
+    "fixed": 3,
+    "broken": 1,
+    "sign_p": 0.625
+   },
+   "strata": {
+    "C5 only": {
+     "n": 42,
+     "ref": 0.31,
+     "cand": 0.357,
+     "diff": 0.048,
+     "ci95": [
+      -0.048,
+      0.143
+     ],
+     "fixed": 3,
+     "broken": 1,
+     "sign_p": 0.625
+    },
+    "C5+C6 (Five Below)": {
+     "n": 6,
+     "ref": 0.167,
+     "cand": 0.167,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "fixed": 0,
+     "broken": 0,
+     "sign_p": 1.0
+    },
+    "no change (placebo)": {
+     "n": 18,
+     "ref": 0.5,
+     "cand": 0.5,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "fixed": 0,
+     "broken": 0,
+     "sign_p": 1.0
+    }
+   },
+   "strata_at_risk": {
+    "C5 only": {
+     "n": 13,
+     "ref": 0.0,
+     "cand": 0.154,
+     "diff": 0.154,
+     "ci95": [
+      0.0,
+      0.385
+     ],
+     "fixed": 2,
+     "broken": 0,
+     "sign_p": 0.5
+    },
+    "C5+C6 (Five Below)": {
+     "n": 2,
+     "ref": 0.0,
+     "cand": 0.0,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "fixed": 0,
+     "broken": 0,
+     "sign_p": 1.0
+    },
+    "no change (placebo)": null
+   }
+  },
+  "agent": {
+   "at_risk": {
+    "n": 15,
+    "ref": 0.4,
+    "cand": 0.733,
+    "diff": 0.333,
+    "ci95": [
+     0.133,
+     0.6
+    ],
+    "fixed": 5,
+    "broken": 0,
+    "sign_p": 0.0625,
+    "reference_wilson": [
+     0.198,
+     0.643
+    ],
+    "reference_verdicts": {
+     "abstained": 5,
+     "period_error": 4,
+     "correct": 6
+    },
+    "candidate_wilson": [
+     0.48,
+     0.891
+    ],
+    "candidate_verdicts": {
+     "period_error": 3,
+     "abstained": 1,
+     "correct": 11
+    }
+   },
+   "controls": {
+    "n": 51,
+    "ref": 0.902,
+    "cand": 0.882,
+    "diff": -0.02,
+    "ci95": [
+     -0.078,
+     0.039
+    ],
+    "fixed": 1,
+    "broken": 2,
+    "sign_p": 1.0,
+    "reference_wilson": [
+     0.79,
+     0.957
+    ],
+    "reference_verdicts": {
+     "correct": 46,
+     "wrong": 3,
+     "abstained": 2
+    },
+    "candidate_wilson": [
+     0.766,
+     0.945
+    ],
+    "candidate_verdicts": {
+     "correct": 45,
+     "wrong": 4,
+     "abstained": 2
+    }
+   },
+   "all": {
+    "n": 66,
+    "ref": 0.788,
+    "cand": 0.848,
+    "diff": 0.061,
+    "ci95": [
+     -0.015,
+     0.152
+    ],
+    "fixed": 6,
+    "broken": 2,
+    "sign_p": 0.2891
+   },
+   "strata": {
+    "C5 only": {
+     "n": 42,
+     "ref": 0.714,
+     "cand": 0.833,
+     "diff": 0.119,
+     "ci95": [
+      0.0,
+      0.238
+     ],
+     "fixed": 6,
+     "broken": 1,
+     "sign_p": 0.125
+    },
+    "C5+C6 (Five Below)": {
+     "n": 6,
+     "ref": 0.667,
+     "cand": 0.667,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "fixed": 0,
+     "broken": 0,
+     "sign_p": 1.0
+    },
+    "no change (placebo)": {
+     "n": 18,
+     "ref": 1.0,
+     "cand": 0.944,
+     "diff": -0.056,
+     "ci95": [
+      -0.167,
+      0.0
+     ],
+     "fixed": 0,
+     "broken": 1,
+     "sign_p": 1.0
+    }
+   },
+   "strata_at_risk": {
+    "C5 only": {
+     "n": 13,
+     "ref": 0.308,
+     "cand": 0.692,
+     "diff": 0.385,
+     "ci95": [
+      0.154,
+      0.692
+     ],
+     "fixed": 5,
+     "broken": 0,
+     "sign_p": 0.0625
+    },
+    "C5+C6 (Five Below)": {
+     "n": 2,
+     "ref": 1.0,
+     "cand": 1.0,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "fixed": 0,
+     "broken": 0,
+     "sign_p": 1.0
+    },
+    "no change (placebo)": null
+   }
+  }
+ },
+ "pooled_at_risk": {
+  "fixed": 7,
+  "broken": 0,
+  "sign_p": 0.0156
+ },
+ "decision_rule": {
+  "at_risk_improves": {
+   "b1": "True",
+   "agent": "True"
+  },
+  "pooled_p_lt_0.05": true,
+  "controls_lower_bound": {
+   "b1": -0.059,
+   "agent": -0.078
+  },
+  "controls_lb_gt_-0.10": {
+   "b1": "True",
+   "agent": "True"
+  },
+  "adopt_C5": true
+ },
+ "retrieval_identical_b1": {
+  "identical": 66,
+  "of": 66,
+  "differ": []
+ },
+ "ocr_pages_by_version": {
+  "candidate": {
+   "bootbarn_fy2025_10k": 0,
+   "clorox_fy2024_ar": 2,
+   "fivebelow_fy2024_ar": 82,
+   "gap_fy2024_ars": 3,
+   "kohls_fy2024_10k": 0,
+   "macys_fy2024_10k": 0,
+   "mattel_2023_10k": 1,
+   "signet_fy2025_ar": 2,
+   "starbucks_fy2024_ar": 4,
+   "torrid_fy2024_ar": 4,
+   "tractorsupply_2024_ar": 7
+  },
+  "reference": {
+   "bootbarn_fy2025_10k": 0,
+   "clorox_fy2024_ar": 2,
+   "fivebelow_fy2024_ar": 4,
+   "gap_fy2024_ars": 3,
+   "kohls_fy2024_10k": 0,
+   "macys_fy2024_10k": 0,
+   "mattel_2023_10k": 1,
+   "signet_fy2025_ar": 2,
+   "starbucks_fy2024_ar": 4,
+   "torrid_fy2024_ar": 4,
+   "tractorsupply_2024_ar": 7
+  }
+ },
+ "latency_tokens_cost": [
+  {
+   "workflow": "agent",
+   "version": "candidate",
+   "n": 66,
+   "median_s": 5.4,
+   "p90_s": 14.74,
+   "p95_s": 17.52,
+   "model_median_s": 5.19,
+   "local_median_s": 0.278,
+   "local_p95_s": 0.668,
+   "calls_mean": 3.64,
+   "prompt_tok_mean": 27678,
+   "completion_tok_mean": 171,
+   "prompt_tok_total": 1826783,
+   "completion_tok_total": 11344,
+   "note_sent": 48,
+   "charged_usd": 0.4975,
+   "status": {
+    "ok": 66
+   },
+   "served": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "workflow": "agent",
+   "version": "reference",
+   "n": 66,
+   "median_s": 5.47,
+   "p90_s": 14.35,
+   "p95_s": 18.54,
+   "model_median_s": 5.22,
+   "local_median_s": 0.295,
+   "local_p95_s": 0.714,
+   "calls_mean": 3.65,
+   "prompt_tok_mean": 27057,
+   "completion_tok_mean": 191,
+   "prompt_tok_total": 1785782,
+   "completion_tok_total": 12651,
+   "note_sent": 0,
+   "charged_usd": 0.4866,
+   "status": {
+    "ok": 66
+   },
+   "served": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "workflow": "b1",
+   "version": "candidate",
+   "n": 66,
+   "median_s": 2.03,
+   "p90_s": 3.56,
+   "p95_s": 4.18,
+   "model_median_s": 1.77,
+   "local_median_s": 0.14,
+   "local_p95_s": 0.419,
+   "calls_mean": 1.0,
+   "prompt_tok_mean": 4164,
+   "completion_tok_mean": 35,
+   "prompt_tok_total": 274845,
+   "completion_tok_total": 2329,
+   "note_sent": 48,
+   "charged_usd": 0.0539,
+   "status": {
+    "ok": 66
+   },
+   "served": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "workflow": "b1",
+   "version": "reference",
+   "n": 66,
+   "median_s": 1.93,
+   "p90_s": 3.22,
+   "p95_s": 3.92,
+   "model_median_s": 1.73,
+   "local_median_s": 0.126,
+   "local_p95_s": 0.604,
+   "calls_mean": 1.0,
+   "prompt_tok_mean": 4020,
+   "completion_tok_mean": 34,
+   "prompt_tok_total": 265359,
+   "completion_tok_total": 2280,
+   "note_sent": 0,
+   "charged_usd": 0.0529,
+   "status": {
+    "ok": 66
+   },
+   "served": [
+    "gpt-6-luna"
+   ]
+  }
+ ],
+ "b1_prompt_token_delta_by_stratum": {
+  "count": {
+   "no note": 18.0,
+   "note": 48.0
+  },
+  "mean": {
+   "no note": 0.0,
+   "note": 197.6
+  },
+  "std": {
+   "no note": 0.0,
+   "note": 72.7
+  },
+  "min": {
+   "no note": 0.0,
+   "note": 87.0
+  },
+  "25%": {
+   "no note": 0.0,
+   "note": 135.2
+  },
+  "50%": {
+   "no note": 0.0,
+   "note": 201.5
+  },
+  "75%": {
+   "no note": 0.0,
+   "note": 251.5
+  },
+  "max": {
+   "no note": 0.0,
+   "note": 298.0
+  }
+ },
+ "ingest": [
+  {
+   "version": "reference",
+   "filing": "bootbarn_fy2025_10k",
+   "pages": 125,
+   "ocr_pages": 0,
+   "seconds": 128.51
+  },
+  {
+   "version": "candidate",
+   "filing": "bootbarn_fy2025_10k",
+   "pages": 125,
+   "ocr_pages": 0,
+   "seconds": 3.69
+  },
+  {
+   "version": "reference",
+   "filing": "clorox_fy2024_ar",
+   "pages": 59,
+   "ocr_pages": 2,
+   "seconds": 61.17
+  },
+  {
+   "version": "candidate",
+   "filing": "clorox_fy2024_ar",
+   "pages": 59,
+   "ocr_pages": 2,
+   "seconds": 2.09
+  },
+  {
+   "version": "reference",
+   "filing": "fivebelow_fy2024_ar",
+   "pages": 84,
+   "ocr_pages": 4,
+   "seconds": 86.22
+  },
+  {
+   "version": "candidate",
+   "filing": "fivebelow_fy2024_ar",
+   "pages": 84,
+   "ocr_pages": 82,
+   "seconds": 329.07
+  },
+  {
+   "version": "reference",
+   "filing": "gap_fy2024_ars",
+   "pages": 90,
+   "ocr_pages": 3,
+   "seconds": 88.87
+  },
+  {
+   "version": "candidate",
+   "filing": "gap_fy2024_ars",
+   "pages": 90,
+   "ocr_pages": 3,
+   "seconds": 3.27
+  },
+  {
+   "version": "reference",
+   "filing": "kohls_fy2024_10k",
+   "pages": 120,
+   "ocr_pages": 0,
+   "seconds": 116.03
+  },
+  {
+   "version": "candidate",
+   "filing": "kohls_fy2024_10k",
+   "pages": 120,
+   "ocr_pages": 0,
+   "seconds": 2.99
+  },
+  {
+   "version": "reference",
+   "filing": "macys_fy2024_10k",
+   "pages": 85,
+   "ocr_pages": 0,
+   "seconds": 78.05
+  },
+  {
+   "version": "candidate",
+   "filing": "macys_fy2024_10k",
+   "pages": 85,
+   "ocr_pages": 0,
+   "seconds": 2.58
+  },
+  {
+   "version": "reference",
+   "filing": "mattel_2023_10k",
+   "pages": 114,
+   "ocr_pages": 1,
+   "seconds": 106.29
+  },
+  {
+   "version": "candidate",
+   "filing": "mattel_2023_10k",
+   "pages": 114,
+   "ocr_pages": 1,
+   "seconds": 3.69
+  },
+  {
+   "version": "reference",
+   "filing": "signet_fy2025_ar",
+   "pages": 126,
+   "ocr_pages": 2,
+   "seconds": 124.92
+  },
+  {
+   "version": "candidate",
+   "filing": "signet_fy2025_ar",
+   "pages": 126,
+   "ocr_pages": 2,
+   "seconds": 4.84
+  },
+  {
+   "version": "reference",
+   "filing": "starbucks_fy2024_ar",
+   "pages": 109,
+   "ocr_pages": 4,
+   "seconds": 105.34
+  },
+  {
+   "version": "candidate",
+   "filing": "starbucks_fy2024_ar",
+   "pages": 109,
+   "ocr_pages": 4,
+   "seconds": 4.29
+  },
+  {
+   "version": "reference",
+   "filing": "torrid_fy2024_ar",
+   "pages": 103,
+   "ocr_pages": 4,
+   "seconds": 103.82
+  },
+  {
+   "version": "candidate",
+   "filing": "torrid_fy2024_ar",
+   "pages": 103,
+   "ocr_pages": 4,
+   "seconds": 5.27
+  },
+  {
+   "version": "reference",
+   "filing": "tractorsupply_2024_ar",
+   "pages": 100,
+   "ocr_pages": 7,
+   "seconds": 93.99
+  },
+  {
+   "version": "candidate",
+   "filing": "tractorsupply_2024_ar",
+   "pages": 100,
+   "ocr_pages": 7,
+   "seconds": 5.65
+  }
+ ],
+ "total_charged_usd": 1.0909,
+ "changed_verdicts": [
+  {
+   "question": "bootbarn-5",
+   "workflow": "agent",
+   "candidate": "correct: 14.6",
+   "reference": "abstained: Not answerable"
+  },
+  {
+   "question": "clorox-2",
+   "workflow": "agent",
+   "candidate": "wrong: 149",
+   "reference": "correct: 161"
+  },
+  {
+   "question": "fivebelow-5",
+   "workflow": "b1",
+   "candidate": "abstained: Not answerable",
+   "reference": "wrong: 2.7"
+  },
+  {
+   "question": "gap-1",
+   "workflow": "b1",
+   "candidate": "correct: 15086",
+   "reference": "wrong: 15100"
+  },
+  {
+   "question": "gap-3",
+   "workflow": "agent",
+   "candidate": "correct: 11885",
+   "reference": "abstained: Not answerable"
+  },
+  {
+   "question": "gap-5",
+   "workflow": "agent",
+   "candidate": "correct: 1.6",
+   "reference": "period_error: 1.42"
+  },
+  {
+   "question": "gap-5",
+   "workflow": "b1",
+   "candidate": "correct: 1.6",
+   "reference": "period_error: 1.42"
+  },
+  {
+   "question": "kohls-1",
+   "workflow": "b1",
+   "candidate": "period_error: 17161",
+   "reference": "correct: 15385"
+  },
+  {
+   "question": "kohls-2",
+   "workflow": "b1",
+   "candidate": "abstained: Not answerable",
+   "reference": "period_error: 109"
+  },
+  {
+   "question": "macys-3",
+   "workflow": "agent",
+   "candidate": "correct: 16402",
+   "reference": "abstained: Not answerable"
+  },
+  {
+   "question": "macys-4",
+   "workflow": "b1",
+   "candidate": "correct: 4361",
+   "reference": "period_error: 4468"
+  },
+  {
+   "question": "signet-2",
+   "workflow": "agent",
+   "candidate": "abstained: Not answerable",
+   "reference": "correct: 7171.1"
+  },
+  {
+   "question": "torrid-1",
+   "workflow": "agent",
+   "candidate": "period_error: 1151945",
+   "reference": "abstained: Not answerable"
+  },
+  {
+   "question": "torrid-3",
+   "workflow": "agent",
+   "candidate": "correct: 488441",
+   "reference": "period_error: 476947"
+  },
+  {
+   "question": "torrid-4",
+   "workflow": "agent",
+   "candidate": "correct: 142199",
+   "reference": "abstained: Not answerable"
+  }
+ ]
+}

@@ -1,0 +1,133 @@
+{
+ "filings": [
+  {
+   "filing": "bootbarn_fy2025_10k",
+   "naming": "end-year names (fiscal 2025 ended March 29, 2025)",
+   "pages": 125,
+   "ocr_pages": 0,
+   "open_and_text_s": 3.5,
+   "definition_pages": [
+    3,
+    62
+   ],
+   "first_definition": "The data presented contains references to fiscal 2025, fiscal 2024, and fiscal 2023, which represent our fiscal years ended March 29, 2025, March 30, 2024 and A"
+  },
+  {
+   "filing": "clorox_fy2024_ar",
+   "naming": "June year end, end-year names",
+   "pages": 59,
+   "ocr_pages": 2,
+   "open_and_text_s": 2.1,
+   "definition_pages": [],
+   "first_definition": null
+  },
+  {
+   "filing": "fivebelow_fy2024_ar",
+   "naming": "start-year names (fiscal 2024 ended February 1, 2025); garbled text layer",
+   "pages": 84,
+   "ocr_pages": 82,
+   "open_and_text_s": 331.9,
+   "definition_pages": [
+    8,
+    8,
+    8
+   ],
+   "first_definition": "References to \"fiscal year 2025\" or \"fiscal 2025\" refer to the period from February 2, 2025 to January 31, 2026, which consists ofa52-week fiscal year"
+  },
+  {
+   "filing": "gap_fy2024_ars",
+   "naming": "start-year names",
+   "pages": 90,
+   "ocr_pages": 3,
+   "open_and_text_s": 3.3,
+   "definition_pages": [
+    54,
+    54
+   ],
+   "first_definition": "The fiscal years ended February 1, 2025 (fiscal 2024) and January 28, 2023 (fiscal 2022) consisted of 52 weeks"
+  },
+  {
+   "filing": "kohls_fy2024_10k",
+   "naming": "start-year names (definition in a table)",
+   "pages": 120,
+   "ocr_pages": 0,
+   "open_and_text_s": 2.9,
+   "definition_pages": [
+    3,
+    44
+   ],
+   "first_definition": "The following fiscal periods are presented in this report: Fiscal Year Ended Number of Weeks 2024 February 1, 2025 52 2023 February 3, 2024 53 2022 January 28, "
+  },
+  {
+   "filing": "macys_fy2024_10k",
+   "naming": "start-year names",
+   "pages": 85,
+   "ocr_pages": 0,
+   "open_and_text_s": 2.5,
+   "definition_pages": [
+    3
+   ],
+   "first_definition": "Table of Contents Unless the context requires otherwise, references to \u201cMacy's, Inc.\u201d or the \u201cCompany\u201d are references to Macy's and its subsidiaries and referen"
+  },
+  {
+   "filing": "mattel_2023_10k",
+   "naming": "calendar year",
+   "pages": 114,
+   "ocr_pages": 1,
+   "open_and_text_s": 3.5,
+   "definition_pages": [],
+   "first_definition": null
+  },
+  {
+   "filing": "signet_fy2025_ar",
+   "naming": "end-year names (Fiscal 2025 ended February 1, 2025)",
+   "pages": 126,
+   "ocr_pages": 2,
+   "open_and_text_s": 4.7,
+   "definition_pages": [
+    15,
+    76,
+    76
+   ],
+   "first_definition": "As used herein, \u201cFiscal 2026\u201d, \u201cFiscal 2025\u201d, \u201cFiscal 2024\u201d, and \u201cFiscal 2023\u201d refer to the 52-week period ending January 31, 2026, the 52-week period ended Feb"
+  },
+  {
+   "filing": "starbucks_fy2024_ar",
+   "naming": "September year end, end-year names",
+   "pages": 109,
+   "ocr_pages": 4,
+   "open_and_text_s": 4.2,
+   "definition_pages": [
+    7,
+    59
+   ],
+   "first_definition": "Business General In this Annual Report on Form 10-K (\u201c10-K\u201d or \u201cReport\u201d) for the fiscal year ended September 29, 2024 (\u201cfiscal 2024\u201d), Starbucks Corporation (to"
+  },
+  {
+   "filing": "torrid_fy2024_ar",
+   "naming": "start-year names, statements dated by end year",
+   "pages": 103,
+   "ocr_pages": 4,
+   "open_and_text_s": 5.0,
+   "definition_pages": [
+    65
+   ],
+   "first_definition": "For example, references to \"fiscal year 2024\" or similar references refer to the fiscal year ended February 1, 2025"
+  },
+  {
+   "filing": "tractorsupply_2024_ar",
+   "naming": "52/53-week year ending in late December",
+   "pages": 100,
+   "ocr_pages": 7,
+   "open_and_text_s": 5.4,
+   "definition_pages": [],
+   "first_definition": null
+  }
+ ],
+ "false_extraction_scan": {
+  "mmlongbench_dev_with_note": 0,
+  "mmlongbench_dev": 20,
+  "tatdqa_dev_with_note": 0,
+  "tatdqa_dev": 274
+ }
+}

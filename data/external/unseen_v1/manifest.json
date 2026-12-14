@@ -1,0 +1,38 @@
+{
+ "retrieved": "2026-12-02",
+ "criteria": "public PDFs from the companies' own investor-relations hosts; company not in FinanceBench (40), TAT-DQA (148), MMLongBench-Doc, acceptance_v1, fiscal_dev_v1 or the demo set; <= 200 pages. Hershey and Lamb Weston were tried and refused automated download (HTML instead of PDF); not replaced by third-party mirrors.",
+ "files": {
+  "darden_fy2025_10k": {
+   "url": "https://s27.q4cdn.com/308865545/files/doc_financials/2025/q4/bccfb682-d6d4-4127-a13e-405c4764a844.pdf",
+   "sha256": "48b054a712b57026b23362b739d57359130f24818e0dd47db9e6e3eb6ac71888",
+   "bytes": 1510777,
+   "pages": 159,
+   "fiscal_calendar": "fiscal year ends late May; end-year names (fiscal 2025 ended May 25, 2025)",
+   "role": "final evaluation (unseen)"
+  },
+  "hormel_fy2024_ar": {
+   "url": "https://s204.q4cdn.com/636391999/files/doc_financials/2024/ar/2024-AR-Final.pdf",
+   "sha256": "d0b027b82116ca0c9ae9815dd1b2b6a5f1f91db350f6f3d417c0a85a47e9d41b",
+   "bytes": 8983390,
+   "pages": 93,
+   "fiscal_calendar": "fiscal year ends late October (fiscal 2024 ended October 27, 2024)",
+   "role": "final evaluation (unseen)"
+  },
+  "churchdwight_2025_ar": {
+   "url": "https://s203.q4cdn.com/233583214/files/doc_financials/2025/ar/Final-Annual-Report-740f0f.pdf",
+   "sha256": "a8cfd42f5db9e1c7f62aaaa1a5312038310a005e63ce3d0c06571fb6599e4641",
+   "bytes": 1375627,
+   "pages": 113,
+   "fiscal_calendar": "calendar year",
+   "role": "final evaluation (unseen)"
+  },
+  "dollartree_fy2024_10k": {
+   "url": "https://corporate.dollartree.com/investors/sec-filings/content/0000935703-25-000015/0000935703-25-000015.pdf",
+   "sha256": "6890fac0bb58109cdfd1f135b036fa358d1843695ffc9a65e6539c522d8b2d0f",
+   "bytes": 1132837,
+   "pages": 99,
+   "fiscal_calendar": "start-year names (fiscal 2024 ended February 1, 2025)",
+   "role": "final evaluation (unseen)"
+  }
+ }
+}

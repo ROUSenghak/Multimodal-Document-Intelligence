@@ -48,7 +48,8 @@ from dataclasses import asdict, dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from .citations import QUOTE_FUZZY_MAX_WORDS, _canonical_numbers, best_quote_match, bounded_quote_match
+from .citations import (QUOTE_FUZZY_MAX_WORDS, _canonical_numbers, best_quote_match, bounded_quote_match,
+                        normalize_evidence_text)
 
 CURRENCIES = (
     "USD", "EUR", "GBP", "JPY", "CNY", "CAD", "CHF", "AUD", "HKD", "SEK", "NOK", "DKK",
@@ -338,6 +339,78 @@ def _best_window(quote: str, page_text: str) -> str:
     the provenance check of one operand searches the page once (v1.0.1; same window as v1.0.0).
     """
     return best_quote_match(quote, page_text)[1]
+
+
+# v1.4.0, condition C7: a table row quoted with other columns' cells left out. Readers often quote a row label and
+# the one cell they use ("Accounts payable 2,746.2") where the page row prints every column ("Accounts payable
+# 2,463.5 2,746.2"). Such a quote is not verbatim, so the fuzzy match alone refuses it, or matches a window holding
+# another column's number. It is accepted when the page has the quote's label words exactly, as the row's whole label
+# (from the start of a text line, not the continuation of a label wrapped from a words-only line above), followed on the same text line only by number cells,
+# currency signs, dashes or dot leaders, among which the quote's own cells occur exactly and in the same order (on the
+# next line only when the label ends its line). Any word between the label and the value (another row's label, an
+# ellipsis over text) refuses it. Like every other check, this verifies where the value is printed, not its period.
+ROW_MAX_CELL_TOKENS = 16  # cell tokens scanned after the label: about 5 columns with currency signs and footnote marks
+_LEADER = re.compile(r"\.+|…")
+_CELL_TOKEN = re.compile(r"[$€£¥]?\(?[+\-−–—]?[$€£¥]?(?:\d[\d,]*(?:\.\d+)?|\.\d+)%?\)?%?|[$€£¥%]|[\-−–—]+|\.+|…")
+
+
+def _is_cell(token: str) -> bool:
+    return bool(_CELL_TOKEN.fullmatch(token))
+
+
+def _cell_number(token: str) -> str | None:
+    """A cell token without currency signs (sign, parentheses and percent kept); None for a sign, dash or leader."""
+    core = token.strip("$€£¥")
+    return core if any(c.isdigit() for c in core) else None
+
+
+def row_aligned_quote(quote: str, page_text: str) -> str | None:
+    """The page row a "label + some cells" quote comes from, or None (C7; see above)."""
+    q = normalize_evidence_text(quote).split()
+    split = 0
+    while split < len(q) and not _is_cell(q[split]):
+        split += 1
+    label, cells = q[:split], [n for n in (_cell_number(t) for t in q[split:]) if n is not None]
+    if not label or not cells or any(not _is_cell(t) for t in q[split:]) or not any(c.isalpha() for c in "".join(label)):
+        return None
+    if len(q) > QUOTE_FUZZY_MAX_WORDS:
+        return None
+    page, line_of, lines = [], [], []  # page tokens, the text line each is on, and each line's tokens
+    for number, line in enumerate(str(page_text).splitlines()):
+        tokens = normalize_evidence_text(line).split()
+        page += tokens
+        line_of += [number] * len(tokens)
+        lines.append(tokens)
+
+    def continues_a_label(line: int) -> bool:  # a words-only line just above, not a "Section:" header: a wrapped label
+        previous = next((lines[i] for i in range(line - 1, -1, -1) if lines[i]), None)
+        return bool(previous) and not any(_is_cell(t) for t in previous) and not previous[-1].endswith(":")
+    n = len(label)
+    for start in range(len(page) - n + 1):
+        if page[start:start + n] != label or (start > 0 and line_of[start - 1] == line_of[start]) \
+                or continues_a_label(line_of[start]):
+            continue  # the row's whole label: from the start of its line, not the end of a wrapped one ("Sales" vs "Cost of sales")
+        end = start + n
+        # The cells on the line where the label ends; on the next line only if the label ends its line.
+        if end == len(page):
+            continue
+        row_line = line_of[end]  # the label's line, or the next line with text when the label ends its line
+        run, counted = [], 0
+        for index in range(end, len(page)):
+            if line_of[index] != row_line or not _is_cell(page[index]) or counted == ROW_MAX_CELL_TOKENS:
+                break
+            run.append(page[index])
+            counted += not _LEADER.fullmatch(page[index])  # dot leaders do not count: they are not cells
+        numbers, position = [_cell_number(t) for t in run], 0
+        for cell in cells:  # the quote's cells, in order, each equal to one of the row's cells
+            while position < len(numbers) and numbers[position] != cell:
+                position += 1
+            if position == len(numbers):
+                break
+            position += 1
+        else:
+            return " ".join(page[start:end + len(run)])
+    return None
 
 
 # --- expression checking and evaluation ---------------------------------------------------------
@@ -648,33 +721,45 @@ def calculate(arguments: Mapping[str, Any], *, page_texts: Mapping[int, str], se
                      if not text.strip() else f"{tag}: page text available"):
             continue
         match = bounded_quote_match(operand.quote, text)
-        if match is None:  # v1.1.0, C1: a long quote is checked only when verbatim
+        score, window = match if match is not None else (0.0, "")
+        magnitude = _canonical_magnitude(values[operand.id]) if operand.id in values else None
+        in_quote = magnitude is not None and magnitude in _magnitude_forms(operand.quote)
+        in_page = magnitude is not None and magnitude in _magnitude_forms(text)
+        tied = in_quote and in_page and magnitude in _magnitude_forms(window)  # as in v1.3.0
+        quote_ok = match is not None and score >= QUOTE_THRESHOLD
+        # v1.4.0, C7: a row quoted with other columns left out, tried only when v1.3.0's checks would refuse.
+        row = row_aligned_quote(operand.quote, text) if in_quote and in_page and not (quote_ok and tied) else None
+        if row is not None and magnitude not in _magnitude_forms(row):
+            row = None
+        if row is not None:
+            check(f"quote:{operand.id}", True,
+                  f"{tag}: quote found on the page as a table row with other columns left out ({row[:120]!r})")
+            flags.append(f"{operand.id}: quoted from a table row with other columns left out (p.{operand.page}: "
+                         f"{row[:120]!r}); check the column")
+        elif match is None:  # v1.1.0, C1: a long quote is checked only when verbatim
             check(f"quote:{operand.id}", False,
                   f"{tag}: the quote has {len(operand.quote.split())} words and is not verbatim on page {operand.page}; "
                   f"quote at most {QUOTE_FUZZY_MAX_WORDS} words, copied exactly from the line that prints the value")
-            score, window = 0.0, ""
         else:
-            score, window = match
             check(f"quote:{operand.id}", score >= QUOTE_THRESHOLD,
                   f"{tag}: quote found on the page (match {score:.2f})" if score >= QUOTE_THRESHOLD
                   else f"{tag}: the quote is not on page {operand.page} (match {score:.2f} < {QUOTE_THRESHOLD})")
         if operand.id in values:
-            magnitude = _canonical_magnitude(values[operand.id])
-            in_quote = magnitude in _magnitude_forms(operand.quote)
             check(f"value_in_quote:{operand.id}", in_quote,
                   f"{tag}: {operand.value} occurs in the quote" if in_quote
                   else f"{tag}: the value {operand.value} does not occur in the quote")
-            in_page = magnitude in _magnitude_forms(text)
             check(f"value_on_page:{operand.id}", in_page,
                   f"{tag}: {operand.value} occurs on page {operand.page}" if in_page
                   else f"{tag}: the value {operand.value} does not occur on page {operand.page}")
             if in_quote and in_page:
                 # The value must sit where the quote matches the page, not merely somewhere on the page.
-                tied = magnitude in _magnitude_forms(window)
-                check(f"value_at_quote:{operand.id}", tied,
-                      f"{tag}: {operand.value} is in the page text the quote matches" if tied
-                      else f"{tag}: on page {operand.page}, the text matching the quote does not contain "
-                           f"{operand.value} (it reads: {window[:120]!r}); quote the line that prints the value")
+                if row is not None:
+                    check(f"value_at_quote:{operand.id}", True, f"{tag}: {operand.value} is in the quoted row")
+                else:
+                    check(f"value_at_quote:{operand.id}", tied,
+                          f"{tag}: {operand.value} is in the page text the quote matches" if tied
+                          else f"{tag}: on page {operand.page}, the text matching the quote does not contain "
+                               f"{operand.value} (it reads: {window[:120]!r}); quote the line that prints the value")
                 # The sign. A negative value must be printed negative in the quote: a sign cannot be invented.
                 # A value printed negative may be used as a positive magnitude (expenses are often printed in
                 # parentheses and enter formulas as amounts); that use is flagged for the reader.

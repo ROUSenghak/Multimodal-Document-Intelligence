@@ -497,6 +497,7 @@ def run_agent(
     clock: Callable[[], float] = time.monotonic,
     cancel: Any = None,
     create_with_timeout: Callable[[float], Callable[..., Any]] | None = None,
+    context_note: str | None = None,
 ) -> AgentResult:
     """Run one bounded episode and return its answer, checks and full trace.
 
@@ -524,7 +525,8 @@ def run_agent(
               **dict(LUNA_PROFILE.request_params), "parallel_tool_calls": False}
     episode = _Episode(question, document, limits, warm)
     kind = "visual search engine" if retriever == "visual" else "text search engine (BM25)"
-    header = (f"Question: {question}\n\nThe document has {document.page_count} pages. The {len(warm)} pages the {kind} "
+    note = f"{context_note}\n\n" if context_note else ""  # v1.3.0, C5: e.g. the document's fiscal-period definitions
+    header = (f"Question: {question}\n\n{note}The document has {document.page_count} pages. The {len(warm)} pages the {kind} "
               f"ranked highest for the question are shown below, best first.\n\nPage images:")
     content: list[dict] = [{"type": "text", "text": header}]
     for page in warm:

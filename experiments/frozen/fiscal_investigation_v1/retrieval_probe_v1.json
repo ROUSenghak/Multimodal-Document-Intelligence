@@ -1,0 +1,203 @@
+[
+ {
+  "filing": "bootbarn_fy2025_10k",
+  "question": "What were Boot Barn's net sales in fiscal 2025?",
+  "statement_rank": null,
+  "definition_rank": 5,
+  "statement_pages": [],
+  "definition_pages": [
+   3,
+   62
+  ]
+ },
+ {
+  "filing": "bootbarn_fy2025_10k",
+  "question": "What was Boot Barn's net income in fiscal 2025?",
+  "statement_rank": null,
+  "definition_rank": 5,
+  "statement_pages": [],
+  "definition_pages": [
+   3,
+   62
+  ]
+ },
+ {
+  "filing": "bootbarn_fy2025_10k",
+  "question": "What was Boot Barn's operating income in fiscal year 2025?",
+  "statement_rank": null,
+  "definition_rank": 4,
+  "statement_pages": [],
+  "definition_pages": [
+   3,
+   62
+  ]
+ },
+ {
+  "filing": "gap_fy2024_ars",
+  "question": "What were Gap's net sales in fiscal 2024?",
+  "statement_rank": null,
+  "definition_rank": 3,
+  "statement_pages": [],
+  "definition_pages": [
+   54
+  ]
+ },
+ {
+  "filing": "gap_fy2024_ars",
+  "question": "What was Gap's net income in fiscal 2024?",
+  "statement_rank": null,
+  "definition_rank": 3,
+  "statement_pages": [],
+  "definition_pages": [
+   54
+  ]
+ },
+ {
+  "filing": "gap_fy2024_ars",
+  "question": "What was Gap's operating income in fiscal year 2024?",
+  "statement_rank": null,
+  "definition_rank": 4,
+  "statement_pages": [],
+  "definition_pages": [
+   54
+  ]
+ },
+ {
+  "filing": "macys_fy2024_10k",
+  "question": "What were Macy's's net sales in fiscal 2024?",
+  "statement_rank": null,
+  "definition_rank": 29,
+  "statement_pages": [],
+  "definition_pages": [
+   3
+  ]
+ },
+ {
+  "filing": "macys_fy2024_10k",
+  "question": "What was Macy's's net income in fiscal 2024?",
+  "statement_rank": null,
+  "definition_rank": 30,
+  "statement_pages": [],
+  "definition_pages": [
+   3
+  ]
+ },
+ {
+  "filing": "macys_fy2024_10k",
+  "question": "What was Macy's's operating income in fiscal year 2024?",
+  "statement_rank": null,
+  "definition_rank": 31,
+  "statement_pages": [],
+  "definition_pages": [
+   3
+  ]
+ },
+ {
+  "filing": "signet_fy2025_ar",
+  "question": "What were Signet's net sales in fiscal 2025?",
+  "statement_rank": null,
+  "definition_rank": 40,
+  "statement_pages": [],
+  "definition_pages": [
+   15,
+   76
+  ]
+ },
+ {
+  "filing": "signet_fy2025_ar",
+  "question": "What was Signet's net income in fiscal 2025?",
+  "statement_rank": null,
+  "definition_rank": 44,
+  "statement_pages": [],
+  "definition_pages": [
+   15,
+   76
+  ]
+ },
+ {
+  "filing": "signet_fy2025_ar",
+  "question": "What was Signet's operating income in fiscal year 2025?",
+  "statement_rank": null,
+  "definition_rank": 39,
+  "statement_pages": [],
+  "definition_pages": [
+   15,
+   76
+  ]
+ },
+ {
+  "filing": "starbucks_fy2024_ar",
+  "question": "What were Starbucks's net sales in fiscal 2024?",
+  "statement_rank": 43,
+  "definition_rank": 4,
+  "statement_pages": [
+   53
+  ],
+  "definition_pages": [
+   7,
+   59
+  ]
+ },
+ {
+  "filing": "starbucks_fy2024_ar",
+  "question": "What was Starbucks's net income in fiscal 2024?",
+  "statement_rank": 35,
+  "definition_rank": 5,
+  "statement_pages": [
+   53
+  ],
+  "definition_pages": [
+   7,
+   59
+  ]
+ },
+ {
+  "filing": "starbucks_fy2024_ar",
+  "question": "What was Starbucks's operating income in fiscal year 2024?",
+  "statement_rank": 9,
+  "definition_rank": 5,
+  "statement_pages": [
+   53
+  ],
+  "definition_pages": [
+   7,
+   59
+  ]
+ },
+ {
+  "filing": "torrid_fy2024_ar",
+  "question": "What were Torrid's net sales in fiscal 2024?",
+  "statement_rank": 14,
+  "definition_rank": 3,
+  "statement_pages": [
+   62
+  ],
+  "definition_pages": [
+   65
+  ]
+ },
+ {
+  "filing": "torrid_fy2024_ar",
+  "question": "What was Torrid's net income in fiscal 2024?",
+  "statement_rank": 16,
+  "definition_rank": 3,
+  "statement_pages": [
+   62
+  ],
+  "definition_pages": [
+   65
+  ]
+ },
+ {
+  "filing": "torrid_fy2024_ar",
+  "question": "What was Torrid's operating income in fiscal year 2024?",
+  "statement_rank": 26,
+  "definition_rank": 3,
+  "statement_pages": [
+   62
+  ],
+  "definition_pages": [
+   65
+  ]
+ }
+]

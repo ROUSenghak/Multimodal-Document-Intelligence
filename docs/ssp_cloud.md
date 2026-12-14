@@ -442,3 +442,22 @@ for d in data/processed data/cache/final experiments/runs; do mc mirror --overwr
 ```
 
 Only then delete the service. A new service with the same configuration, followed by step 2.4, brings everything back.
+
+## Installing the financial demo on a fresh CUDA 12.6 instance
+
+On the prepared instance, use the existing environments and weight directory. The following commands document a new installation from a full Git checkout with the v1.3.1 commit available. They target Python 3.12 and the GPU condition used by the demo. This recipe was checked against the installed package versions. The existing environments were retained during finalization.
+
+```bash
+python3.12 -m venv .venv-cu126
+.venv-cu126/bin/python -m pip install 'torch==2.14.0+cu126' --index-url https://download.pytorch.org/whl/cu126
+.venv-cu126/bin/python -m pip install -e '.[dev,notebooks]' -r requirements/demo.txt \
+  'pymupdf==2.1' 'numpy==2.3.5' 'pillow==13.0.0' 'safetensors==0.8.0' \
+  'psutil==7.2.2' 'openai==2.54.0' 'tiktoken==0.14.0'
+.venv-cu126/bin/hf download vidore/colqwen2-v1.0-hf \
+  --revision ddc07d2317c80f75fc742b7362ee9ad1912908f9 \
+  --local-dir data/cache/hf/colqwen2-v1.0-hf@ddc07d2317c8
+.venv-cu126/bin/python -m pip check
+VISUALDOC_LIVE=0 scripts/run_demo.sh
+```
+
+Upload `resources/demo/harbor_demo.pdf` to exercise the demo from a clean checkout. The English OCR model is under `resources/tessdata/`. Optional third-party sample filings are resolved from the local data directory. Paid mode requires separate authorization. [Demo guide](application.md)

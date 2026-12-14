@@ -211,3 +211,142 @@ v1.1.0 is recorded in `experiments/specs/app_v1.1.0.json`. It changes answers on
   - any non-inferiority statement;
   - performance on scanned filings (none was in the set);
   - an error rate low enough for unsupervised use. About one answer in five is wrong, mostly the wrong year, so a human must check the cited page.
+
+## 9. Fiscal-period interpretation: root cause and candidate v1.3.0 (branch `fix/fiscal-periods`; not merged)
+
+This investigation was offline, on development filings only. The acceptance set was not used: it only supplied the symptom reported in §7. Evidence and code: notebook 14 and `experiments/specs/fiscal_dev_v1.json`.
+
+**Where the error arises, stage by stage.**
+
+| Stage | Finding | Cause? |
+|---|---|---|
+| Extraction for the reader | The reader receives page images. Headers are legible: Torrid's columns read "February 1, 2025 \| February 3, 2024 \| January 28, 2023". | No |
+| Extraction for text-based steps | The text layer drops the months ("2025 2024 2023"). One filing in 11 (Five Below) has an unreadable text layer on 79 of 80 pages, which silently disables search fallback, the text tool, quote verification and calculator provenance. | Secondary |
+| Retrieval of the table | The right statement or MD&A table is retrieved. | No |
+| Retrieval of the definition | The defining page reached B1's 4 pages for 4 of 6 filings tested (ranks 3–5); for Macy's and Signet it ranked 29–44. | Contributes |
+| Table interpretation (reader) | The question names a fiscal year in the company's convention; the columns show period-end dates or their years. Conventions differ: Macy's, Gap, Kohl's, Torrid and Five Below name the year ended Feb 1, 2025 "2024"; Signet names it "Fiscal 2025"; Boot Barn's fiscal 2025 ends in March. Mapping a name to a column needs the filing's own definition. | **Yes** |
+| Agent reasoning | The agent could search for the definition, but nothing directs it to, and each search costs a call. | Contributes |
+| Calculator input | The calculator verifies that an operand is printed where quoted, not its period, which the model states. A wrong column passes every check. | Inherits |
+
+**Why the v1.2.0 period warning failed.** It read periods from text-layer year headers. These carry period-end years, so they cannot be mapped to fiscal names without the filing's definition.
+
+**Remedy: candidate v1.3.0.** No company-specific rule and no new model.
+
+- **C5, the filing's own definition for the reader.**
+  - At ingestion, up to 3 defining sentences are found deterministically. Three forms are recognised: "… refer to / represent … ended (or to) <date>"; "<date> (fiscal 2024)"; and a flattened fiscal-period table.
+  - They are quoted verbatim with their pages. B1 gets them after the question in its request, not in retrieval; the agent gets them in its first message.
+  - A filing without such a sentence gets a byte-identical request (tested).
+  - **Offline results:**
+    - notes on 8 of 11 development filings, every quoted sentence a genuine definition;
+    - none for Clorox, Mattel and Tractor Supply, whose headers already match their fiscal names;
+    - **0** false extractions on 20 MMLongBench-Doc development documents and 274 TAT-DQA dev documents.
+  - **Cost:** 87–289 extra prompt tokens per request on filings with a note.
+- **C6, OCR for unreadable text layers.**
+  - A page with more than 2 % of `# & ! @`, control or private-use characters is read by OCR.
+  - **Calibration on 2,591 non-test pages:** Five Below 78 of 80 pages flagged; no other page above 0.013. The margin is narrow (0.013 against 0.02).
+  - A wider character set flagged the mathematics slides of `ch2.pdf` and was rejected.
+  - **Cost:** OCR takes about 4 s per affected page, once per document (Five Below: 337 s at first opening).
+
+**Development set and controlled evaluation** (`fiscal_dev_v1`; approval pending).
+
+- **Material:**
+  - 11 public filings from companies outside every benchmark and the acceptance set, with mixed fiscal calendars;
+  - 66 questions: current and prior fiscal-year figures, balance-sheet items at fiscal year ends, a growth or ratio, and a date-phrased control.
+- **Gold answers.** Each is the printed value in the verified row and column of its page (65 mechanically, 1 on the page image). No benchmark label is used.
+- **At-risk questions.** 15 questions target a column whose displayed year differs from the asked fiscal year.
+- **Arms.** v1.1.0 vs the candidate × {B1, agent}: 264 cells, one GPU process, shared encoder, seeded order.
+- **Scoring.** The frozen S-F numeric rule. A period error is an answer equal to another period's value of the same row.
+- **Decision rule, fixed before any output.** Adopt C5 only if at-risk accuracy improves in both workflows (pooled exact sign test p < 0.05) and the controls' paired 95 % lower bound stays above −10 points.
+- **Budget.** Ceiling **$1.50 charged**; expected about $1.02 charged and $0.40 at list price.
+- **Limits.** 15 at-risk questions can only reveal a large effect; there is one replicate; the questions were written by Claude.
+
+**Dry run** (scripted model, no cost; 264/264 cells):
+- The candidate sent the note in exactly the 96 cells of the 8 filings with a definition. The reference never sent it.
+- An earlier dry run had exposed a harness bug: the reference folder shadowed the candidate package, so both arms ran v1.1.0. The worker now checks the modules it actually imported, not the files on disk.
+- The earlier live benchmark was not affected: its worker asserted the imported module's location before adding the reference path.
+
+### 9.1 fiscal_dev_v1 results (paid run, 2026-12-02; spec unchanged after approval, `experiments/frozen/fiscal_dev_v1/`)
+
+- **Run:** 264/264 cells, 0 failures, $1.091 charged against the $1.50 ceiling.
+- **Shared retrieval is valid.** B1's four supplied pages were identical across versions for 66 of 66 questions. OCR differed only on Five Below (4 pages in v1.1.0, 82 in v1.3.0); on the other 10 filings the two versions had identical text.
+
+| | B1 v1.1.0 | B1 v1.3.0 | Agent v1.1.0 | Agent v1.3.0 |
+|---|---|---|---|---|
+| At-risk accuracy (n = 15) | 0/15 | 2/15 | 6/15 | 11/15 |
+| Paired difference [bootstrap 95 % CI]; fixed / broken | | +0.13 [0, +0.33]; 2 / 0 | | +0.33 [+0.13, +0.60]; 5 / 0 |
+| At-risk period errors | 2 | 0 | 4 | 3 |
+| Control accuracy (n = 51) | 23/51 | 23/51 | 46/51 | 45/51 |
+| Control difference [95 % CI]; fixed / broken | | 0.00 [−0.06, +0.06]; 1 / 1 | | −0.02 [−0.08, +0.04]; 1 / 2 |
+| Period errors, all 66 questions | 3 | 1 | 4 | 3 |
+| Median / p95 answer time | 1.93 / 3.92 s | 2.03 / 4.18 s | 5.47 / 18.5 s | 5.40 / 17.5 s |
+| Prompt tokens per question | 4,020 | 4,164 | 27,057 | 27,678 |
+| Charged cost (66 questions) | $0.0529 | $0.0539 | $0.4866 | $0.4975 |
+
+**Decision rule** (pre-registered): **met.**
+- At-risk accuracy improved in both workflows.
+- Pooled sign test: 7 fixed, 0 broken, p = 0.016. Pooling counts gap-5 twice; counting each question once gives 6 / 0, p = 0.031.
+- Both control lower bounds are above −0.10.
+
+**Critical assessment.**
+- **A partial fix.** Period errors fell from 7 to 4. Of the 7 fixes, 4 were period errors that became correct; 3 were abstentions that became correct (agent).
+  - The candidate still makes period errors on Torrid (agent, torrid-1 and torrid-2) and Macy's (agent, macys-4), although their notes are correct.
+  - It made one new period error on a control (kohls-1, B1, fiscal 2022's column). Kohl's note is the flattened table form, with trailing unrelated text and a near-duplicate from p. 44. Note quality may matter. Trimming or deduplicating the note would be tuning on this set, so it was not done.
+- **Run-to-run noise.** On the 3 filings without a note, requests were identical in both versions.
+  - B1: 0 of 18 verdicts changed.
+  - Agent: 1 of 18 changed (clorox-2, correct → wrong). That is pure noise, about 6 %.
+  - The agent's 5 / 0 at-risk result exceeds that noise, but there is one replicate and only 15 at-risk questions; the CIs are wide.
+- **B1 is limited by retrieval on long 10-Ks, not by periods.** The verified statement page was among B1's 4 pages for 2 of 15 at-risk and 13 of 51 control questions. B1 abstained on 13 of 15 at-risk questions in both versions. C5 cannot help when the table is not supplied. This affects application readiness more than period handling, and it is outside this fix.
+- **C5 and C6 separately.**
+  - C5 alone is measured on the 7 noted filings with unchanged text: at risk, B1 +0.15 (2 / 0) and agent +0.38 (5 / 0).
+  - On Five Below the two act together; its note exists only because of OCR, so the effects cannot be separated there. C5 + C6 changed no accuracy verdict on Five Below (0 of 12 pairs): the page images were readable in both versions.
+  - C6's measurable effect is on verification. On Five Below, agent calculator checks went from 0 verified / 4 refused to 2 verified / 2 refused.
+  - Across all computation questions, agent answers backed by a verified calculation rose from 7/11 to 10/11.
+- **Not affected:** latency and cost (+2 % charged; +198 prompt tokens on average, 87–298, only on filings with a note).
+
+**Ingestion.** The run's ingest timings are confounded: v1.1.0 built each visual index (GPU, 60–130 s per filing) and v1.3.0 copied it.
+- Measured separately, text extraction is identical (2–5 s) on 10 filings.
+- On Five Below, C6 adds about 320 s at first opening: 326 s sequential OCR of 82 pages, against about 15 s for v1.1.0's 4 pages.
+
+### 9.2 OCR latency (offline, Five Below; `experiments/frozen/fiscal_dev_v1/ocr_latency_*`)
+
+- **Where the time goes.** Rendering at 150 dpi takes ≤ 15 ms per page; Tesseract takes the rest (0.8–6 s per page, about 4 s on average).
+- **Tesseract threading does not help.** 8 pages took 23.9 s by default and 19.9 s with `OMP_THREAD_LIMIT=1`.
+- **The CPU count is misleading.** The container shows 256 CPUs, but its cgroup quota is 8.
+- **Page-parallel OCR, one process per page, byte-identical to sequential OCR on all 84 pages:**
+  - 4 workers: 83 s (3.9×);
+  - 8 workers: 43 s (7.5×).
+- **The text is not cached on disk.** It is kept in memory only, so every restart or new session re-OCRs the document. The visual index, by contrast, is already stored on disk by SHA-256.
+
+**Proposal (not implemented; awaiting the assessment):**
+1. **Store page texts on disk.** Key them by document SHA-256 plus the text policy: OCR language, dpi, word threshold, garbled rule, PyMuPDF version. This mirrors `VisualIndexStore` and makes a repeat opening about 3 s instead of 326 s.
+2. **OCR the flagged pages in a small process pool,** sized by the cgroup quota (not `os.cpu_count()`), capped at 4, with `OMP_THREAD_LIMIT=1`. First opening would drop to about 85 s with identical text.
+
+**Rejected:**
+- Lower dpi: changes the text.
+- Lazy per-page OCR: C5's definition search and the text tools need every page.
+- Overlapping OCR with the GPU index build: more concurrency for less gain than (1) and (2).
+
+### 9.3 Assessment and adoption (2026-12-02, branch `consolidation/v1.4`; not merged)
+
+C5 and C6 were assessed separately. No question of `fiscal_dev_v1` was re-run or used to tune either condition.
+
+**C5, the filing's fiscal-year definitions: adopted.**
+- Evidence: the pre-registered decision rule was met (§9.1). On the 7 filings where only C5 acted, at-risk accuracy rose in both workflows (B1 2 fixed / 0 broken, agent 5 / 0), with controls flat.
+- Strength: one replicate and 15 at-risk questions. The agent's effect exceeds the measured run-to-run noise (about 6 % of verdicts); B1's effect (2 / 0) is small on its own.
+- Cost: +2 % charged, 87–298 prompt tokens, only on filings with a definition. A filing without one gets a byte-identical request.
+- Residual errors are limitations, not tuning targets: 3 agent period errors with a correct note (Torrid ×2, Macy's), and 1 new B1 period error on a control (Kohl's, where the note is a flattened table with trailing text).
+
+**C6, OCR for unreadable text layers: adopted, on a different ground.**
+- No accuracy effect: 0 of 12 Five Below verdict pairs changed. The reader works from page images, which were legible in both versions.
+- Benefit: text-based steps work again on a garbled filing. Calculator verification on Five Below went from 0 verified / 4 refused to 2 verified / 2 refused, and the search fallback and the text tool get real text.
+- Risk: the threshold rests on one positive filing, with a narrow margin (highest clean page 0.0127, rule 0.02, lowest garbled page 0.025). A false positive replaces a clean page's text layer by OCR of the same page: slower, and possibly a different text, but not unreadable. A garbled page that falls below 2 % stays garbled, as in v1.1.0.
+- The spec's prose says 5 %; the evaluated code used 2 %. A 5 % rule would have caught 20 of 78 garbled pages (`experiments/specs/fiscal_dev_v1_deviations.md`).
+- Cost: about 4 s of OCR per affected page at first opening (Five Below: 326 s sequentially). §10 addresses this cost.
+
+**Not adopted:** v1.2.0's period-column warning (PR #4). It caught 0 of 30 acceptance errors, and C5 addresses the same cause. No new evidence supports it.
+
+## 10. v1.3.1 ingestion and demo performance
+
+Notebook 15 measured 11 development filings in fresh processes. The extractor, sequential cold, parallel cold and reopened arms produced a single identical text digest per filing. Median time to first-ready across filings was 3.651 s sequential, 3.621 s parallel and 0.055 s reopened. Most filings have little OCR work. Five Below, with 82 OCR pages, took 330.326 s sequential and 85.494 s parallel (3.86×), then 0.050 s reopened. CPU time shifted into the children (329.77 s total child CPU). Peak RSS was 124 MB for the parallel parent and 143 MB for its largest child. These per-process maxima cannot establish simultaneous total memory. [Frozen ingestion measurements](../experiments/frozen/consolidation_offline_v1/README.md)
+
+On December 2 the browser demo accepted the independent five-page Harbor Works fixture in 0.41 s. Visual indexing initially exhausted the shared GPU allocation. Keyword fallback remained available. With the GPU free, the index took 10.69 s. The first visual query completed in 2.38 s and subsequent browser turns took about 0.82–0.89 s. These observations include local retrieval and a scripted offline reader. For actual paid latency, the historical v1.3.0 fiscal run gave median/p95 of 2.03/4.18 s for B1 and 5.40/17.5 s for the agent. The runs have different documents and measurement boundaries. [Fiscal evaluation](../experiments/frozen/fiscal_dev_v1/README.md) · [Current demo checks](../FINALIZATION.md)

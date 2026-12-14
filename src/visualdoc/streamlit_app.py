@@ -9,7 +9,9 @@ Settings come from the environment, read once when the server starts:
 - VISUALDOC_LIVE=1                     live answers (needs OPENAI_API_KEY; paid)
 - VISUALDOC_DEMO_DATA_DIR              caches, uploads, indexes and logs (default data/cache/demo, git-ignored)
 - VISUALDOC_SESSION_CEILING_USD        spend ceiling of the server process on the charged upper bound (default 1.00)
-- VISUALDOC_DEVICE                     encoder device: cuda (default when available) or cpu
+- VISUALDOC_DEVICE                     encoder device: cuda (default when available), mps (default on Apple
+                                       silicon), cpu, or off (keyword search only). Without torch or the local
+                                       ColQwen2 checkpoint the encoder is off.
 - VISUALDOC_ENCODER_CONDITION          cuda-torch2.14 on the GPU (default there), e5 otherwise
 
 Layout: the sidebar manages the document (sample or upload, index status, answering mode); the
@@ -32,6 +34,7 @@ import io
 import json
 import os
 import re
+import sys
 import threading
 import time
 import uuid
@@ -93,17 +96,32 @@ def _env_float(name: str, default: float) -> float:
 @st.cache_resource(show_spinner="Starting VisualDoc AI…")
 def get_app() -> B1App:
     """One application, and so one spend ledger, for the whole server process."""
-    import torch
-
-    from visualdoc.visual_index import ColQwen2Encoder
-
-    device = os.environ.get("VISUALDOC_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
-    condition = os.environ.get("VISUALDOC_ENCODER_CONDITION") or ("cuda-torch2.14" if device.startswith("cuda") else "e5")
     data_dir = Path(os.environ.get("VISUALDOC_DEMO_DATA_DIR") or REPO_ROOT / "data" / "cache" / "demo")
-    # The checkpoint is only checked here; the 4.4 GB model loads on the first new question or index job.
-    encoder = ColQwen2Encoder(work_dir=data_dir / "encoder_work", device=device, condition=condition)
-    return B1App(data_dir=data_dir, live=os.environ.get("VISUALDOC_LIVE") == "1", encoder=encoder,
+    return B1App(data_dir=data_dir, live=os.environ.get("VISUALDOC_LIVE") == "1", encoder=make_encoder(data_dir),
                  session_ceiling_usd=_env_float("VISUALDOC_SESSION_CEILING_USD", 1.00))
+
+
+def make_encoder(data_dir: Path) -> Any | None:
+    """The ColQwen2 encoder, or None (keyword search only) when it is off, its checkpoint is absent or torch is missing.
+
+    Nothing is downloaded: the checkpoint must already be in data/cache/hf/ (docs/local_mac.md). Only the files'
+    sizes are checked here; the 4.4 GB model loads on the first new question or index job.
+    """
+    from visualdoc.visual_index import ColQwen2Encoder, default_device, weights_problem
+
+    device = os.environ.get("VISUALDOC_DEVICE", "")
+    reason = "VISUALDOC_DEVICE=off" if device == "off" else weights_problem()
+    if reason is None:
+        try:
+            import torch
+        except ImportError as error:  # the light install (no visual extra)
+            reason = f"torch is not installed ({error})"
+    if reason:
+        print(f"VisualDoc: visual retrieval off, keyword search only: {reason}", file=sys.stderr)
+        return None
+    device = device or ("cuda" if torch.cuda.is_available() else default_device())  # mps on Apple silicon
+    condition = os.environ.get("VISUALDOC_ENCODER_CONDITION") or ("cuda-torch2.14" if device.startswith("cuda") else "e5")
+    return ColQwen2Encoder(work_dir=data_dir / "encoder_work", device=device, condition=condition)
 
 
 def ask_lock(app: B1App) -> threading.Lock:
@@ -310,7 +328,7 @@ def view_of(answer: AppAnswer | AgentAnswer) -> dict[str, Any]:
                  threshold=r.grounding.threshold, numeric_support=r.grounding.numeric_support,
                  citations_ok=r.citations.ok, invalid=list(r.citations.invalid), pages_read=list(r.supplied_pages),
                  retriever=r.retriever, fallback_reason=r.fallback_reason, calculation=None, warnings=[],
-                 calls=0 if r.cache_hit else 1, cache_hit=r.cache_hit)
+                 calls=0 if answer.offline or r.cache_hit else 1, cache_hit=r.cache_hit)
         if any(page in answer.document.ocr_pages for page in reply.cited_pages):
             v["warnings"].append("a cited page is scanned: its text comes from OCR and may contain errors")
     else:
@@ -322,7 +340,7 @@ def view_of(answer: AppAnswer | AgentAnswer) -> dict[str, Any]:
                  citations_ok=bool(r.citations.get("ok")), invalid=list(r.citations.get("invalid", [])),
                  pages_read=list(r.pages_seen), retriever=r.retriever, fallback_reason=r.retrieval_fallback_reason,
                  calculation=r.calculations.get(r.calculation_id) if r.calculation_id else None,
-                 warnings=list(r.warnings), calls=r.calls, cache_hit=False)
+                 warnings=list(r.warnings), calls=0 if answer.offline else r.calls, cache_hit=False)
     v["evidence"] = [(page, quote, scores[i] if i < len(scores) else None) for i, (page, quote) in enumerate(evidence)]
     v["offline"] = answer.offline
     if answer.offline:
@@ -590,7 +608,7 @@ def sidebar(app: B1App, samples: dict[str, tuple[Path, list[str]]]) -> Document 
                        f"{usd(app.session_ceiling_usd, 2)}, all browser sessions together.")
         else:
             st.badge("Offline", color="orange")
-            st.caption("No model is called. Retrieval and checks run; answers are placeholders.")
+            st.caption("Retrieval runs locally. The answer model is offline.")
     return document
 
 
@@ -723,8 +741,8 @@ def render_answer(app: B1App, document: Document, turn: dict[str, Any], v: dict[
     state = v["state"]
     marks = located_quotes(v, document)
     if state == "placeholder":
-        st.info("**Offline placeholder.** No model was called, so there is no answer. Retrieval ran: these are the "
-                "pages the model would read.")
+        st.info("**Offline placeholder.** The answer model is offline. These are the "
+                "pages retrieved for this question.")
         pages, label = v["pages_read"], "Pages read"
     elif state == "error":
         error = str(v["error"] or "")
@@ -891,7 +909,7 @@ def trace_tab(app: B1App, answer: AppAnswer | AgentAnswer) -> None:
                      hide_index=True, width="stretch")
         return
     r = answer.result
-    st.caption(f"Warm start: B1's top {len(r.warm_pages)} pages {r.warm_pages} · {r.calls}/{r.limits.max_calls} calls · "
+    st.caption(f"Warm start: B1's top {len(r.warm_pages)} pages {r.warm_pages} · {r.calls}/{r.limits.max_calls} reader steps · "
                f"{r.searches} searches" + (" · forced finish" if r.forced_finish else "") +
                (f" · stopped: {md(r.aborted)}" if r.aborted else ""))
     for step in r.steps:
@@ -1004,7 +1022,7 @@ def cost_tab(turn: dict[str, Any], answer: AppAnswer | AgentAnswer) -> None:
                  {"item": "request fingerprint", "value": r.request_fingerprint[:16]}]
     else:
         r = answer.result
-        rows += [{"item": "model calls", "value": f"{r.calls} / {r.limits.max_calls}"},
+        rows += [{"item": "model calls", "value": f"{0 if answer.offline else r.calls} / {r.limits.max_calls}"},
                  {"item": "episode cost bound / observed (USD)",
                   "value": f"${r.cost_upper_usd:.4f} / ${r.cost_observed_usd:.4f}"},
                  {"item": "episode cap (USD)", "value": r.limits.episode_cap_usd},

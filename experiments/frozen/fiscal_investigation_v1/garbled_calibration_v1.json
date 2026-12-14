@@ -1,0 +1,27 @@
+{
+ "project documents": {
+  "pages": 121,
+  "flagged": 0,
+  "max": 0.004
+ },
+ "MMLongBench-Doc development": {
+  "pages": 527,
+  "flagged": 0,
+  "max": 0.012
+ },
+ "development filings (not Five Below)": {
+  "pages": 1004,
+  "flagged": 0,
+  "max": 0.013
+ },
+ "Five Below": {
+  "pages": 80,
+  "flagged": 78,
+  "max": 0.212
+ },
+ "TAT-DQA dev": {
+  "pages": 307,
+  "flagged": 0,
+  "max": 0.002
+ }
+}

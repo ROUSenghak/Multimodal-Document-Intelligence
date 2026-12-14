@@ -1,0 +1,19 @@
+{
+ "commit": "e6a76183b0a662f6f3823fc1165c8f8d2488480c",
+ "code_sha256": {
+  "src/visualdoc/agent.py": "d1bf34a505cf03d22590bc1432ce0a39a47b9dc7b9e0546f38720d5978a328d1",
+  "src/visualdoc/answering.py": "7a7404f83ecf9fd15a2315d340f05ee7e3952de83d9d2f7066b1588900755c22",
+  "src/visualdoc/app.py": "87bcea9039353b53011b05687529a4de75a389022be90ea45d79f44781b9f7a1",
+  "src/visualdoc/calculator.py": "6bfdc733a187a0ca6f3519c6dbe13814b49bdfc0f5dc20d83d587f17ab4ff62b",
+  "src/visualdoc/citations.py": "aade6cc7b5690637e3dc8279611dd83c44f6ead557b86926f39a35f4ddadcc34",
+  "src/visualdoc/documents.py": "a43fefa05a9dd1e65e198b077d9aad6b8c2a0d2a4b4e68b2610e0da36c6fe485",
+  "src/visualdoc/pipeline.py": "00a4b7f0b752b550f938a841f5a066682cdee9d2566540a6f2a1739c310c0959",
+  "src/visualdoc/retrieval.py": "f40af90d578d4b9981807e491d7215367074bac87b0a2ed231044c80c9a3d4b9",
+  "src/visualdoc/tools.py": "65c704e93d8d9e472dd007aec8bc583f779557a89b15c22f90b9fbd8d1a75756",
+  "src/visualdoc/visual_index.py": "77e45498c88a1acea5ec39f5c3c7e498845bd4f0f0bcfbcbcd3cc9637e8b448e",
+  "src/visualdoc/web.py": "941a378139fd80d7a842878a0de7e5d7c3374daf0dcfc213ebda62a15922fa12",
+  "src/visualdoc/streamlit_app.py": "dc27098ba2bd4ded8852297c274ff8b82ae9c2103cbbfdc30214469ab9cbec13"
+ },
+ "spec_sha256": "7fb3e8e4cfaefc7d78fb77ddb04db790c7cac075d0a133129ca7f34773384bfb",
+ "finished": "2026-12-02T09:41:15Z"
+}

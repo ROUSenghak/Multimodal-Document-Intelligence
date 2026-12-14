@@ -1,0 +1,57 @@
+== default threads
+{
+ "cpus": 256,
+ "affinity": 256,
+ "OMP_THREAD_LIMIT": null,
+ "per_page": [
+  {
+   "page": 5,
+   "render_s": 0.013,
+   "render_plus_ocr_s": 4.594
+  },
+  {
+   "page": 20,
+   "render_s": 0.006,
+   "render_plus_ocr_s": 5.057
+  },
+  {
+   "page": 35,
+   "render_s": 0.014,
+   "render_plus_ocr_s": 6.065
+  },
+  {
+   "page": 50,
+   "render_s": 0.002,
+   "render_plus_ocr_s": 0.8
+  },
+  {
+   "page": 53,
+   "render_s": 0.004,
+   "render_plus_ocr_s": 1.722
+  },
+  {
+   "page": 54,
+   "render_s": 0.003,
+   "render_plus_ocr_s": 1.151
+  },
+  {
+   "page": 70,
+   "render_s": 0.005,
+   "render_plus_ocr_s": 2.885
+  },
+  {
+   "page": 80,
+   "render_s": 0.003,
+   "render_plus_ocr_s": 1.591
+  }
+ ],
+ "sequential_s": 325.7,
+ "ocr_pages": 82,
+ "parallel_4_s": 83.0,
+ "parallel_4_identical_pages": 84,
+ "parallel_8_s": 43.2,
+ "parallel_8_identical_pages": 84,
+ "sequential_repeat_identical_first10": 10
+}
+== OMP_THREAD_LIMIT=1
+8 pages, 1 thread: 19.9 s

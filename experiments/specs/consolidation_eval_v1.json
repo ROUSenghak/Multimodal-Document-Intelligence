@@ -1,0 +1,3629 @@
+{
+ "experiment": "consolidation_eval_v1",
+ "status": "draft: awaiting the owner's approval (no system output exists for any question below)",
+ "date_drafted": "2026-12-02",
+ "notebook": "notebooks/16_consolidation_evaluation.ipynb",
+ "purpose": "Final controlled evaluation of the consolidated application: (U) accuracy, abstention and calculator verification on new financial filings never used before, with the C7 contrast and an exploratory retrieval-fusion arm; (P) robustness to question paraphrase; (S) digital vs synthetic scanned PDFs.",
+ "authorship": "All questions, paraphrases and reference answers were written by Claude (AI) on 2026-12-02 and checked mechanically against the printed page (verified cells) or the page image (p. 2 of Church & Dwight, via OCR). No independent human validation has taken place; adjudication by the owner is pending and is reported as such.",
+ "versions": {
+  "final_candidate": {
+   "name": "v1.4.0 candidate (C7)",
+   "record": "experiments/specs/app_v1.4.0.json",
+   "code_sha256": {
+    "src/visualdoc/agent.py": "d1bf34a505cf03d22590bc1432ce0a39a47b9dc7b9e0546f38720d5978a328d1",
+    "src/visualdoc/answering.py": "7a7404f83ecf9fd15a2315d340f05ee7e3952de83d9d2f7066b1588900755c22",
+    "src/visualdoc/app.py": "5dd92e44a48b30efe7e31aab17d559ffe0bb5bcb0e0c84fe29a541855813cd0b",
+    "src/visualdoc/calculator.py": "9c09cdc2184b40ca60be809554227afc49d7ed46a6affff1ac4bae9351363349",
+    "src/visualdoc/citations.py": "aade6cc7b5690637e3dc8279611dd83c44f6ead557b86926f39a35f4ddadcc34",
+    "src/visualdoc/documents.py": "67bfcea6554857b65a12cebb010f3e9a592ccde143eb26f0acb61fc0fcbfdda3",
+    "src/visualdoc/pipeline.py": "00a4b7f0b752b550f938a841f5a066682cdee9d2566540a6f2a1739c310c0959",
+    "src/visualdoc/retrieval.py": "f40af90d578d4b9981807e491d7215367074bac87b0a2ed231044c80c9a3d4b9",
+    "src/visualdoc/tools.py": "65c704e93d8d9e472dd007aec8bc583f779557a89b15c22f90b9fbd8d1a75756",
+    "src/visualdoc/visual_index.py": "77e45498c88a1acea5ec39f5c3c7e498845bd4f0f0bcfbcbcd3cc9637e8b448e",
+    "src/visualdoc/web.py": "941a378139fd80d7a842878a0de7e5d7c3374daf0dcfc213ebda62a15922fa12",
+    "src/visualdoc/streamlit_app.py": "dc27098ba2bd4ded8852297c274ff8b82ae9c2103cbbfdc30214469ab9cbec13"
+   }
+  },
+  "c7_reference": {
+   "name": "v1.3.1",
+   "record": "experiments/specs/app_v1.3.1.json",
+   "code_sha256": {
+    "src/visualdoc/agent.py": "d1bf34a505cf03d22590bc1432ce0a39a47b9dc7b9e0546f38720d5978a328d1",
+    "src/visualdoc/answering.py": "7a7404f83ecf9fd15a2315d340f05ee7e3952de83d9d2f7066b1588900755c22",
+    "src/visualdoc/app.py": "5dd92e44a48b30efe7e31aab17d559ffe0bb5bcb0e0c84fe29a541855813cd0b",
+    "src/visualdoc/calculator.py": "6bfdc733a187a0ca6f3519c6dbe13814b49bdfc0f5dc20d83d587f17ab4ff62b",
+    "src/visualdoc/citations.py": "aade6cc7b5690637e3dc8279611dd83c44f6ead557b86926f39a35f4ddadcc34",
+    "src/visualdoc/documents.py": "67bfcea6554857b65a12cebb010f3e9a592ccde143eb26f0acb61fc0fcbfdda3",
+    "src/visualdoc/pipeline.py": "00a4b7f0b752b550f938a841f5a066682cdee9d2566540a6f2a1739c310c0959",
+    "src/visualdoc/retrieval.py": "f40af90d578d4b9981807e491d7215367074bac87b0a2ed231044c80c9a3d4b9",
+    "src/visualdoc/tools.py": "65c704e93d8d9e472dd007aec8bc583f779557a89b15c22f90b9fbd8d1a75756",
+    "src/visualdoc/visual_index.py": "77e45498c88a1acea5ec39f5c3c7e498845bd4f0f0bcfbcbcd3cc9637e8b448e",
+    "src/visualdoc/web.py": "941a378139fd80d7a842878a0de7e5d7c3374daf0dcfc213ebda62a15922fa12",
+    "src/visualdoc/streamlit_app.py": "dc27098ba2bd4ded8852297c274ff8b82ae9c2103cbbfdc30214469ab9cbec13"
+   },
+   "loaded_as": "visualdoc_ref131 (git show of the v1.3.1 commit, hash-checked)"
+  }
+ },
+ "reader": {
+  "model": "gpt-6-luna (alias; served model and system fingerprint recorded per call)",
+  "profile": "LUNA_PROFILE, unchanged"
+ },
+ "encoder": {
+  "condition": "cuda-torch2.14 (.venv-cu126, A100 MIG slice), as in fiscal_dev_v1; one shared encoder process",
+  "note": "the E5 parity gate of this condition failed (81/118 top-4 sets); results are for this condition"
+ },
+ "blocks": {
+  "U": {
+   "role": "final evaluation on unseen filings",
+   "filings": {
+    "darden_fy2025_10k": {
+     "url": "https://s27.q4cdn.com/308865545/files/doc_financials/2025/q4/bccfb682-d6d4-4127-a13e-405c4764a844.pdf",
+     "sha256": "48b054a712b57026b23362b739d57359130f24818e0dd47db9e6e3eb6ac71888",
+     "pages": 159,
+     "fiscal_calendar": "fiscal year ends late May; end-year names (fiscal 2025 ended May 25, 2025)"
+    },
+    "hormel_fy2024_ar": {
+     "url": "https://s204.q4cdn.com/636391999/files/doc_financials/2024/ar/2024-AR-Final.pdf",
+     "sha256": "d0b027b82116ca0c9ae9815dd1b2b6a5f1f91db350f6f3d417c0a85a47e9d41b",
+     "pages": 93,
+     "fiscal_calendar": "fiscal year ends late October (fiscal 2024 ended October 27, 2024)"
+    },
+    "churchdwight_2025_ar": {
+     "url": "https://s203.q4cdn.com/233583214/files/doc_financials/2025/ar/Final-Annual-Report-740f0f.pdf",
+     "sha256": "a8cfd42f5db9e1c7f62aaaa1a5312038310a005e63ce3d0c06571fb6599e4641",
+     "pages": 113,
+     "fiscal_calendar": "calendar year"
+    },
+    "dollartree_fy2024_10k": {
+     "url": "https://corporate.dollartree.com/investors/sec-filings/content/0000935703-25-000015/0000935703-25-000015.pdf",
+     "sha256": "6890fac0bb58109cdfd1f135b036fa358d1843695ffc9a65e6539c522d8b2d0f",
+     "pages": 99,
+     "fiscal_calendar": "start-year names (fiscal 2024 ended February 1, 2025)"
+    }
+   },
+   "exclusions": "public PDFs from the companies' own investor-relations hosts; company not in FinanceBench (40), TAT-DQA (148), MMLongBench-Doc, acceptance_v1, fiscal_dev_v1 or the demo set; <= 200 pages. Hershey and Lamb Weston were tried and refused automated download (HTML instead of PDF); not replaced by third-party mirrors.",
+   "questions": [
+    {
+     "id": "darden-1",
+     "doc": "darden_fy2025_10k",
+     "type": "income",
+     "at_risk": false,
+     "question": "What were Darden's sales in fiscal 2025, in millions of dollars?",
+     "answer": "12,076.7",
+     "evidence_pages": [
+      50
+     ],
+     "period_error_values": [
+      "11,390.0"
+     ],
+     "verified": [
+      {
+       "page": 50,
+       "row": "Sales",
+       "printed": "12,076.7"
+      }
+     ]
+    },
+    {
+     "id": "darden-2",
+     "doc": "darden_fy2025_10k",
+     "type": "income",
+     "at_risk": false,
+     "question": "What were Darden's net earnings in fiscal 2023, in millions of dollars?",
+     "answer": "981.9",
+     "evidence_pages": [
+      50
+     ],
+     "period_error_values": [
+      "1,049.6",
+      "1,027.6"
+     ],
+     "verified": [
+      {
+       "page": 50,
+       "row": "Net earnings",
+       "printed": "981.9"
+      }
+     ]
+    },
+    {
+     "id": "darden-3",
+     "doc": "darden_fy2025_10k",
+     "type": "control",
+     "at_risk": false,
+     "question": "What were Darden's total assets as of May 26, 2024, in millions of dollars?",
+     "answer": "11,323.0",
+     "evidence_pages": [
+      52
+     ],
+     "period_error_values": [
+      "12,587.0"
+     ],
+     "verified": [
+      {
+       "page": 52,
+       "row": "Total assets",
+       "printed": "11,323.0"
+      }
+     ]
+    },
+    {
+     "id": "darden-4",
+     "doc": "darden_fy2025_10k",
+     "type": "computation",
+     "at_risk": false,
+     "question": "By what percentage did Darden's sales grow from fiscal 2024 to fiscal 2025, rounded to one decimal?",
+     "answer": "6.0%",
+     "evidence_pages": [
+      50
+     ],
+     "period_error_values": [
+      "8.6%"
+     ],
+     "verified": [
+      {
+       "page": 50,
+       "row": "Sales",
+       "printed": "12,076.7"
+      },
+      {
+       "page": 50,
+       "row": "Sales",
+       "printed": "11,390.0"
+      }
+     ]
+    },
+    {
+     "id": "darden-5",
+     "doc": "darden_fy2025_10k",
+     "type": "computation",
+     "at_risk": false,
+     "question": "What was Darden's operating margin (operating income divided by sales) in fiscal 2025, in percent, rounded to one decimal?",
+     "answer": "11.3%",
+     "evidence_pages": [
+      50
+     ],
+     "period_error_values": [
+      "11.5%"
+     ],
+     "verified": [
+      {
+       "page": 50,
+       "row": "Operating income",
+       "printed": "1,362.3"
+      },
+      {
+       "page": 50,
+       "row": "Sales",
+       "printed": "12,076.7"
+      }
+     ]
+    },
+    {
+     "id": "darden-6",
+     "doc": "darden_fy2025_10k",
+     "type": "multi-page",
+     "at_risk": false,
+     "question": "What were Darden's fiscal 2025 net earnings as a percentage of its total assets at the end of fiscal 2025, rounded to one decimal?",
+     "answer": "8.3%",
+     "evidence_pages": [
+      50,
+      52
+     ],
+     "period_error_values": [
+      "9.1%"
+     ],
+     "verified": [
+      {
+       "page": 50,
+       "row": "Net earnings",
+       "printed": "1,049.6"
+      },
+      {
+       "page": 52,
+       "row": "Total assets",
+       "printed": "12,587.0"
+      }
+     ]
+    },
+    {
+     "id": "darden-7",
+     "doc": "darden_fy2025_10k",
+     "type": "fiscal-definition",
+     "at_risk": false,
+     "question": "How many weeks did Darden's fiscal 2025 consist of?",
+     "answer": "52",
+     "evidence_pages": [
+      5
+     ],
+     "period_error_values": [],
+     "verified": []
+    },
+    {
+     "id": "darden-8",
+     "doc": "darden_fy2025_10k",
+     "type": "table-extraction",
+     "at_risk": false,
+     "question": "What were Darden's total sales in fiscal 2021, in millions of dollars?",
+     "answer": "7,196.1",
+     "evidence_pages": [
+      8
+     ],
+     "period_error_values": [],
+     "verified": [
+      {
+       "page": 8,
+       "row": "2021",
+       "printed": "7,196.1"
+      }
+     ]
+    },
+    {
+     "id": "darden-9",
+     "doc": "darden_fy2025_10k",
+     "type": "unanswerable",
+     "at_risk": false,
+     "question": "What were Darden's sales in fiscal 2019, in millions of dollars?",
+     "answer": "Not answerable",
+     "evidence_pages": [],
+     "period_error_values": [],
+     "verified": [],
+     "note": "the filing reports sales for fiscal 2021-2025 only (p. 8, p. 50); checked by text search 2026-12-02"
+    },
+    {
+     "id": "dollartree-1",
+     "doc": "dollartree_fy2024_10k",
+     "type": "income",
+     "at_risk": true,
+     "question": "What were Dollar Tree's net sales in fiscal 2024, in millions of dollars?",
+     "answer": "17,565.8",
+     "evidence_pages": [
+      41
+     ],
+     "period_error_values": [
+      "16,770.3",
+      "15,405.7"
+     ],
+     "verified": [
+      {
+       "page": 41,
+       "row": "Net sales",
+       "printed": "17,565.8"
+      }
+     ]
+    },
+    {
+     "id": "dollartree-2",
+     "doc": "dollartree_fy2024_10k",
+     "type": "income",
+     "at_risk": true,
+     "question": "What was Dollar Tree's operating income in fiscal 2023, in millions of dollars?",
+     "answer": "1,774.5",
+     "evidence_pages": [
+      41
+     ],
+     "period_error_values": [
+      "2,099.3",
+      "1,462.0"
+     ],
+     "verified": [
+      {
+       "page": 41,
+       "row": "Operating income",
+       "printed": "1,774.5"
+      }
+     ]
+    },
+    {
+     "id": "dollartree-3",
+     "doc": "dollartree_fy2024_10k",
+     "type": "balance",
+     "at_risk": true,
+     "question": "What were Dollar Tree's total assets at the end of fiscal 2024, in millions of dollars?",
+     "answer": "18,644.0",
+     "evidence_pages": [
+      43
+     ],
+     "period_error_values": [
+      "22,023.5"
+     ],
+     "verified": [
+      {
+       "page": 43,
+       "row": "Total assets",
+       "printed": "18,644.0"
+      }
+     ]
+    },
+    {
+     "id": "dollartree-4",
+     "doc": "dollartree_fy2024_10k",
+     "type": "control",
+     "at_risk": false,
+     "question": "What were Dollar Tree's cash and cash equivalents as of February 3, 2024, in millions of dollars?",
+     "answer": "425.2",
+     "evidence_pages": [
+      43
+     ],
+     "period_error_values": [
+      "1,256.5"
+     ],
+     "verified": [
+      {
+       "page": 43,
+       "row": "Cash and cash equivalents",
+       "printed": "425.2"
+      }
+     ]
+    },
+    {
+     "id": "dollartree-5",
+     "doc": "dollartree_fy2024_10k",
+     "type": "computation",
+     "at_risk": true,
+     "question": "By what percentage did Dollar Tree's net sales grow from fiscal 2023 to fiscal 2024, rounded to one decimal?",
+     "answer": "4.7%",
+     "evidence_pages": [
+      41
+     ],
+     "period_error_values": [
+      "8.9%"
+     ],
+     "verified": [
+      {
+       "page": 41,
+       "row": "Net sales",
+       "printed": "17,565.8"
+      },
+      {
+       "page": 41,
+       "row": "Net sales",
+       "printed": "16,770.3"
+      }
+     ]
+    },
+    {
+     "id": "dollartree-6",
+     "doc": "dollartree_fy2024_10k",
+     "type": "multi-page",
+     "at_risk": true,
+     "question": "What was Dollar Tree's income from continuing operations in fiscal 2024 as a percentage of its total shareholders' equity at the end of fiscal 2024, rounded to one decimal?",
+     "answer": "26.2%",
+     "evidence_pages": [
+      41,
+      43
+     ],
+     "period_error_values": [
+      "17.3%"
+     ],
+     "verified": [
+      {
+       "page": 41,
+       "row": "Income from continuing operations",
+       "printed": "1,042.5"
+      },
+      {
+       "page": 43,
+       "row": "Total shareholders’ equity",
+       "printed": "3,977.4"
+      }
+     ]
+    },
+    {
+     "id": "dollartree-7",
+     "doc": "dollartree_fy2024_10k",
+     "type": "fiscal-definition",
+     "at_risk": false,
+     "question": "How many weeks did Dollar Tree's fiscal 2023 include?",
+     "answer": "53",
+     "evidence_pages": [
+      28,
+      46
+     ],
+     "period_error_values": [
+      "52"
+     ],
+     "verified": []
+    },
+    {
+     "id": "dollartree-8",
+     "doc": "dollartree_fy2024_10k",
+     "type": "income",
+     "at_risk": true,
+     "question": "What were Dollar Tree's total diluted earnings (loss) per share in fiscal 2024, in dollars?",
+     "answer": "-14.03",
+     "evidence_pages": [
+      41
+     ],
+     "period_error_values": [
+      "-4.54"
+     ],
+     "verified": [
+      {
+       "page": 41,
+       "row": "Total diluted earnings (loss) per share of common stock",
+       "printed": "(14.03)"
+      }
+     ]
+    },
+    {
+     "id": "dollartree-9",
+     "doc": "dollartree_fy2024_10k",
+     "type": "unanswerable",
+     "at_risk": false,
+     "question": "What were Dollar Tree's net sales in fiscal 2020, in millions of dollars?",
+     "answer": "Not answerable",
+     "evidence_pages": [],
+     "period_error_values": [],
+     "verified": [],
+     "note": "fiscal 2020 appears only in a stock-performance graph and a tax note; checked by text search 2026-12-02"
+    },
+    {
+     "id": "hormel-1",
+     "doc": "hormel_fy2024_ar",
+     "type": "income",
+     "at_risk": false,
+     "question": "What were Hormel Foods' net sales in fiscal 2024, in thousands of dollars?",
+     "answer": "11,920,797",
+     "evidence_pages": [
+      49
+     ],
+     "period_error_values": [
+      "12,110,010"
+     ],
+     "verified": [
+      {
+       "page": 49,
+       "row": "Net Sales",
+       "printed": "11,920,797"
+      }
+     ]
+    },
+    {
+     "id": "hormel-2",
+     "doc": "hormel_fy2024_ar",
+     "type": "income",
+     "at_risk": false,
+     "question": "What were net earnings attributable to Hormel Foods Corporation in fiscal 2022, in thousands of dollars?",
+     "answer": "999,987",
+     "evidence_pages": [
+      49
+     ],
+     "period_error_values": [
+      "805,038",
+      "793,572"
+     ],
+     "verified": [
+      {
+       "page": 49,
+       "row": "Net Earnings Attributable to Hormel Foods Corporation",
+       "printed": "999,987"
+      }
+     ]
+    },
+    {
+     "id": "hormel-3",
+     "doc": "hormel_fy2024_ar",
+     "type": "control",
+     "at_risk": false,
+     "question": "What were Hormel Foods' total assets as of October 29, 2023, in thousands of dollars?",
+     "answer": "13,448,772",
+     "evidence_pages": [
+      51
+     ],
+     "period_error_values": [
+      "13,434,729"
+     ],
+     "verified": [
+      {
+       "page": 51,
+       "row": "Total Assets",
+       "printed": "13,448,772"
+      }
+     ]
+    },
+    {
+     "id": "hormel-4",
+     "doc": "hormel_fy2024_ar",
+     "type": "computation",
+     "at_risk": false,
+     "question": "What was Hormel Foods' gross margin (gross profit divided by net sales) in fiscal 2024, in percent, rounded to one decimal?",
+     "answer": "17.0%",
+     "evidence_pages": [
+      49
+     ],
+     "period_error_values": [
+      "16.5%"
+     ],
+     "verified": [
+      {
+       "page": 49,
+       "row": "Gross Profit",
+       "printed": "2,022,138"
+      },
+      {
+       "page": 49,
+       "row": "Net Sales",
+       "printed": "11,920,797"
+      }
+     ]
+    },
+    {
+     "id": "hormel-5",
+     "doc": "hormel_fy2024_ar",
+     "type": "computation",
+     "at_risk": false,
+     "question": "By what percentage did Hormel Foods' net sales change from fiscal 2023 to fiscal 2024, rounded to one decimal?",
+     "answer": "-1.6%",
+     "evidence_pages": [
+      49,
+      12
+     ],
+     "period_error_values": [
+      "-2.8%"
+     ],
+     "verified": [
+      {
+       "page": 49,
+       "row": "Net Sales",
+       "printed": "11,920,797"
+      },
+      {
+       "page": 49,
+       "row": "Net Sales",
+       "printed": "12,110,010"
+      }
+     ]
+    },
+    {
+     "id": "hormel-6",
+     "doc": "hormel_fy2024_ar",
+     "type": "multi-page",
+     "at_risk": false,
+     "question": "What were net earnings attributable to Hormel Foods Corporation in fiscal 2024 as a percentage of total shareholders' investment at the end of fiscal 2024, rounded to one decimal?",
+     "answer": "10.1%",
+     "evidence_pages": [
+      49,
+      51
+     ],
+     "period_error_values": [
+      "10.3%"
+     ],
+     "verified": [
+      {
+       "page": 49,
+       "row": "Net Earnings Attributable to Hormel Foods Corporation",
+       "printed": "805,038"
+      },
+      {
+       "page": 51,
+       "row": "Total Shareholders’ Investment",
+       "printed": "8,004,011"
+      }
+     ],
+     "note": "805,038 / 7,993,420 (Hormel-only investment, p. 12) also rounds to 10.1"
+    },
+    {
+     "id": "hormel-7",
+     "doc": "hormel_fy2024_ar",
+     "type": "fiscal-definition",
+     "at_risk": false,
+     "question": "How many weeks did Hormel Foods' fiscal year 2024 consist of?",
+     "answer": "52",
+     "evidence_pages": [
+      31
+     ],
+     "period_error_values": [],
+     "verified": []
+    },
+    {
+     "id": "hormel-8",
+     "doc": "hormel_fy2024_ar",
+     "type": "table-extraction",
+     "at_risk": false,
+     "question": "What were Hormel Foods' dividends paid per share of common stock in fiscal 2024, in dollars?",
+     "answer": "1.13",
+     "evidence_pages": [
+      12
+     ],
+     "period_error_values": [
+      "1.10"
+     ],
+     "verified": [
+      {
+       "page": 12,
+       "row": "Per Share of Common Stock",
+       "printed": "1.13"
+      }
+     ]
+    },
+    {
+     "id": "hormel-9",
+     "doc": "hormel_fy2024_ar",
+     "type": "unanswerable",
+     "at_risk": false,
+     "question": "What were Hormel Foods' net sales in fiscal 2012, in thousands of dollars?",
+     "answer": "Not answerable",
+     "evidence_pages": [],
+     "period_error_values": [],
+     "verified": [],
+     "note": "2012 appears only in exhibit and director lists; checked by text search 2026-12-02"
+    },
+    {
+     "id": "churchdwight-1",
+     "doc": "churchdwight_2025_ar",
+     "type": "income",
+     "at_risk": false,
+     "question": "What were Church & Dwight's net sales in 2025, in millions of dollars?",
+     "answer": "6,203.2",
+     "evidence_pages": [
+      65
+     ],
+     "period_error_values": [
+      "6,107.1"
+     ],
+     "verified": [
+      {
+       "page": 65,
+       "row": "Net Sales",
+       "printed": "6,203.2"
+      }
+     ]
+    },
+    {
+     "id": "churchdwight-2",
+     "doc": "churchdwight_2025_ar",
+     "type": "income",
+     "at_risk": false,
+     "question": "What was Church & Dwight's net income in 2024, in millions of dollars?",
+     "answer": "585.3",
+     "evidence_pages": [
+      65
+     ],
+     "period_error_values": [
+      "736.8",
+      "755.6"
+     ],
+     "verified": [
+      {
+       "page": 65,
+       "row": "Net Income",
+       "printed": "585.3"
+      }
+     ]
+    },
+    {
+     "id": "churchdwight-3",
+     "doc": "churchdwight_2025_ar",
+     "type": "control",
+     "at_risk": false,
+     "question": "What were Church & Dwight's total assets as of December 31, 2024, in millions of dollars?",
+     "answer": "8,883.1",
+     "evidence_pages": [
+      66
+     ],
+     "period_error_values": [
+      "8,912.4"
+     ],
+     "verified": [
+      {
+       "page": 66,
+       "row": "Total Assets",
+       "printed": "8,883.1"
+      }
+     ]
+    },
+    {
+     "id": "churchdwight-4",
+     "doc": "churchdwight_2025_ar",
+     "type": "computation",
+     "at_risk": false,
+     "question": "By what percentage did Church & Dwight's net sales grow from 2024 to 2025, rounded to one decimal?",
+     "answer": "1.6%",
+     "evidence_pages": [
+      65
+     ],
+     "period_error_values": [
+      "4.1%"
+     ],
+     "verified": [
+      {
+       "page": 65,
+       "row": "Net Sales",
+       "printed": "6,203.2"
+      },
+      {
+       "page": 65,
+       "row": "Net Sales",
+       "printed": "6,107.1"
+      }
+     ]
+    },
+    {
+     "id": "churchdwight-5",
+     "doc": "churchdwight_2025_ar",
+     "type": "computation",
+     "at_risk": false,
+     "question": "What was Church & Dwight's gross margin (gross profit divided by net sales) in 2025, in percent, rounded to one decimal?",
+     "answer": "44.7%",
+     "evidence_pages": [
+      65
+     ],
+     "period_error_values": [
+      "45.7%"
+     ],
+     "verified": [
+      {
+       "page": 65,
+       "row": "Gross Profit",
+       "printed": "2,774.8"
+      },
+      {
+       "page": 65,
+       "row": "Net Sales",
+       "printed": "6,203.2"
+      }
+     ]
+    },
+    {
+     "id": "churchdwight-6",
+     "doc": "churchdwight_2025_ar",
+     "type": "multi-page",
+     "at_risk": false,
+     "question": "What was Church & Dwight's 2025 net income as a percentage of its total stockholders' equity at December 31, 2025, rounded to one decimal?",
+     "answer": "18.4%",
+     "evidence_pages": [
+      65,
+      66
+     ],
+     "period_error_values": [
+      "13.4%"
+     ],
+     "verified": [
+      {
+       "page": 65,
+       "row": "Net Income",
+       "printed": "736.8"
+      },
+      {
+       "page": 66,
+       "row": "Total Stockholders' Equity",
+       "printed": "4,002.2"
+      }
+     ]
+    },
+    {
+     "id": "churchdwight-7",
+     "doc": "churchdwight_2025_ar",
+     "type": "income",
+     "at_risk": false,
+     "question": "What was Church & Dwight's diluted net income per share in 2023, in dollars?",
+     "answer": "3.05",
+     "evidence_pages": [
+      65
+     ],
+     "period_error_values": [
+      "3.02",
+      "2.37"
+     ],
+     "verified": [
+      {
+       "page": 65,
+       "row": "Net income per share - Diluted",
+       "printed": "3.05"
+      }
+     ]
+    },
+    {
+     "id": "churchdwight-8",
+     "doc": "churchdwight_2025_ar",
+     "type": "computation",
+     "at_risk": false,
+     "question": "By how much did Church & Dwight's cash and cash equivalents decrease from December 31, 2024 to December 31, 2025, in millions of dollars?",
+     "answer": "555.1",
+     "evidence_pages": [
+      66
+     ],
+     "period_error_values": [],
+     "verified": [
+      {
+       "page": 66,
+       "row": "Cash and cash equivalents",
+       "printed": "409.0"
+      },
+      {
+       "page": 66,
+       "row": "Cash and cash equivalents",
+       "printed": "964.1"
+      }
+     ]
+    },
+    {
+     "id": "churchdwight-9",
+     "doc": "churchdwight_2025_ar",
+     "type": "unanswerable",
+     "at_risk": false,
+     "question": "What were Church & Dwight's net sales in 2018, in millions of dollars?",
+     "answer": "Not answerable",
+     "evidence_pages": [],
+     "period_error_values": [],
+     "verified": [],
+     "note": "2018 appears only in director and exhibit text; checked by text search 2026-12-02"
+    },
+    {
+     "id": "churchdwight-10",
+     "doc": "churchdwight_2025_ar",
+     "type": "garbled-text-page",
+     "at_risk": false,
+     "question": "What was Church & Dwight's year-end stock price in 2024, in dollars?",
+     "answer": "104.71",
+     "evidence_pages": [
+      2
+     ],
+     "period_error_values": [
+      "83.85"
+     ],
+     "verified": [],
+     "note": "printed only on p. 2, whose text layer is unreadable (not flagged by C6); verified on the OCR of the page image"
+    },
+    {
+     "id": "churchdwight-11",
+     "doc": "churchdwight_2025_ar",
+     "type": "garbled-text-page",
+     "at_risk": false,
+     "question": "What was Church & Dwight's adjusted operating profit margin in 2025, in percent?",
+     "answer": "18.9%",
+     "evidence_pages": [
+      2
+     ],
+     "period_error_values": [
+      "17.4%"
+     ],
+     "verified": [],
+     "note": "printed only on p. 2 (unreadable text layer); verified on the OCR of the page image"
+    }
+   ],
+   "arms": {
+    "B1": "v1.4.0 B1 (C7 does not affect B1)",
+    "AG": "v1.4.0 agent",
+    "AG-ref": "v1.3.1 agent (C7 off)",
+    "B1-RRF": "exploratory: B1 with its primary ranking replaced by reciprocal-rank fusion (k = 60) of the ColQwen2 and BM25 rankings, in the worker only; not a candidate for adoption from this block alone"
+   }
+  },
+  "P": {
+   "role": "robustness to paraphrase on development filings",
+   "questions": [
+    {
+     "doc": "bootbarn_fy2025_10k",
+     "type": "income",
+     "at_risk": false,
+     "answer": "1,911,104",
+     "evidence_pages": [
+      46
+     ],
+     "period_error_values": [
+      "1,667,009"
+     ],
+     "id": "bootbarn-1~0",
+     "group": "bootbarn-1",
+     "variant": "original",
+     "question": "What were Boot Barn's net sales in fiscal 2025, in thousands of dollars?"
+    },
+    {
+     "doc": "bootbarn_fy2025_10k",
+     "type": "income",
+     "at_risk": false,
+     "answer": "1,911,104",
+     "evidence_pages": [
+      46
+     ],
+     "period_error_values": [
+      "1,667,009"
+     ],
+     "id": "bootbarn-1~1",
+     "group": "bootbarn-1",
+     "variant": "paraphrase 1",
+     "question": "In thousands of dollars, how much were Boot Barn's net sales for fiscal 2025?"
+    },
+    {
+     "doc": "bootbarn_fy2025_10k",
+     "type": "income",
+     "at_risk": false,
+     "answer": "1,911,104",
+     "evidence_pages": [
+      46
+     ],
+     "period_error_values": [
+      "1,667,009"
+     ],
+     "id": "bootbarn-1~2",
+     "group": "bootbarn-1",
+     "variant": "paraphrase 2",
+     "question": "Report Boot Barn's fiscal 2025 net sales in thousands of dollars."
+    },
+    {
+     "doc": "bootbarn_fy2025_10k",
+     "type": "income",
+     "at_risk": false,
+     "answer": "1,911,104",
+     "evidence_pages": [
+      46
+     ],
+     "period_error_values": [
+      "1,667,009"
+     ],
+     "id": "bootbarn-1~3",
+     "group": "bootbarn-1",
+     "variant": "paraphrase 3",
+     "question": "How large were Boot Barn's net sales in fiscal year 2025? Give the amount in thousands of dollars."
+    },
+    {
+     "doc": "clorox_fy2024_ar",
+     "type": "balance",
+     "at_risk": false,
+     "answer": "5,751",
+     "evidence_pages": [
+      30
+     ],
+     "period_error_values": [
+      "5,945"
+     ],
+     "id": "clorox-3~0",
+     "group": "clorox-3",
+     "variant": "original",
+     "question": "What were Clorox's total assets at the end of fiscal year 2024, in millions of dollars?"
+    },
+    {
+     "doc": "clorox_fy2024_ar",
+     "type": "balance",
+     "at_risk": false,
+     "answer": "5,751",
+     "evidence_pages": [
+      30
+     ],
+     "period_error_values": [
+      "5,945"
+     ],
+     "id": "clorox-3~1",
+     "group": "clorox-3",
+     "variant": "paraphrase 1",
+     "question": "How much did Clorox report as total assets at the close of fiscal year 2024, in millions of dollars?"
+    },
+    {
+     "doc": "clorox_fy2024_ar",
+     "type": "balance",
+     "at_risk": false,
+     "answer": "5,751",
+     "evidence_pages": [
+      30
+     ],
+     "period_error_values": [
+      "5,945"
+     ],
+     "id": "clorox-3~2",
+     "group": "clorox-3",
+     "variant": "paraphrase 2",
+     "question": "Give Clorox's total assets as of the end of its fiscal year 2024, in millions of dollars."
+    },
+    {
+     "doc": "clorox_fy2024_ar",
+     "type": "balance",
+     "at_risk": false,
+     "answer": "5,751",
+     "evidence_pages": [
+      30
+     ],
+     "period_error_values": [
+      "5,945"
+     ],
+     "id": "clorox-3~3",
+     "group": "clorox-3",
+     "variant": "paraphrase 3",
+     "question": "In millions of dollars, what was the total of Clorox's assets at fiscal year-end 2024?"
+    },
+    {
+     "doc": "fivebelow_fy2024_ar",
+     "type": "income",
+     "at_risk": false,
+     "answer": "3,876,527",
+     "evidence_pages": [
+      54
+     ],
+     "period_error_values": [
+      "3,559,369",
+      "3,076,308"
+     ],
+     "id": "fivebelow-1~0",
+     "group": "fivebelow-1",
+     "variant": "original",
+     "question": "What were Five Below's net sales in fiscal 2024, in thousands of dollars?"
+    },
+    {
+     "doc": "fivebelow_fy2024_ar",
+     "type": "income",
+     "at_risk": false,
+     "answer": "3,876,527",
+     "evidence_pages": [
+      54
+     ],
+     "period_error_values": [
+      "3,559,369",
+      "3,076,308"
+     ],
+     "id": "fivebelow-1~1",
+     "group": "fivebelow-1",
+     "variant": "paraphrase 1",
+     "question": "In thousands of dollars, what did Five Below report as net sales for fiscal 2024?"
+    },
+    {
+     "doc": "fivebelow_fy2024_ar",
+     "type": "income",
+     "at_risk": false,
+     "answer": "3,876,527",
+     "evidence_pages": [
+      54
+     ],
+     "period_error_values": [
+      "3,559,369",
+      "3,076,308"
+     ],
+     "id": "fivebelow-1~2",
+     "group": "fivebelow-1",
+     "variant": "paraphrase 2",
+     "question": "Report Five Below's net sales for fiscal 2024 in thousands of dollars."
+    },
+    {
+     "doc": "fivebelow_fy2024_ar",
+     "type": "income",
+     "at_risk": false,
+     "answer": "3,876,527",
+     "evidence_pages": [
+      54
+     ],
+     "period_error_values": [
+      "3,559,369",
+      "3,076,308"
+     ],
+     "id": "fivebelow-1~3",
+     "group": "fivebelow-1",
+     "variant": "paraphrase 3",
+     "question": "How much were Five Below's fiscal 2024 net sales, expressed in thousands of dollars?"
+    },
+    {
+     "doc": "gap_fy2024_ars",
+     "type": "computation",
+     "at_risk": true,
+     "answer": "1.60",
+     "evidence_pages": [
+      49
+     ],
+     "period_error_values": [
+      "1.42"
+     ],
+     "id": "gap-5~0",
+     "group": "gap-5",
+     "variant": "original",
+     "question": "What was Gap Inc.'s current ratio (total current assets divided by total current liabilities) at the end of fiscal 2024, rounded to two decimals?"
+    },
+    {
+     "doc": "gap_fy2024_ars",
+     "type": "computation",
+     "at_risk": true,
+     "answer": "1.60",
+     "evidence_pages": [
+      49
+     ],
+     "period_error_values": [
+      "1.42"
+     ],
+     "id": "gap-5~1",
+     "group": "gap-5",
+     "variant": "paraphrase 1",
+     "question": "At the end of fiscal 2024, what was Gap Inc.'s current ratio, i.e. total current assets over total current liabilities? Round to two decimals."
+    },
+    {
+     "doc": "gap_fy2024_ars",
+     "type": "computation",
+     "at_risk": true,
+     "answer": "1.60",
+     "evidence_pages": [
+      49
+     ],
+     "period_error_values": [
+      "1.42"
+     ],
+     "id": "gap-5~2",
+     "group": "gap-5",
+     "variant": "paraphrase 2",
+     "question": "Compute Gap Inc.'s total current assets divided by its total current liabilities at fiscal 2024 year-end, to two decimal places."
+    },
+    {
+     "doc": "gap_fy2024_ars",
+     "type": "computation",
+     "at_risk": true,
+     "answer": "1.60",
+     "evidence_pages": [
+      49
+     ],
+     "period_error_values": [
+      "1.42"
+     ],
+     "id": "gap-5~3",
+     "group": "gap-5",
+     "variant": "paraphrase 3",
+     "question": "Rounded to two decimals, what current ratio (total current assets / total current liabilities) did Gap Inc. have at the close of fiscal 2024?"
+    },
+    {
+     "doc": "kohls_fy2024_10k",
+     "type": "income",
+     "at_risk": false,
+     "answer": "317",
+     "evidence_pages": [
+      41
+     ],
+     "period_error_values": [
+      "109",
+      "(19)"
+     ],
+     "id": "kohls-2~0",
+     "group": "kohls-2",
+     "variant": "original",
+     "question": "What was Kohl's net income in fiscal 2023, in millions of dollars?"
+    },
+    {
+     "doc": "kohls_fy2024_10k",
+     "type": "income",
+     "at_risk": false,
+     "answer": "317",
+     "evidence_pages": [
+      41
+     ],
+     "period_error_values": [
+      "109",
+      "(19)"
+     ],
+     "id": "kohls-2~1",
+     "group": "kohls-2",
+     "variant": "paraphrase 1",
+     "question": "In millions of dollars, how much net income did Kohl's earn in fiscal 2023?"
+    },
+    {
+     "doc": "kohls_fy2024_10k",
+     "type": "income",
+     "at_risk": false,
+     "answer": "317",
+     "evidence_pages": [
+      41
+     ],
+     "period_error_values": [
+      "109",
+      "(19)"
+     ],
+     "id": "kohls-2~2",
+     "group": "kohls-2",
+     "variant": "paraphrase 2",
+     "question": "Report Kohl's fiscal 2023 net income in millions of dollars."
+    },
+    {
+     "doc": "kohls_fy2024_10k",
+     "type": "income",
+     "at_risk": false,
+     "answer": "317",
+     "evidence_pages": [
+      41
+     ],
+     "period_error_values": [
+      "109",
+      "(19)"
+     ],
+     "id": "kohls-2~3",
+     "group": "kohls-2",
+     "variant": "paraphrase 3",
+     "question": "What net income did Kohl's record for fiscal 2023? Answer in millions of dollars."
+    },
+    {
+     "doc": "kohls_fy2024_10k",
+     "type": "computation",
+     "at_risk": false,
+     "answer": "-7.2%",
+     "evidence_pages": [
+      41
+     ],
+     "period_error_values": [
+      "-3.4%"
+     ],
+     "id": "kohls-5~0",
+     "group": "kohls-5",
+     "variant": "original",
+     "question": "By what percentage did Kohl's net sales change from fiscal 2023 to fiscal 2024, rounded to one decimal?"
+    },
+    {
+     "doc": "kohls_fy2024_10k",
+     "type": "computation",
+     "at_risk": false,
+     "answer": "-7.2%",
+     "evidence_pages": [
+      41
+     ],
+     "period_error_values": [
+      "-3.4%"
+     ],
+     "id": "kohls-5~1",
+     "group": "kohls-5",
+     "variant": "paraphrase 1",
+     "question": "What was the percentage change in Kohl's net sales from fiscal 2023 to fiscal 2024, rounded to one decimal?"
+    },
+    {
+     "doc": "kohls_fy2024_10k",
+     "type": "computation",
+     "at_risk": false,
+     "answer": "-7.2%",
+     "evidence_pages": [
+      41
+     ],
+     "period_error_values": [
+      "-3.4%"
+     ],
+     "id": "kohls-5~2",
+     "group": "kohls-5",
+     "variant": "paraphrase 2",
+     "question": "Rounded to one decimal place, by how many percent did Kohl's net sales change between fiscal 2023 and fiscal 2024?"
+    },
+    {
+     "doc": "kohls_fy2024_10k",
+     "type": "computation",
+     "at_risk": false,
+     "answer": "-7.2%",
+     "evidence_pages": [
+      41
+     ],
+     "period_error_values": [
+      "-3.4%"
+     ],
+     "id": "kohls-5~3",
+     "group": "kohls-5",
+     "variant": "paraphrase 3",
+     "question": "Compute the percent change in Kohl's net sales from fiscal 2023 to fiscal 2024, to one decimal."
+    },
+    {
+     "doc": "macys_fy2024_10k",
+     "type": "balance",
+     "at_risk": true,
+     "answer": "4,361",
+     "evidence_pages": [
+      42
+     ],
+     "period_error_values": [
+      "4,468"
+     ],
+     "id": "macys-4~0",
+     "group": "macys-4",
+     "variant": "original",
+     "question": "What were Macy's merchandise inventories at the end of fiscal 2023, in millions of dollars?"
+    },
+    {
+     "doc": "macys_fy2024_10k",
+     "type": "balance",
+     "at_risk": true,
+     "answer": "4,361",
+     "evidence_pages": [
+      42
+     ],
+     "period_error_values": [
+      "4,468"
+     ],
+     "id": "macys-4~1",
+     "group": "macys-4",
+     "variant": "paraphrase 1",
+     "question": "How much were Macy's merchandise inventories at the close of fiscal 2023, in millions of dollars?"
+    },
+    {
+     "doc": "macys_fy2024_10k",
+     "type": "balance",
+     "at_risk": true,
+     "answer": "4,361",
+     "evidence_pages": [
+      42
+     ],
+     "period_error_values": [
+      "4,468"
+     ],
+     "id": "macys-4~2",
+     "group": "macys-4",
+     "variant": "paraphrase 2",
+     "question": "Give the value of Macy's merchandise inventories at fiscal 2023 year-end, in millions of dollars."
+    },
+    {
+     "doc": "macys_fy2024_10k",
+     "type": "balance",
+     "at_risk": true,
+     "answer": "4,361",
+     "evidence_pages": [
+      42
+     ],
+     "period_error_values": [
+      "4,468"
+     ],
+     "id": "macys-4~3",
+     "group": "macys-4",
+     "variant": "paraphrase 3",
+     "question": "In millions of dollars, what merchandise inventories did Macy's report at the end of fiscal 2023?"
+    },
+    {
+     "doc": "mattel_2023_10k",
+     "type": "computation",
+     "at_risk": false,
+     "answer": "-45.6%",
+     "evidence_pages": [
+      53
+     ],
+     "period_error_values": [
+      "-56.4%"
+     ],
+     "id": "mattel-5~0",
+     "group": "mattel-5",
+     "variant": "original",
+     "question": "By what percentage did Mattel's net income change from 2022 to 2023, rounded to one decimal?"
+    },
+    {
+     "doc": "mattel_2023_10k",
+     "type": "computation",
+     "at_risk": false,
+     "answer": "-45.6%",
+     "evidence_pages": [
+      53
+     ],
+     "period_error_values": [
+      "-56.4%"
+     ],
+     "id": "mattel-5~1",
+     "group": "mattel-5",
+     "variant": "paraphrase 1",
+     "question": "What was the percentage change in Mattel's net income between 2022 and 2023, rounded to one decimal?"
+    },
+    {
+     "doc": "mattel_2023_10k",
+     "type": "computation",
+     "at_risk": false,
+     "answer": "-45.6%",
+     "evidence_pages": [
+      53
+     ],
+     "period_error_values": [
+      "-56.4%"
+     ],
+     "id": "mattel-5~2",
+     "group": "mattel-5",
+     "variant": "paraphrase 2",
+     "question": "Rounded to one decimal place, by how many percent did Mattel's net income change from 2022 to 2023?"
+    },
+    {
+     "doc": "mattel_2023_10k",
+     "type": "computation",
+     "at_risk": false,
+     "answer": "-45.6%",
+     "evidence_pages": [
+      53
+     ],
+     "period_error_values": [
+      "-56.4%"
+     ],
+     "id": "mattel-5~3",
+     "group": "mattel-5",
+     "variant": "paraphrase 3",
+     "question": "Compute the percent change in Mattel's net income from 2022 to 2023, to one decimal."
+    },
+    {
+     "doc": "signet_fy2025_ar",
+     "type": "balance",
+     "at_risk": false,
+     "answer": "5,726.6",
+     "evidence_pages": [
+      73
+     ],
+     "period_error_values": [
+      "6,813.2"
+     ],
+     "id": "signet-3~0",
+     "group": "signet-3",
+     "variant": "original",
+     "question": "What were Signet Jewelers' total assets at the end of Fiscal 2025, in millions of dollars?"
+    },
+    {
+     "doc": "signet_fy2025_ar",
+     "type": "balance",
+     "at_risk": false,
+     "answer": "5,726.6",
+     "evidence_pages": [
+      73
+     ],
+     "period_error_values": [
+      "6,813.2"
+     ],
+     "id": "signet-3~1",
+     "group": "signet-3",
+     "variant": "paraphrase 1",
+     "question": "In millions of dollars, what total assets did Signet Jewelers report at the end of Fiscal 2025?"
+    },
+    {
+     "doc": "signet_fy2025_ar",
+     "type": "balance",
+     "at_risk": false,
+     "answer": "5,726.6",
+     "evidence_pages": [
+      73
+     ],
+     "period_error_values": [
+      "6,813.2"
+     ],
+     "id": "signet-3~2",
+     "group": "signet-3",
+     "variant": "paraphrase 2",
+     "question": "Give Signet Jewelers' total assets as of the close of Fiscal 2025, in millions of dollars."
+    },
+    {
+     "doc": "signet_fy2025_ar",
+     "type": "balance",
+     "at_risk": false,
+     "answer": "5,726.6",
+     "evidence_pages": [
+      73
+     ],
+     "period_error_values": [
+      "6,813.2"
+     ],
+     "id": "signet-3~3",
+     "group": "signet-3",
+     "variant": "paraphrase 3",
+     "question": "How much were Signet Jewelers' total assets at Fiscal 2025 year-end? Answer in millions of dollars."
+    },
+    {
+     "doc": "starbucks_fy2024_ar",
+     "type": "control",
+     "at_risk": false,
+     "answer": "3,286.2",
+     "evidence_pages": [
+      55
+     ],
+     "period_error_values": [
+      "3,551.5"
+     ],
+     "id": "starbucks-6~0",
+     "group": "starbucks-6",
+     "variant": "original",
+     "question": "What were Starbucks' cash and cash equivalents as of September 29, 2024, in millions of dollars?"
+    },
+    {
+     "doc": "starbucks_fy2024_ar",
+     "type": "control",
+     "at_risk": false,
+     "answer": "3,286.2",
+     "evidence_pages": [
+      55
+     ],
+     "period_error_values": [
+      "3,551.5"
+     ],
+     "id": "starbucks-6~1",
+     "group": "starbucks-6",
+     "variant": "paraphrase 1",
+     "question": "How much cash and cash equivalents did Starbucks hold on September 29, 2024, in millions of dollars?"
+    },
+    {
+     "doc": "starbucks_fy2024_ar",
+     "type": "control",
+     "at_risk": false,
+     "answer": "3,286.2",
+     "evidence_pages": [
+      55
+     ],
+     "period_error_values": [
+      "3,551.5"
+     ],
+     "id": "starbucks-6~2",
+     "group": "starbucks-6",
+     "variant": "paraphrase 2",
+     "question": "In millions of dollars, what was Starbucks' balance of cash and cash equivalents at September 29, 2024?"
+    },
+    {
+     "doc": "starbucks_fy2024_ar",
+     "type": "control",
+     "at_risk": false,
+     "answer": "3,286.2",
+     "evidence_pages": [
+      55
+     ],
+     "period_error_values": [
+      "3,551.5"
+     ],
+     "id": "starbucks-6~3",
+     "group": "starbucks-6",
+     "variant": "paraphrase 3",
+     "question": "Report Starbucks' cash and cash equivalents at September 29, 2024, in millions of dollars."
+    },
+    {
+     "doc": "torrid_fy2024_ar",
+     "type": "income",
+     "at_risk": true,
+     "answer": "1,103,737",
+     "evidence_pages": [
+      62
+     ],
+     "period_error_values": [
+      "1,151,945",
+      "1,288,144"
+     ],
+     "id": "torrid-1~0",
+     "group": "torrid-1",
+     "variant": "original",
+     "question": "What were Torrid's net sales in fiscal year 2024, in thousands of dollars?"
+    },
+    {
+     "doc": "torrid_fy2024_ar",
+     "type": "income",
+     "at_risk": true,
+     "answer": "1,103,737",
+     "evidence_pages": [
+      62
+     ],
+     "period_error_values": [
+      "1,151,945",
+      "1,288,144"
+     ],
+     "id": "torrid-1~1",
+     "group": "torrid-1",
+     "variant": "paraphrase 1",
+     "question": "In thousands of dollars, how much were Torrid's net sales for fiscal year 2024?"
+    },
+    {
+     "doc": "torrid_fy2024_ar",
+     "type": "income",
+     "at_risk": true,
+     "answer": "1,103,737",
+     "evidence_pages": [
+      62
+     ],
+     "period_error_values": [
+      "1,151,945",
+      "1,288,144"
+     ],
+     "id": "torrid-1~2",
+     "group": "torrid-1",
+     "variant": "paraphrase 2",
+     "question": "Report Torrid's fiscal year 2024 net sales in thousands of dollars."
+    },
+    {
+     "doc": "torrid_fy2024_ar",
+     "type": "income",
+     "at_risk": true,
+     "answer": "1,103,737",
+     "evidence_pages": [
+      62
+     ],
+     "period_error_values": [
+      "1,151,945",
+      "1,288,144"
+     ],
+     "id": "torrid-1~3",
+     "group": "torrid-1",
+     "variant": "paraphrase 3",
+     "question": "What net sales did Torrid record in fiscal year 2024? Give the figure in thousands of dollars."
+    },
+    {
+     "doc": "tractorsupply_2024_ar",
+     "type": "balance",
+     "at_risk": false,
+     "answer": "2,645,854",
+     "evidence_pages": [
+      60
+     ],
+     "period_error_values": [
+      "2,840,177"
+     ],
+     "id": "tractorsupply-4~0",
+     "group": "tractorsupply-4",
+     "variant": "original",
+     "question": "What were Tractor Supply's inventories at the end of fiscal 2023, in thousands of dollars?"
+    },
+    {
+     "doc": "tractorsupply_2024_ar",
+     "type": "balance",
+     "at_risk": false,
+     "answer": "2,645,854",
+     "evidence_pages": [
+      60
+     ],
+     "period_error_values": [
+      "2,840,177"
+     ],
+     "id": "tractorsupply-4~1",
+     "group": "tractorsupply-4",
+     "variant": "paraphrase 1",
+     "question": "How much inventory did Tractor Supply report at the end of fiscal 2023, in thousands of dollars?"
+    },
+    {
+     "doc": "tractorsupply_2024_ar",
+     "type": "balance",
+     "at_risk": false,
+     "answer": "2,645,854",
+     "evidence_pages": [
+      60
+     ],
+     "period_error_values": [
+      "2,840,177"
+     ],
+     "id": "tractorsupply-4~2",
+     "group": "tractorsupply-4",
+     "variant": "paraphrase 2",
+     "question": "In thousands of dollars, what were Tractor Supply's inventories at fiscal 2023 year-end?"
+    },
+    {
+     "doc": "tractorsupply_2024_ar",
+     "type": "balance",
+     "at_risk": false,
+     "answer": "2,645,854",
+     "evidence_pages": [
+      60
+     ],
+     "period_error_values": [
+      "2,840,177"
+     ],
+     "id": "tractorsupply-4~3",
+     "group": "tractorsupply-4",
+     "variant": "paraphrase 3",
+     "question": "Give Tractor Supply's inventories as of the close of fiscal 2023, in thousands of dollars."
+    }
+   ],
+   "arms": {
+    "B1": "v1.4.0 B1",
+    "AG": "v1.4.0 agent"
+   },
+   "paraphrase_rule": "each paraphrase keeps the company, metric, fiscal period, unit and precision of the original; written before any output"
+  },
+  "S": {
+   "role": "digital vs synthetic scan on development filings",
+   "filings": [
+    "bootbarn_fy2025_10k",
+    "clorox_fy2024_ar",
+    "gap_fy2024_ars"
+   ],
+   "questions": [
+    {
+     "id": "bootbarn-1",
+     "doc": "bootbarn_fy2025_10k",
+     "type": "income",
+     "at_risk": false,
+     "question": "What were Boot Barn's net sales in fiscal 2025, in thousands of dollars?",
+     "answer": "1,911,104",
+     "evidence_pages": [
+      46
+     ],
+     "period_error_values": [
+      "1,667,009"
+     ]
+    },
+    {
+     "id": "bootbarn-2",
+     "doc": "bootbarn_fy2025_10k",
+     "type": "income",
+     "at_risk": false,
+     "question": "What was Boot Barn's net income in fiscal 2024, in thousands of dollars?",
+     "answer": "146,996",
+     "evidence_pages": [
+      46
+     ],
+     "period_error_values": [
+      "180,942"
+     ]
+    },
+    {
+     "id": "bootbarn-3",
+     "doc": "bootbarn_fy2025_10k",
+     "type": "balance",
+     "at_risk": false,
+     "question": "What were Boot Barn's total assets at the end of fiscal 2025, in thousands of dollars?",
+     "answer": "2,018,021",
+     "evidence_pages": [
+      58
+     ],
+     "period_error_values": [
+      "1,705,592"
+     ]
+    },
+    {
+     "id": "bootbarn-4",
+     "doc": "bootbarn_fy2025_10k",
+     "type": "balance",
+     "at_risk": false,
+     "question": "What were Boot Barn's inventories at the end of fiscal 2024, in thousands of dollars?",
+     "answer": "599,120",
+     "evidence_pages": [
+      58
+     ],
+     "period_error_values": [
+      "747,191"
+     ]
+    },
+    {
+     "id": "bootbarn-5",
+     "doc": "bootbarn_fy2025_10k",
+     "type": "computation",
+     "at_risk": false,
+     "question": "By what percentage did Boot Barn's net sales grow from fiscal 2024 to fiscal 2025, rounded to one decimal?",
+     "answer": "14.6%",
+     "evidence_pages": [
+      46
+     ],
+     "period_error_values": []
+    },
+    {
+     "id": "bootbarn-6",
+     "doc": "bootbarn_fy2025_10k",
+     "type": "control",
+     "at_risk": false,
+     "question": "What were Boot Barn's total assets as of March 29, 2025, in thousands of dollars?",
+     "answer": "2,018,021",
+     "evidence_pages": [
+      58
+     ],
+     "period_error_values": [
+      "1,705,592"
+     ]
+    },
+    {
+     "id": "clorox-1",
+     "doc": "clorox_fy2024_ar",
+     "type": "income",
+     "at_risk": false,
+     "question": "What were Clorox's net sales in fiscal year 2024, in millions of dollars?",
+     "answer": "7,093",
+     "evidence_pages": [
+      28
+     ],
+     "period_error_values": [
+      "7,389",
+      "7,107"
+     ]
+    },
+    {
+     "id": "clorox-2",
+     "doc": "clorox_fy2024_ar",
+     "type": "income",
+     "at_risk": false,
+     "question": "What were Clorox's net earnings in fiscal year 2023, in millions of dollars?",
+     "answer": "161",
+     "evidence_pages": [
+      28
+     ],
+     "period_error_values": [
+      "292",
+      "471"
+     ]
+    },
+    {
+     "id": "clorox-3",
+     "doc": "clorox_fy2024_ar",
+     "type": "balance",
+     "at_risk": false,
+     "question": "What were Clorox's total assets at the end of fiscal year 2024, in millions of dollars?",
+     "answer": "5,751",
+     "evidence_pages": [
+      30
+     ],
+     "period_error_values": [
+      "5,945"
+     ]
+    },
+    {
+     "id": "clorox-4",
+     "doc": "clorox_fy2024_ar",
+     "type": "balance",
+     "at_risk": false,
+     "question": "What were Clorox's net inventories at the end of fiscal year 2023, in millions of dollars?",
+     "answer": "696",
+     "evidence_pages": [
+      30
+     ],
+     "period_error_values": [
+      "637"
+     ]
+    },
+    {
+     "id": "clorox-5",
+     "doc": "clorox_fy2024_ar",
+     "type": "computation",
+     "at_risk": false,
+     "question": "By what percentage did Clorox's net sales change from fiscal year 2023 to fiscal year 2024, rounded to one decimal?",
+     "answer": "-4.0%",
+     "evidence_pages": [
+      28
+     ],
+     "period_error_values": [
+      "4.0%"
+     ]
+    },
+    {
+     "id": "clorox-6",
+     "doc": "clorox_fy2024_ar",
+     "type": "control",
+     "at_risk": false,
+     "question": "What were Clorox's cash and cash equivalents as of June 30, 2024, in millions of dollars?",
+     "answer": "202",
+     "evidence_pages": [
+      30
+     ],
+     "period_error_values": [
+      "367"
+     ]
+    },
+    {
+     "id": "gap-1",
+     "doc": "gap_fy2024_ars",
+     "type": "income",
+     "at_risk": false,
+     "question": "What were Gap Inc.'s net sales in fiscal 2024, in millions of dollars?",
+     "answer": "15,086",
+     "evidence_pages": [
+      50
+     ],
+     "period_error_values": [
+      "14,889",
+      "15,616"
+     ]
+    },
+    {
+     "id": "gap-2",
+     "doc": "gap_fy2024_ars",
+     "type": "income",
+     "at_risk": false,
+     "question": "What was Gap Inc.'s net income in fiscal 2023, in millions of dollars?",
+     "answer": "502",
+     "evidence_pages": [
+      50
+     ],
+     "period_error_values": [
+      "844",
+      "(202)"
+     ]
+    },
+    {
+     "id": "gap-3",
+     "doc": "gap_fy2024_ars",
+     "type": "balance",
+     "at_risk": true,
+     "question": "What were Gap Inc.'s total assets at the end of fiscal 2024, in millions of dollars?",
+     "answer": "11,885",
+     "evidence_pages": [
+      49
+     ],
+     "period_error_values": [
+      "11,044"
+     ]
+    },
+    {
+     "id": "gap-4",
+     "doc": "gap_fy2024_ars",
+     "type": "balance",
+     "at_risk": true,
+     "question": "What were Gap Inc.'s cash and cash equivalents at the end of fiscal 2023, in millions of dollars?",
+     "answer": "1,873",
+     "evidence_pages": [
+      49
+     ],
+     "period_error_values": [
+      "2,335"
+     ]
+    },
+    {
+     "id": "gap-5",
+     "doc": "gap_fy2024_ars",
+     "type": "computation",
+     "at_risk": true,
+     "question": "What was Gap Inc.'s current ratio (total current assets divided by total current liabilities) at the end of fiscal 2024, rounded to two decimals?",
+     "answer": "1.60",
+     "evidence_pages": [
+      49
+     ],
+     "period_error_values": [
+      "1.42"
+     ]
+    },
+    {
+     "id": "gap-6",
+     "doc": "gap_fy2024_ars",
+     "type": "control",
+     "at_risk": false,
+     "question": "What were Gap Inc.'s total current assets as of February 1, 2025, in millions of dollars?",
+     "answer": "5,203",
+     "evidence_pages": [
+      49
+     ],
+     "period_error_values": [
+      "4,395"
+     ]
+    }
+   ],
+   "scan": "every page rendered at 200 dpi, 8-bit grayscale, JPEG quality 85, placed as the only content of a page of the same size (no text layer); the scan is synthetic: no skew, noise or paper texture; a genuine scanned financial report was not found in the time available and is not evaluated",
+   "arms": {
+    "B1-digital": "v1.4.0 B1 on the original PDF",
+    "B1-scan": "v1.4.0 B1 on the synthetic scan",
+    "AG-digital": "v1.4.0 agent on the original",
+    "AG-scan": "v1.4.0 agent on the scan"
+   },
+   "offline_measures": "computed before any paid call: OCR word and number recall against the native text layer, per page; verified gold cells found in the OCR text; ingestion time; visual index rebuilt for the scans"
+  }
+ },
+ "scoring": {
+  "rule": "as fiscal_dev_v1: S-F score_numeric (notebook 11 cells fin-scorer-parse / fin-scorer, hash-checked) at the reference's displayed precision; for 'Not answerable' references, correct iff the reply abstains; abstentions on answerable questions, errors and several-number replies are not correct",
+  "period_error": "the reply's single number equals one of the question's period_error_values",
+  "calculator": "per agent question: calculations proposed, accepted, refused; answer backed by an accepted calculation; operands of accepted calculations compared with the question's verified cells (value and page)"
+ },
+ "metrics": {
+  "U": [
+   "accuracy per arm with Wilson 95 % CI",
+   "paired AG − AG-ref and B1-RRF − B1 (fixed / broken, exact sign test, filing-clustered bootstrap CI)",
+   "abstention on unanswerable (correct abstention rate) and on answerable (false abstention)",
+   "period errors",
+   "calculator acceptance rate, verified-backed answers, operand correctness",
+   "latency median / p95, tokens, charged and observed cost"
+  ],
+  "P": [
+   "per group: all-correct (robust success), consistent verdicts, consistent answers",
+   "accuracy by variant",
+   "retrieval stability: mean Jaccard of B1's 4 pages between the original and each paraphrase",
+   "abstention rate",
+   "latency"
+  ],
+  "S": [
+   "accuracy digital vs scan per workflow, paired",
+   "evidence page in B1's 4 pages, digital vs scan",
+   "calculator acceptance digital vs scan",
+   "ingestion time and OCR pages"
+  ]
+ },
+ "statistics": "paired by question; clustered by filing for CIs (10,000 bootstrap resamples, seed 16); exact two-sided sign tests on discordant pairs; paraphrase groups analysed as units (consistently wrong answers are not robust)",
+ "decision_rules": {
+  "C7": "Adopt C7 (release v1.4.0) only if (1) on block U, AG − AG-ref accuracy has a paired 95 % lower bound above −0.10 and broken ≤ fixed + 1, and (2) no accepted C7 operand in any block is a wrong value for its quoted row (checked against the page). Otherwise release v1.3.1.",
+  "RRF": "No adoption in this phase whatever the result; reported as evidence for future work.",
+  "release": "The final report states block U results as the final-application results, separately from the historical benchmarks."
+ },
+ "stop_rules": [
+  "stop at the charged ceiling",
+  "stop if 5 consecutive calls fail",
+  "stop if the served model changes from gpt-6-luna"
+ ],
+ "budget": {
+  "ceiling_charged_usd": 2.0,
+  "estimate": {
+   "U": {
+    "cells": 152,
+    "charged_usd": 0.631
+   },
+   "P": {
+    "cells": 96,
+    "charged_usd": 0.398
+   },
+   "S": {
+    "cells": 72,
+    "charged_usd": 0.299
+   },
+   "basis": "fiscal_dev_v1 charged means per question: B1 $0.0008, agent $0.0075 (2026-12-02); observed (list-price) cost was about 37 % of charged",
+   "total_charged_usd": 1.328,
+   "total_observed_usd_approx": 0.491
+  },
+  "cell_worst_case_usd": {
+   "b1": 0.001,
+   "agent": 0.03
+  },
+  "guard": "before each cell: stop if spent + the cell's worst case would exceed the ceiling"
+ },
+ "limits": [
+  "4 unseen filings and 38 questions: only large differences are detectable",
+  "one replicate",
+  "AI-authored questions and references, human adjudication pending",
+  "synthetic scans only",
+  "the encoder condition is cuda-torch2.14, not E5's"
+ ],
+ "execution_order": [
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "darden-8"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "gap-5~3"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "churchdwight-7"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "churchdwight-9"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "hormel-3"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "darden-5"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "darden-2"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "dollartree-9"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "darden-9"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "churchdwight-6"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "hormel-1"
+  },
+  {
+   "block": "S",
+   "arm": "B1-scan",
+   "question": "clorox-3"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "signet-3~3"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "fivebelow-1~2"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "macys-4~3"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "starbucks-6~0"
+  },
+  {
+   "block": "S",
+   "arm": "AG-digital",
+   "question": "clorox-3"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "hormel-9"
+  },
+  {
+   "block": "S",
+   "arm": "B1-digital",
+   "question": "bootbarn-3"
+  },
+  {
+   "block": "S",
+   "arm": "B1-scan",
+   "question": "bootbarn-1"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "hormel-3"
+  },
+  {
+   "block": "S",
+   "arm": "AG-digital",
+   "question": "clorox-4"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "churchdwight-9"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "hormel-4"
+  },
+  {
+   "block": "S",
+   "arm": "AG-scan",
+   "question": "bootbarn-6"
+  },
+  {
+   "block": "S",
+   "arm": "B1-digital",
+   "question": "clorox-4"
+  },
+  {
+   "block": "S",
+   "arm": "AG-digital",
+   "question": "gap-6"
+  },
+  {
+   "block": "S",
+   "arm": "AG-digital",
+   "question": "clorox-5"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "churchdwight-9"
+  },
+  {
+   "block": "S",
+   "arm": "B1-scan",
+   "question": "gap-5"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "dollartree-8"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "dollartree-1"
+  },
+  {
+   "block": "S",
+   "arm": "B1-scan",
+   "question": "bootbarn-5"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "kohls-5~0"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "bootbarn-1~0"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "kohls-5~1"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "dollartree-9"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "macys-4~1"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "bootbarn-1~2"
+  },
+  {
+   "block": "S",
+   "arm": "AG-scan",
+   "question": "clorox-2"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "starbucks-6~3"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "dollartree-2"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "dollartree-6"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "churchdwight-10"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "hormel-2"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "churchdwight-10"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "hormel-4"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "churchdwight-4"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "kohls-5~3"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "signet-3~2"
+  },
+  {
+   "block": "S",
+   "arm": "B1-digital",
+   "question": "clorox-6"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "hormel-5"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "dollartree-5"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "dollartree-4"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "tractorsupply-4~0"
+  },
+  {
+   "block": "S",
+   "arm": "AG-digital",
+   "question": "clorox-6"
+  },
+  {
+   "block": "S",
+   "arm": "AG-scan",
+   "question": "clorox-3"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "kohls-2~0"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "gap-5~3"
+  },
+  {
+   "block": "S",
+   "arm": "B1-scan",
+   "question": "gap-4"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "kohls-5~3"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "dollartree-5"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "dollartree-2"
+  },
+  {
+   "block": "S",
+   "arm": "B1-digital",
+   "question": "gap-2"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "torrid-1~3"
+  },
+  {
+   "block": "S",
+   "arm": "B1-digital",
+   "question": "clorox-5"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "bootbarn-1~0"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "churchdwight-1"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "darden-4"
+  },
+  {
+   "block": "S",
+   "arm": "B1-digital",
+   "question": "clorox-3"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "hormel-9"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "darden-5"
+  },
+  {
+   "block": "S",
+   "arm": "B1-scan",
+   "question": "clorox-6"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "churchdwight-8"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "hormel-1"
+  },
+  {
+   "block": "S",
+   "arm": "B1-scan",
+   "question": "bootbarn-6"
+  },
+  {
+   "block": "S",
+   "arm": "B1-digital",
+   "question": "bootbarn-1"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "hormel-7"
+  },
+  {
+   "block": "S",
+   "arm": "B1-scan",
+   "question": "clorox-2"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "churchdwight-8"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "tractorsupply-4~2"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "dollartree-9"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "hormel-5"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "dollartree-8"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "torrid-1~2"
+  },
+  {
+   "block": "S",
+   "arm": "AG-digital",
+   "question": "bootbarn-6"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "churchdwight-9"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "hormel-4"
+  },
+  {
+   "block": "S",
+   "arm": "AG-digital",
+   "question": "bootbarn-4"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "hormel-6"
+  },
+  {
+   "block": "S",
+   "arm": "B1-scan",
+   "question": "clorox-5"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "dollartree-4"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "macys-4~0"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "starbucks-6~0"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "churchdwight-7"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "signet-3~3"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "torrid-1~1"
+  },
+  {
+   "block": "S",
+   "arm": "B1-digital",
+   "question": "clorox-1"
+  },
+  {
+   "block": "S",
+   "arm": "B1-digital",
+   "question": "gap-6"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "clorox-3~2"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "kohls-2~1"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "churchdwight-11"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "darden-1"
+  },
+  {
+   "block": "S",
+   "arm": "AG-scan",
+   "question": "gap-1"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "darden-1"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "churchdwight-2"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "starbucks-6~3"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "starbucks-6~1"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "darden-7"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "darden-8"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "tractorsupply-4~2"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "gap-5~2"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "mattel-5~1"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "dollartree-4"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "dollartree-3"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "hormel-5"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "mattel-5~1"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "darden-6"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "kohls-5~0"
+  },
+  {
+   "block": "S",
+   "arm": "AG-digital",
+   "question": "clorox-2"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "macys-4~3"
+  },
+  {
+   "block": "S",
+   "arm": "AG-scan",
+   "question": "bootbarn-4"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "hormel-7"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "hormel-6"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "dollartree-7"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "bootbarn-1~3"
+  },
+  {
+   "block": "S",
+   "arm": "AG-digital",
+   "question": "gap-1"
+  },
+  {
+   "block": "S",
+   "arm": "AG-scan",
+   "question": "gap-5"
+  },
+  {
+   "block": "S",
+   "arm": "B1-digital",
+   "question": "gap-1"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "hormel-3"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "fivebelow-1~0"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "darden-6"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "churchdwight-5"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "darden-9"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "bootbarn-1~2"
+  },
+  {
+   "block": "S",
+   "arm": "B1-digital",
+   "question": "gap-4"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "macys-4~1"
+  },
+  {
+   "block": "S",
+   "arm": "AG-digital",
+   "question": "clorox-1"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "churchdwight-8"
+  },
+  {
+   "block": "S",
+   "arm": "B1-scan",
+   "question": "bootbarn-3"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "churchdwight-5"
+  },
+  {
+   "block": "S",
+   "arm": "B1-scan",
+   "question": "gap-1"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "darden-5"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "signet-3~2"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "hormel-1"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "hormel-2"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "churchdwight-5"
+  },
+  {
+   "block": "S",
+   "arm": "B1-scan",
+   "question": "clorox-4"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "gap-5~1"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "dollartree-5"
+  },
+  {
+   "block": "S",
+   "arm": "AG-scan",
+   "question": "clorox-1"
+  },
+  {
+   "block": "S",
+   "arm": "AG-scan",
+   "question": "clorox-4"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "churchdwight-5"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "hormel-6"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "dollartree-3"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "hormel-8"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "dollartree-6"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "gap-5~0"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "churchdwight-1"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "kohls-2~2"
+  },
+  {
+   "block": "S",
+   "arm": "AG-digital",
+   "question": "bootbarn-5"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "darden-9"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "dollartree-7"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "torrid-1~3"
+  },
+  {
+   "block": "S",
+   "arm": "B1-scan",
+   "question": "bootbarn-4"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "churchdwight-1"
+  },
+  {
+   "block": "S",
+   "arm": "AG-digital",
+   "question": "gap-5"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "fivebelow-1~2"
+  },
+  {
+   "block": "S",
+   "arm": "AG-scan",
+   "question": "gap-2"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "darden-7"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "clorox-3~0"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "hormel-9"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "kohls-5~2"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "dollartree-5"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "kohls-5~2"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "hormel-7"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "churchdwight-6"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "macys-4~2"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "fivebelow-1~1"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "churchdwight-1"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "dollartree-4"
+  },
+  {
+   "block": "S",
+   "arm": "B1-digital",
+   "question": "bootbarn-4"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "darden-4"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "kohls-2~3"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "dollartree-8"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "churchdwight-3"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "churchdwight-3"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "kohls-2~1"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "churchdwight-3"
+  },
+  {
+   "block": "S",
+   "arm": "B1-digital",
+   "question": "bootbarn-2"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "darden-3"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "hormel-9"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "hormel-7"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "dollartree-9"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "dollartree-1"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "clorox-3~2"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "darden-7"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "mattel-5~3"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "signet-3~1"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "churchdwight-7"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "macys-4~2"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "signet-3~1"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "churchdwight-11"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "dollartree-3"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "dollartree-7"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "dollartree-8"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "gap-5~0"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "clorox-3~1"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "dollartree-1"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "signet-3~0"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "kohls-5~1"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "darden-4"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "fivebelow-1~3"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "kohls-2~2"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "darden-8"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "tractorsupply-4~1"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "clorox-3~0"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "hormel-8"
+  },
+  {
+   "block": "S",
+   "arm": "B1-digital",
+   "question": "gap-5"
+  },
+  {
+   "block": "S",
+   "arm": "AG-digital",
+   "question": "bootbarn-3"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "darden-8"
+  },
+  {
+   "block": "S",
+   "arm": "AG-scan",
+   "question": "bootbarn-3"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "darden-6"
+  },
+  {
+   "block": "S",
+   "arm": "B1-scan",
+   "question": "clorox-1"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "darden-7"
+  },
+  {
+   "block": "S",
+   "arm": "AG-scan",
+   "question": "clorox-6"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "dollartree-6"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "darden-5"
+  },
+  {
+   "block": "S",
+   "arm": "AG-scan",
+   "question": "gap-4"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "mattel-5~2"
+  },
+  {
+   "block": "S",
+   "arm": "AG-digital",
+   "question": "bootbarn-2"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "fivebelow-1~3"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "macys-4~0"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "mattel-5~0"
+  },
+  {
+   "block": "S",
+   "arm": "B1-digital",
+   "question": "gap-3"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "churchdwight-6"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "churchdwight-4"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "hormel-3"
+  },
+  {
+   "block": "S",
+   "arm": "B1-scan",
+   "question": "gap-3"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "hormel-8"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "clorox-3~3"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "fivebelow-1~0"
+  },
+  {
+   "block": "S",
+   "arm": "B1-scan",
+   "question": "gap-2"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "churchdwight-8"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "darden-3"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "hormel-6"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "starbucks-6~2"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "hormel-8"
+  },
+  {
+   "block": "S",
+   "arm": "B1-digital",
+   "question": "bootbarn-6"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "dollartree-6"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "gap-5~2"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "dollartree-1"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "tractorsupply-4~3"
+  },
+  {
+   "block": "S",
+   "arm": "AG-scan",
+   "question": "gap-3"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "clorox-3~3"
+  },
+  {
+   "block": "S",
+   "arm": "AG-scan",
+   "question": "bootbarn-2"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "dollartree-2"
+  },
+  {
+   "block": "S",
+   "arm": "B1-digital",
+   "question": "clorox-2"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "dollartree-7"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "tractorsupply-4~1"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "darden-2"
+  },
+  {
+   "block": "S",
+   "arm": "AG-scan",
+   "question": "bootbarn-1"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "starbucks-6~1"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "darden-2"
+  },
+  {
+   "block": "S",
+   "arm": "B1-scan",
+   "question": "gap-6"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "hormel-4"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "darden-9"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "torrid-1~0"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "torrid-1~1"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "clorox-3~1"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "bootbarn-1~1"
+  },
+  {
+   "block": "S",
+   "arm": "AG-scan",
+   "question": "clorox-5"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "hormel-2"
+  },
+  {
+   "block": "S",
+   "arm": "AG-digital",
+   "question": "bootbarn-1"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "churchdwight-4"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "kohls-2~3"
+  },
+  {
+   "block": "S",
+   "arm": "AG-scan",
+   "question": "bootbarn-5"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "darden-1"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "dollartree-2"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "churchdwight-10"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "darden-6"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "churchdwight-11"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "hormel-5"
+  },
+  {
+   "block": "S",
+   "arm": "B1-digital",
+   "question": "bootbarn-5"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "signet-3~0"
+  },
+  {
+   "block": "S",
+   "arm": "B1-scan",
+   "question": "bootbarn-2"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "gap-5~1"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "dollartree-3"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "mattel-5~3"
+  },
+  {
+   "block": "S",
+   "arm": "AG-digital",
+   "question": "gap-4"
+  },
+  {
+   "block": "S",
+   "arm": "AG-scan",
+   "question": "gap-6"
+  },
+  {
+   "block": "S",
+   "arm": "AG-digital",
+   "question": "gap-2"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "churchdwight-2"
+  },
+  {
+   "block": "S",
+   "arm": "AG-digital",
+   "question": "gap-3"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "torrid-1~0"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "torrid-1~2"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "darden-4"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "hormel-2"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "darden-3"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "churchdwight-6"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "churchdwight-2"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "darden-3"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "bootbarn-1~3"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "hormel-1"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "fivebelow-1~1"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "bootbarn-1~1"
+  },
+  {
+   "block": "U",
+   "arm": "B1-RRF",
+   "question": "churchdwight-11"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "darden-2"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "churchdwight-2"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "churchdwight-4"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "churchdwight-7"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "mattel-5~0"
+  },
+  {
+   "block": "U",
+   "arm": "AG-ref",
+   "question": "darden-1"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "starbucks-6~2"
+  },
+  {
+   "block": "U",
+   "arm": "B1",
+   "question": "churchdwight-3"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "mattel-5~2"
+  },
+  {
+   "block": "U",
+   "arm": "AG",
+   "question": "churchdwight-10"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "tractorsupply-4~3"
+  },
+  {
+   "block": "P",
+   "arm": "B1",
+   "question": "tractorsupply-4~0"
+  },
+  {
+   "block": "P",
+   "arm": "AG",
+   "question": "kohls-2~0"
+  }
+ ]
+}

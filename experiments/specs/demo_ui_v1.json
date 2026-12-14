@@ -1,0 +1,15 @@
+{
+  "backend_record": "app_v1.3.1.json",
+  "backend_commit": "7cd1d0fa772ac496436d09d8c3fadfc35c6c0f44",
+  "candidate_record": "app_v1.4.0.json",
+  "candidate_commit": "ee9e8e49278355e7ce9d096924e0f86728c13e9d",
+  "change": "Start-up only (2026-12-15, local mode). The server starts without torch or the ColQwen2 checkpoint and then uses keyword search; VISUALDOC_DEVICE=off does the same. Without VISUALDOC_DEVICE the encoder device is cuda when available, otherwise visual_index.default_device() (mps on Apple silicon, cpu elsewhere) instead of cpu. The GPU default (cuda, cuda-torch2.14), the pages, answers and the selected v1.3.1 backend are unchanged.",
+  "ui_sha256": "56d2148f7755569801a947fe251ea48e2f83017d7ba24ea085d00842a4339541",
+  "previous": [
+    {
+      "ui_sha256": "9a99118ee7c676cc8b065ead7ff617fc5d841fe6690a161c8eaefc82e802e23e",
+      "commit": "f170eea",
+      "change": "Presentation only. Offline reader calls are local placeholder steps and the UI reports zero model calls. The selected backend remains v1.3.1."
+    }
+  ]
+}
