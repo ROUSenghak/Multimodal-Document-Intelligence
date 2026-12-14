@@ -1,0 +1,6 @@
+# Local mode (Apple-silicon Mac, no GPU): Streamlit UI, PDF processing, OCR, keyword retrieval, stored
+# visual indexes and the API reader. No torch and no model weights. From the repository root (docs/local_mac.md):
+#   .venv/bin/python -m pip install -c requirements/lock-2026-11-26.txt -e ".[llm,dev]" -r requirements/local.txt
+-r demo.txt
+# Reads and writes the visual index files (numpy only); also used by the tests.
+safetensors

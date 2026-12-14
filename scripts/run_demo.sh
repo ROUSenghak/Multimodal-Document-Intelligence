@@ -14,9 +14,14 @@ ln -s "$project_dir/data" "$runtime/data"
 ln -s "$project_dir/resources" "$runtime/resources"
 export PYTHONPATH="$runtime/src"
 export OPENAI_BASE_URL="${OPENAI_BASE_URL:-https://api.openai.com/v1}"
-echo 'Financial application v1.3.1 (7cd1d0f)' >&2
+# Never fetch a model at run time: the ColQwen2 checkpoint is read only from data/cache/hf/.
+export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-1}"
+# GPU mode (Onyxia) uses .venv-cu126; local mode (Mac) uses .venv. VISUALDOC_VENV overrides both.
+venv=${VISUALDOC_VENV:-$([[ -d .venv-cu126 ]] && echo .venv-cu126 || echo .venv)}
+[[ -x "$venv/bin/python" ]] || { echo "No Python environment at $venv (see docs/local_mac.md)" >&2; exit 1; }
+echo "Financial application v1.3.1 (7cd1d0f), environment $venv" >&2
 if (( $# )); then
-  .venv-cu126/bin/python -m visualdoc.app "$@"
+  "$venv/bin/python" -m visualdoc.app "$@"
   exit
 fi
 # Presentation changes do not change the pinned backend imports.
@@ -28,6 +33,6 @@ else
   echo "Open: http://127.0.0.1:$port"
 fi
 # The authenticated VS Code port proxy connects to loopback. Keep the port local.
-.venv-cu126/bin/streamlit run "$runtime/src/visualdoc/streamlit_app.py" \
+"$venv/bin/streamlit" run "$runtime/src/visualdoc/streamlit_app.py" \
   --server.port "$port" --server.address 127.0.0.1 --server.headless true \
   --server.maxUploadSize 50 --browser.gatherUsageStats false

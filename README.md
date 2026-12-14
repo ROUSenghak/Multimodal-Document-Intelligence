@@ -4,7 +4,7 @@ Ask a question about a single PDF and inspect the pages behind the answer. The S
 
 ## Run the demonstration
 
-From the repository root on the prepared Onyxia instance:
+The same launcher runs in two modes. GPU mode runs on the prepared Onyxia instance with `.venv-cu126` and visual retrieval. Local mode runs on an Apple-silicon Mac with `.venv`: no GPU, no model download, keyword retrieval, and the API reader for live answers. [Mac setup, with exact commands](docs/local_mac.md)
 
 ```bash
 VISUALDOC_LIVE=0 scripts/run_demo.sh
