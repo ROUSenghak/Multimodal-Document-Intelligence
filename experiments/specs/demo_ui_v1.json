@@ -3,10 +3,15 @@
   "backend_commit": "7cd1d0fa772ac496436d09d8c3fadfc35c6c0f44",
   "candidate_record": "app_v1.4.0.json",
   "candidate_commit": "ee9e8e49278355e7ce9d096924e0f86728c13e9d",
-  "change": "Product presentation (2026-12-15, branch product/conversational-demo). New three-area interface with plain-language labels (Quick answer = B1, Deep analysis = the agent) and error messages, and an optional conversation layer (src/visualdoc/conversation.py, chat-v1, VISUALDOC_CHAT): a text call rewrites a follow-up into a standalone question before retrieval, and a text call words a verified answer as a reply shown only if it passes check_reply. With it off, or offline, each question goes to the reader as typed. The readers, prompts, schemas, retrieval, checks and the selected v1.3.1 backend are unchanged.",
-  "ui_sha256": "8464164fc839e000c23acd79242ecb88e0882b3809272b898af80f4d59dd43ab",
+  "change": "Product presentation (2026-12-15, branch product/conversational-demo). New three-area interface with plain-language labels (Quick answer = B1, Deep analysis = the agent) and error messages, and an optional conversation layer (src/visualdoc/conversation.py, chat-v1, VISUALDOC_CHAT): a text call rewrites a follow-up into a standalone question before retrieval, and a text call words a verified answer as a reply shown only if it passes check_reply. With it off, or offline, each question goes to the reader as typed. The readers, prompts, schemas, retrieval, checks and the selected v1.3.1 backend are unchanged. Palette (2026-12-15): always light, white page, blue accent.",
+  "ui_sha256": "70a22bb8c0fc9d3c6563e50e817386553fd987736fb761e77b4e0cd703e693e6",
   "conversation_sha256": "3592217729ea910f09d493e6ab7a9bd2d75f92752bdde7023957c68a2d20094d",
   "previous": [
+    {
+      "ui_sha256": "8464164fc839e000c23acd79242ecb88e0882b3809272b898af80f4d59dd43ab",
+      "commit": "e6d4240",
+      "change": "Same as the current record, with the earlier ink-teal palette."
+    },
     {
       "ui_sha256": "56d2148f7755569801a947fe251ea48e2f83017d7ba24ea085d00842a4339541",
       "commit": "71997c1",

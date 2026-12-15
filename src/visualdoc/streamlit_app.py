@@ -78,8 +78,8 @@ VIEW_WIDTH_PX = 1000  # rendered width of a whole page at "Fit"
 MAX_TURNS = 20  # per document; older turns are dropped (agent turns hold zoom images)
 BRAND = """<div class="vd-brand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
 <path d="M6 2.5h8.5L19.5 7.5V20a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 20V4A1.5 1.5 0 0 1 6 2.5z" fill="none"
- stroke="currentColor" stroke-width="1.4"/><rect x="7.5" y="11" width="9" height="3.2" rx=".6" fill="#F2B42B"
- opacity=".85"/><path d="M7.5 8h5M7.5 17h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+ stroke="currentColor" stroke-width="1.4"/><rect x="7.5" y="11" width="9" height="3.2" rx=".6" fill="#60A5FA"
+ opacity=".9"/><path d="M7.5 8h5M7.5 17h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
 <span>VisualDoc</span></div>"""
 CSS = """<style>
 .block-container {padding: 2.6rem 1.6rem .6rem; max-width: none;}
@@ -95,13 +95,13 @@ CSS = """<style>
 [class*="st-key-doc-"] button p {font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
 .st-key-chat_pane, div:has(> .st-key-chat_pane) {height: calc(100vh - 18.5rem) !important; flex: 0 0 auto !important; min-height: 300px;}
 [class*="st-key-user-"] {margin-left: auto; width: fit-content !important; max-width: 85%; padding: .55rem .9rem;
-  background: rgba(128, 128, 128, .11); border-radius: 16px 16px 4px 16px;}
+  background: #E8F0FE; border-radius: 16px 16px 4px 16px;}
 [class*="st-key-user-"] [data-testid="stMarkdownContainer"], [class*="st-key-user-"] p {margin: 0 !important;}
 [class*="st-key-bot-"] {padding: .1rem .1rem 1.1rem;}
 [class*="st-key-bot-"] blockquote {margin: .2rem 0; font-size: .92rem;}
 [class*="st-key-suggest-"] button {border-radius: 10px;}
 .st-key-composer {padding-top: .35rem;}
-.st-key-page_pane, .st-key-page_pane_zoom {background: rgba(128, 128, 128, .07);}
+.st-key-page_pane, .st-key-page_pane_zoom {background: #F1F5FB;}
 .st-key-page_pane, div:has(> .st-key-page_pane) {height: calc(100vh - 14.5rem) !important; flex: 0 0 auto !important; min-height: 340px;}
 .st-key-page_pane_zoom, div:has(> .st-key-page_pane_zoom) {height: calc(100vh - 19.5rem) !important; flex: 0 0 auto !important; min-height: 280px;}
 .st-key-view_page [data-testid="stNumberInputStepDown"], .st-key-view_page [data-testid="stNumberInputStepUp"] {display: none;}
