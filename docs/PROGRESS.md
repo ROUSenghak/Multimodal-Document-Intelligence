@@ -21,6 +21,18 @@ The single place that records what is done, what is running, what each decision 
 
 ## Decisions and their reasons
 
+### 2026-12-15 — Product interface and conversation layer (product-facing, not evaluated)
+
+- **Interface.** The demo UI was redesigned (branch `product/conversational-demo`): document list, conversation, page viewer. Quick answer is B1 and Deep analysis is the agent. Research views moved under Settings. Errors are worded for users, with a retry. Live mode without a key now starts offline and says why. The pane heights now follow the window; before, they stayed fixed at 560 px. Streamlit stays: its theming and fragments were sufficient, and the viewer, highlighting, Stop and locks were reused.
+- **Conversation layer** (`src/visualdoc/conversation.py`, `VISUALDOC_CHAT`, on by default, off sends each question as typed):
+  - **Before retrieval.** For a follow-up only, one text call rewrites it into a standalone question.
+  - **After a verified answer.** One text call words it as a reply.
+  - **Guard.** The reply is shown only if its figures occur in the evidence and its page citations are cited pages. Otherwise the verified answer is shown as given.
+  - **Unchanged.** The readers, prompts, schemas, checks and the pinned backend `7cd1d0f`.
+  - **Spend.** Both calls are charged to the app ledger and cached.
+  - **Tests.** Unit and mocked-API tests only; live behaviour is checked by `scripts/run_demo.sh rehearse` ([demo guide](demo.md)). No paid call was made in this session.
+- **Launcher.** It runs Streamlit with `python -m streamlit`. The `.venv/bin/streamlit` script kept the shebang of the folder where the environment was created and failed after the checkout moved.
+
 ### 2026-11-30 — v1.0 financial evaluation: FinanceBench labelled (deviation D4)
 
 - **Labeller.** The owner asked Claude to label the 138 blind queue items. This is recorded as D4 in `experiments/specs/fin_eval_v1_deviations.md`.

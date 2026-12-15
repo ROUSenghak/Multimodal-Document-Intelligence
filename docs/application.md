@@ -14,8 +14,8 @@ Use the existing Python 3.12 GPU environment. The launcher reads the exact backe
 
 1. Choose **Upload a PDF** and upload [the five-page Harbor Works filing](../resources/demo/harbor_demo.pdf). It is a fictional document supplied for demonstrations. Confirm its filename, five pages and one OCR page.
 2. Select **Build visual index** once. Wait for **Visual page index ready**. BM25 is available immediately. If GPU memory is occupied, the page displays the indexing failure and keyword search continues. Release the other GPU process and retry. A cached index becomes available immediately on a later upload of the same bytes.
-3. Use **Direct (B1)** for reading and **Agent (experimental)** for calculations. Enter each complete question separately. Earlier turns are displayed for reference. Click a page button to open its image in the viewer. Use zoom to inspect the two year columns or the scanned chart.
-4. Offline mode runs real document processing and retrieval. Each answer card says **Offline placeholder**. Page buttons show what the reader would receive. The offline agent performs scripted reader steps and reports zero model calls. For an example with an actual previously recorded paid answer, use [the historical Mattel calculation and its source page](demo_replay.md).
+3. Use **Quick answer** (B1) for reading and **Deep analysis** (the agent) for calculations. With **Conversational replies** on (Settings, the default), a follow-up such as "and in 2024?" is rewritten into a standalone question before retrieval; switch it off to send each question as typed, as evaluated. Click a page button to open its image in the viewer. Use zoom to inspect the two year columns or the scanned chart.
+4. Offline mode runs real document processing and retrieval. Each answer says **Offline mode: no answer generated**. Page buttons show what the reader would receive. The offline agent performs scripted reader steps and reports zero model calls. For an example with an actual previously recorded paid answer, use [the historical Mattel calculation and its source page](demo_replay.md).
 
 | Question to enter | Workflow | What the presenter can verify on the page |
 |---|---|---|
@@ -38,7 +38,7 @@ VISUALDOC_LIVE=1 VISUALDOC_SESSION_CEILING_USD=0.10 scripts/run_demo.sh
 
 Direct performs one reader request on a cache miss. The agent can search, read, zoom, extract page text and submit operands to a local deterministic calculator. In live mode inspect **Sources**, the quote match status and **How this answer was found**. A page may be cited correctly while the selected figure, year or interpretation is wrong. The calculator can refuse an incomplete quote or an incompatible operation. A matching quote locates evidence and does not establish financial correctness.
 
-Use **Research mode** to inspect rankings, page text, model identity, budgets, cache status and tool calls. The comparison button can incur a second workflow's charges. A failed or timed-out request retains its charged upper bound. Stop prevents subsequent requests. A previously sent request may finish. The live reply cache is separate from the offline placeholder cache.
+Use **Show technical details** (Settings) to inspect rankings, page text, model identity, budgets, cache status and tool calls. The comparison button can incur a second workflow's charges. A failed or timed-out request retains its charged upper bound. Stop prevents subsequent requests. A previously sent request may finish. The live reply cache is separate from the offline placeholder cache.
 
 ## CLI and local records
 
