@@ -60,7 +60,7 @@ Total API spend across E0–E7: about $13 at list price.
 | Cluster-aware inference | Clustered standard errors for question clusters (Miller, "Adding Error Bars to Evals", arXiv 2411.00640); cluster bootstrap (Field & Welsh, JRSS-B 2007); paired testing in NLP (Dror et al., ACL 2018) [established] | Implemented since E5 [our result] | **Retain.** |
 | Citation and attribution evaluation | ALCE (Gao et al., EMNLP 2023): citation precision and recall; AIS (Rashkin et al., 2023) [established] | Only form validity exists [gap] | Add page-level precision and recall plus deterministic quote verification. |
 
-The literature table in `data/processed/mmlongbench_doc/e7/post_run_analysis/literature_review.md` remains the detailed reference. I did not re-read those papers for this assessment.
+The literature table in [E7 literature review](../../experiments/frozen/e7/analysis/literature_review.md) remains the detailed reference. I did not re-read those papers for this assessment.
 
 ---
 
@@ -151,7 +151,7 @@ The born-digital share of the 46 is unknown; the dev data show that "Research re
 - OpenAI Structured Outputs: <https://developers.openai.com/api/docs/guides/structured-outputs>
 - FinanceBench: Islam et al., 2023, <https://arxiv.org/abs/2311.11944>; Patronus documentation, <https://docs.patronus.ai/docs/research_and_differentiators/financebench>
 - Onyxia (the platform behind SSP Cloud): <https://github.com/inseefrlab/onyxia-web>
-- Statistics and evaluation (not re-read today):
+- Statistics and evaluation:
   - Miller 2024, arXiv 2411.00640;
   - Field & Welsh 2007, JRSS-B;
   - Dror et al. 2018, ACL;
@@ -159,4 +159,4 @@ The born-digital share of the 46 is unknown; the dev data show that "Research re
   - Gao et al. 2023 (ALCE), EMNLP;
   - Cormack et al. 2009, SIGIR;
   - Liu et al. 2024, TACL.
-- Visual RAG and agentic literature: `data/processed/mmlongbench_doc/e7/post_run_analysis/literature_review.md`.
+- Visual RAG and agentic literature: [E7 literature review](../../experiments/frozen/e7/analysis/literature_review.md).

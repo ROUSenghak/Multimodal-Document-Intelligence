@@ -4,13 +4,6 @@
 **Population (development):** the same 118 questions in 14 documents used by E6–E9. The MMLongBench-Doc test pool is used up and is not touched (`AGENTS.md`).
 **Written:** 2026-11-27.
 
-This proposal is also a learning document. Every design choice has three parts:
-- **Decision**: what we do.
-- **Why**: the evidence or reasoning behind it, preferably from this project's own frozen results.
-- **Concept**: the general AI-engineering idea behind it, so you can recognise it in other systems and explain it in an interview.
-
----
-
 ## 1. The problem, measured
 
 B1 reads ColQwen2's top 4 pages once. Its accuracy depends almost entirely on whether those 4 pages hold the evidence. Measured on E9's same-session B1 control (B1s, S-v1, 101 answerable questions with annotated evidence; computed from `experiments/frozen/e9/tables/evaluation_per_question.csv` and `experiments/frozen/e9_stage0/tables/stage0_per_question.csv`):
@@ -143,9 +136,6 @@ Each call re-sends the whole conversation: the instructions, the question, every
 2. if it called a tool, run the tool and append the result;
 3. repeat until `finish` or the budget runs out.
 
-No LangGraph, no OpenAI Agents SDK.
-
-**Why.**
 The notebook implements the model, tool call and result loop directly. This
 keeps message construction, retries and cost accounting visible and allows
 request fingerprints to be compared with the frozen records.
