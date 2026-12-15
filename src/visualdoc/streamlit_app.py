@@ -699,7 +699,14 @@ def progress_text(job: dict[str, Any]) -> str:
     return "  \n".join(lines)
 
 
-def job_panel(document: Document) -> None:
+def scroll_to_latest() -> None:
+    """Show the end of the conversation. More than once, because an answer's height settles late."""
+    st.html(f"<script>/* {uuid.uuid4().hex} */ for (const ms of [150, 500, 1000]) setTimeout(() => {{const pane = "
+            "document.querySelector('.st-key-chat_pane'); if (pane) pane.scrollTop = pane.scrollHeight;}, ms)"
+            "</script>", unsafe_allow_javascript=True)
+
+
+def job_panel() -> None:
     """The running question: progress until it ends, a Stop button, then the page reruns with the answer."""
     ss = st.session_state
     job = ss.job
@@ -710,12 +717,12 @@ def job_panel(document: Document) -> None:
         if st.button("Stop", key=f"stop-{job['id']}", icon=":material/stop_circle:", type="tertiary",
                      disabled=job["cancel"].is_set()):
             job["cancel"].set()
+        scroll_to_latest()
         while job["thread"].is_alive():  # a click elsewhere reruns the page here; the job keeps running
             area.markdown(progress_text(job))
             time.sleep(0.25)
-    finish_job(document)
     ss.scroll_chat = True
-    st.rerun()
+    st.rerun()  # main() stores the answer before it draws the page
 
 
 def focus_viewer(document: Document, page: int, marks: dict[int, list[str]]) -> None:
@@ -901,7 +908,6 @@ def document_header(document: Document, title: str, busy: bool) -> None:
 
 def conversation_pane(app: B1App, document: Document, title: str, suggestions: list[str]) -> None:
     ss = st.session_state
-    finish_job(document)  # a question that ended while this page was not polling it
     job = ss.get("job")
     thread: list[dict[str, Any]] = ss.threads.setdefault(document.sha256, [])
     document_header(document, title, busy=job is not None)
@@ -941,14 +947,12 @@ def conversation_pane(app: B1App, document: Document, title: str, suggestions: l
         if question and job is None:
             job = start_job(app, document, question, ss.workflow, history_of(thread), ss.chat_mode)
         if job is not None and job["sha"] == document.sha256:
-            job_panel(document)
+            job_panel()
         elif job is not None:
             st.caption(f"A question about {md(job['name'])} is being answered; its answer appears in that "
                        "document's conversation.")
     if ss.pop("scroll_chat", False):  # only after a new turn: a citation click must not move the conversation
-        st.html("<script>setTimeout(() => {const pane = window.parent.document.querySelector('.st-key-chat_pane') "
-                "|| document.querySelector('.st-key-chat_pane'); if (pane) pane.scrollTop = pane.scrollHeight;}, 300)"
-                "</script>", unsafe_allow_javascript=True)
+        scroll_to_latest()
 
 
 def empty_state(app: B1App, document: Document, title: str, suggestions: list[str]) -> None:
@@ -1493,12 +1497,13 @@ def main() -> None:
         thread = ss.threads.get(document.sha256) or []
         if thread:
             focus_turn(document, thread[-1])
+    finish_job(document)  # before the viewer's widgets exist: the answer moves the viewer to its source page
     if ss.viewer_open:
         chat, view = st.columns([1.05, 1], gap="large")
+        with view:  # first, so the page stays readable while the conversation waits for an answer
+            viewer(app, document)
         with chat:
             conversation_pane(app, document, title, suggestions)
-        with view:
-            viewer(app, document)
     else:
         conversation_pane(app, document, title, suggestions)
 
