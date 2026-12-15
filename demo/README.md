@@ -13,9 +13,9 @@ A 96-second walk-through of the running application on a real public filing, Mat
 
 ## What is real, and what was edited
 
-- Every answer, citation and highlight comes from the running application and the live OpenAI API. Nothing on screen is scripted or redrawn. Quick answers may be replayed from the application's own cache of earlier live replies; Deep Analysis always runs fresh.
-- **Waiting time is shortened.** The cuts happen while the application works. The evaluated median times are on the results slide.
-- The recording was made on a laptop, where pages are found by **keyword search**. The evaluation figures come from the GPU configuration with **visual search**. The slides say so.
+- Every answer, citation and highlight comes from the running application and the live OpenAI API. No answer is scripted or redrawn. The recorder types the questions, and draws the mouse pointer, which a browser recording does not include. Quick answers may be replayed from the application's own cache of earlier live replies; Deep analysis always runs fresh.
+- **Waiting time is shortened.** The cuts happen while the application works. In this take Deep analysis needed about 15 seconds. The evaluated median times are on the results slide.
+- The recording was made on a laptop, where pages are found by **keyword search**. The evaluation figures come from the GPU configuration with **visual search**. A note on the "How it works" slide says both.
 - **The voice is AI-generated** (OpenAI text-to-speech). It is not a recording of the author.
 
 Suggested description for a video platform:
@@ -46,7 +46,7 @@ scripts/run_demo.sh rehearse "$PDF" --live \
   "What was Mattel's share price at the end of 2024?"
 ```
 
-Deep Analysis is not deterministic: it may cite other pages for the same figure. If an answer is wrong, replace the question. Never edit an answer.
+Deep analysis is not deterministic: it may cite other pages for the same figure. If an answer is wrong, replace the question. Never edit an answer.
 
 ## Rebuild the video
 

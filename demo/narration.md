@@ -8,12 +8,12 @@ This voice is AI-generated (OpenAI `gpt-4o-mini-tts`, voice `cedar`). It is not 
 
 **00:23** We can follow up without repeating the context. And because it reads the page as an image, it can pick a figure out of a table.
 
-**00:32** For harder questions, there's Deep Analysis. Here, we ask what share of annual sales came from North America. It finds two figures on different pages, uses a calculator, and gives us 58.89 percent, along with both sources.
+**00:32** For harder questions, there's Deep analysis. Here, we ask what share of annual sales came from North America. It finds two figures on different pages, uses a calculator, and gives us 58.89 percent, along with both sources.
 
 **00:51** This report doesn't give a year-end share price. So instead of guessing, VisualDoc says it couldn't find one.
 
 **00:57** Behind the scenes, we retrieve the relevant pages, a vision-language model reads them, and we check its quotes against the report.
 
-**01:05** We also tested our choices. On a public benchmark, searching page images instead of extracted text improved accuracy by almost twelve points. Then, on sixty questions about financial reports, Deep Analysis got 42 right, against 29 for Quick Answer. It was also about three times slower, so we made it optional.
+**01:05** We also tested our choices. On a public benchmark, searching page images instead of extracted text improved accuracy by almost twelve points. Then, on sixty questions about financial reports, Deep analysis got 42 right, against 29 for Quick answer. It was also about three times slower, so we made it optional.
 
 **01:27** We're still working on combining evidence from several pages more reliably. And that's VisualDoc.

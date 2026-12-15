@@ -48,7 +48,7 @@ it can pick a figure out of a table.
 
 13
 00:00:32,700 --> 00:00:35,180
-For harder questions, there's Deep Analysis.
+For harder questions, there's Deep analysis.
 
 14
 00:00:35,580 --> 00:00:39,200
@@ -100,7 +100,7 @@ Then, on sixty questions about financial reports,
 
 26
 00:01:18,520 --> 00:01:22,860
-Deep Analysis got 42 right, against 29 for Quick Answer.
+Deep analysis got 42 right, against 29 for Quick answer.
 
 27
 00:01:23,140 --> 00:01:27,040

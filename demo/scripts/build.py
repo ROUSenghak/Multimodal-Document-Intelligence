@@ -89,13 +89,15 @@ def slide_how() -> Image.Image:
     left, right, low = 150 + (width + gap) + width // 2, 150 + 2 * (width + gap) + width // 2, bottom + 70
     draw.line([(right, bottom + 4), (right, low), (left, low), (left, bottom + 18)], fill=ACCENT, width=4, joint="curve")
     draw.polygon([(left, bottom + 6), (left - 11, bottom + 24), (left + 11, bottom + 24)], fill=ACCENT)
-    draw.text((left, low + 22), "Deep Analysis can search again, open more pages and use a calculator",
+    draw.text((left, low + 22), "Deep analysis can search again, open more pages and use a calculator",
               font=font(31, "medium"), fill=ACCENT)
+    notes(draw, ["The demonstration was recorded on a laptop with keyword search. Waiting time is shortened.",
+                 "The results that follow used visual search on a GPU."])
     return image
 
 
 def slide_retrieval() -> Image.Image:
-    image, draw = canvas("Visual search finds better evidence",
+    image, draw = canvas("Visual search gives more correct answers",
                          "Answer accuracy on a public benchmark of mixed document types, same reading model")
     bars(draw, 350, [("Keyword search", 208 / 674, "30.9%", BASE), ("Visual search", 288 / 674, "42.7%", ACCENT)], 2500)
     draw.text((150, 590), "+11.9 points", font=font(64, "bold"), fill=ACCENT)
@@ -105,12 +107,12 @@ def slide_retrieval() -> Image.Image:
 
 
 def slide_deep() -> Image.Image:
-    image, draw = canvas("Deep Analysis is more accurate, but slower",
+    image, draw = canvas("Deep analysis is more accurate, but slower",
                          "Questions about financial reports, both modes with visual search")
     draw.text((150, 300), "Correct answers out of 60", font=font(30, "medium"), fill=MUTED)
-    bars(draw, 364, [("Quick Answer", 29, "29", BASE), ("Deep Analysis", 42, "42", ACCENT)], 24, thick=50, gap=26)
+    bars(draw, 364, [("Quick answer", 29, "29", BASE), ("Deep analysis", 42, "42", ACCENT)], 24, thick=50, gap=26)
     draw.text((150, 550), "Median time per question", font=font(30, "medium"), fill=MUTED)
-    bars(draw, 614, [("Quick Answer", 1.79, "1.79 s", BASE), ("Deep Analysis", 5.13, "5.13 s", ACCENT)], 196,
+    bars(draw, 614, [("Quick answer", 1.79, "1.79 s", BASE), ("Deep analysis", 5.13, "5.13 s", ACCENT)], 196,
          thick=50, gap=26)
     notes(draw, ["Evaluated separately on 60 internally AI-generated questions across five unseen financial reports."])
     return image
@@ -118,7 +120,7 @@ def slide_deep() -> Image.Image:
 
 def slide_limit() -> Image.Image:
     image, draw = canvas("Still hard: evidence spread across pages",
-                         "Quick Answer accuracy on the same benchmark, by number of pages the answer needs")
+                         "Accuracy on the public benchmark (MMLongBench-Doc), by number of pages the answer needs")
     bars(draw, 350, [("1 page", 209 / 384, "54%", ACCENT), ("2 or 3 pages", 69 / 220, "31%", ACCENT),
                      ("4 or more", 8 / 62, "13%", ACCENT)], 2000)
     return image
