@@ -108,7 +108,7 @@ The alternative, a **cold start** (the agent starts with only the question and m
 
 These are common failure modes, and logging them is part of the result.
 
-> **Concept — bounded autonomy.** Production agents almost always run inside explicit limits on steps, tokens, money and time, with a defined fallback when a limit is hit. "How do you stop your agent from running forever or spending too much?" is a standard interview question. The answer is these limits plus the pre-call cost check.
+The step, token, time and cost limits bound each episode. The fallback handles exhaustion of those limits.
 
 ### 3.4 Context grows at every step
 
@@ -161,7 +161,7 @@ Before any paid call, the loop is tested offline with a **scripted fake model**:
 
 These are interface tests only. Following `AGENTS.md`, nothing a fake model returns is ever reported as a result.
 
-> **Concept — deterministic tests for non-deterministic systems.** You cannot unit-test what an LLM will say. You *can* test everything around it (the loop, limits, parsing, logging) by replacing the model with a script. This is how production agent code is tested, and it is a skill interviewers look for.
+Scripted replies exercise the loop, parsing, logging and budget checks deterministically.
 
 ---
 

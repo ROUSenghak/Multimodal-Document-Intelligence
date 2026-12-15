@@ -11,7 +11,7 @@ VisualDoc answers five questions about Mattel’s fourth-quarter and full-year 2
 | [narration.md](narration.md) | The spoken script with its times |
 | [narration.json](narration.json) | The script, the voice settings and the source of every figure |
 | [scripts/](scripts/) | `record.cjs` records the application, `speech.py` makes the voice, `build.py` edits everything together |
-| [docs/assets/images/](../docs/assets/images/) | Thumbnail and three screenshots from the same recording |
+| [docs/assets/images/](../docs/assets/images/) | [Thumbnail](../docs/assets/images/visualdoc_thumbnail.png), [interface](../docs/assets/images/visualdoc_interface.png), [table citation](../docs/assets/images/visualdoc_citations.png) and [calculation](../docs/assets/images/visualdoc_deep_analysis.png) |
 
 ## What is real, and what was edited
 

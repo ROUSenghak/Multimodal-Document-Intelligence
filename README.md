@@ -25,13 +25,13 @@ The application checks citations, quotes and figures against the pages it read. 
 | Five previously unseen filings, 60 questions | Deep analysis answered **42/60** correctly versus **29/60** for Quick answer. Median latency rose from 1.79 to 5.13 seconds. | Claude wrote the questions within the project. This small study used v1.1.0 with GPU visual search. |
 | Development comparison, 102 answerable questions | Extracting facts page by page before answering reduced correct answers from **38 to 31**. | The one-pass reader remained the default. |
 
-Visual search also abstained less reliably than BM25 on unanswerable benchmark questions (120/198 versus 140/198 correct abstentions). The conversational interface has separate tests. The benchmark scores describe the underlying systems.
+Visual search also abstained less reliably than BM25 on unanswerable benchmark questions (120/198 versus 140/198 correct abstentions). The conversational interface has separate tests. The scores above describe earlier system versions. The demo backend has not been re-evaluated on those questions.
 
 [Architecture](docs/architecture.md) · [Methodology](docs/methodology.md) · [Full results and limitations](docs/research_report.md) · [Performance](docs/performance.md)
 
 ## Run locally
 
-Use Python 3.12 and a full Git clone. The launcher extracts the evaluated backend selected for the demo (v1.3.1, `7cd1d0f`) and adds the current interface and conversation layer. Shallow clones and source ZIPs may lack the required history.
+Use Python 3.12 and a full Git clone. The launcher extracts the selected demo backend (v1.3.1, `7cd1d0f`) and adds the current interface and conversation layer. Shallow clones and source ZIPs may lack the required history.
 
 ```bash
 git clone https://github.com/ROUSenghak/Multimodal-Document-Intelligence.git

@@ -60,7 +60,7 @@ Total API spend across E0–E7: about $13 at list price.
 | Cluster-aware inference | Clustered standard errors for question clusters (Miller, "Adding Error Bars to Evals", arXiv 2411.00640); cluster bootstrap (Field & Welsh, JRSS-B 2007); paired testing in NLP (Dror et al., ACL 2018) [established] | Implemented since E5 [our result] | **Retain.** |
 | Citation and attribution evaluation | ALCE (Gao et al., EMNLP 2023): citation precision and recall; AIS (Rashkin et al., 2023) [established] | Only form validity exists [gap] | Add page-level precision and recall plus deterministic quote verification. |
 
-The literature table in [E7 literature review](../../experiments/frozen/e7/analysis/literature_review.md) remains the detailed reference. I did not re-read those papers for this assessment.
+The literature table in [E7 literature review](../../experiments/frozen/e7/analysis/literature_review.md) remains the detailed reference.
 
 ---
 
@@ -76,7 +76,7 @@ The proposed scope separates three questions.
 | **Question** | Answerable from this document alone: factual lookup, numeric extraction, comparison, simple aggregation (sum, difference, ratio, % change over a few values). Evidence on ≤ 3 pages. | In evaluation: the benchmark's evidence-page count. Not checkable at runtime. |
 | **Output** | A typed answer (number + unit, string, or list), or `Not answerable` with a reason; cited pages; a verbatim support span per cited page | Schema validation, citation validity, quote verification |
 
-Out of scope, as you proposed: handwriting, cross-document questions, external knowledge, document-wide synthesis (≥ 4 evidence pages), and complex diagram reasoning.
+The proposed scope excluded handwriting, cross-document questions, external knowledge, document-wide synthesis (≥ 4 evidence pages) and complex diagram reasoning.
 
 ### 4.2 Is it statistically viable on MMLongBench-Doc? [diagnostic]
 
@@ -136,7 +136,7 @@ The born-digital share of the 46 is unknown; the dev data show that "Research re
   - Primary population for comparisons: all questions of the evaluation documents, with no question-level filter. A user cannot know a question's evidence count in advance.
   - The pre-registered **key subgroup** is *born-digital report-type documents*. It carries the product claim and is reported with its own interval and a "no harm" requirement.
   - Other strata: evidence span (0, 1, 2–3, 4+), evidence source, answer format (numeric vs other), born-digital vs image-only.
-- **Keep academic papers in the evaluation.** E6 V scores 1/12 on them; excluding them would be exactly the accuracy-driven narrowing you want to avoid.
+- **Keep academic papers in the evaluation.** E6 V scored 1/12 on them. Excluding them after seeing this result would bias the evaluation.
 - **Optional:** if a credible *financial* claim matters, add the FinanceBench open sample (150 questions on public-company filings, evidence included, non-commercial licence) as an external secondary benchmark after B1 is frozen. Published context: GPT-4-Turbo with retrieval answered incorrectly or refused 81 % of FinanceBench questions. Its documents are long (often > 100 pages), so indexing needs a GPU.
 - **Keep MMLongBench-Doc as the primary benchmark**: there is no compelling reason to change, and the revision and document-level separation are preserved.
 
