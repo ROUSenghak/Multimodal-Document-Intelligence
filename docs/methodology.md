@@ -8,7 +8,7 @@ We started from one question: should the model read the extracted text of a page
 
 - **Rules first.** From the second experiment on, the questions, metric, budget and decision rule were written down before any paid call.
 - **Development and test kept apart.** 20 documents shaped the design. The main result was then measured once, on 110 documents that had never been used.
-- **Paired comparisons.** We count answers fixed and answers broken, and compute intervals that treat each document, not each question, as the independent unit.
+- **Paired comparisons.** We count answers fixed and answers broken. Intervals for the benchmark experiments treat each document, not each question, as the independent unit.
 - **Frozen evidence.** Requests, replies and scores are stored with checksums in [experiments/frozen/](../experiments/frozen/). The notebooks recompute the results from them without calling a model.
 
 ## Why read page images?
@@ -34,10 +34,10 @@ We tested more elaborate designs, and most did not earn their cost:
 | Extract facts page by page, then answer from them | 31 of 102 correct, against 38. Visual details were lost in the extraction. | Rejected |
 | A different open model (Qwen3-VL-8B) | 15 of 37, against 16: a tie | Not adopted |
 | Page image plus its OCR text | 16 of 37, against 17 | Not adopted |
-| Read more pages when search looks uncertain | 46–47 of 102, against 44, below the gain required in advance | Not adopted |
+| Read more pages when search looks uncertain | 46–47 of 102, against 44, below the 5 points required in advance. Later +2.1 points on the held-out benchmark. | Not adopted |
 | An agent that searches and reads in steps | 53 of 102, against 45, but it broke 5 to 9 answers that were right. It failed the rule set in advance. | Optional mode only |
 
-## Why is Deep Analysis optional?
+## Why is Deep analysis optional?
 
 The agent helps most when the first four pages miss something, or when the answer needs a calculation. It is also slower, costs more, gives different answers from run to run, and sometimes loses an answer the single call had right. On one benchmark it also gave wrong answers more often, because it abstained less. So the quick mode is the default, and the user chooses when a question deserves more work.
 

@@ -15,7 +15,7 @@ The same application and launcher run in two modes. `scripts/run_demo.sh` uses `
 - An Apple-silicon Mac running macOS 14 or later. 8 GB of RAM is enough for local mode.
 - Python 3.12 (`python3.12`, from python.org or `brew install python@3.12`) and git.
 - About 1 GB of free disk space. Optional visual retrieval needs about 6 GB more.
-- A folder **outside** iCloud Drive. On this Mac, Desktop and Documents sync to iCloud, and iCloud can turn large files into empty placeholders. `weights_problem()` in `visual_index.py` already guards against that for the model weights.
+- A folder **outside** iCloud Drive. Desktop and Documents often sync to iCloud, and iCloud can turn large files into empty placeholders. `weights_problem()` in `visual_index.py` already guards against that for the model weights.
 
 ## 1. Clone
 

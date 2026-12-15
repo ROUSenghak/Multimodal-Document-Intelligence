@@ -19,7 +19,7 @@ So VisualDoc reads the pages as images, as a person would, and links each answer
 ## What it does
 
 - **Quick answer** finds the four most relevant pages and reads them once.
-- **Deep Analysis** can search again, open more pages, zoom in and use a calculator. It is slower, and made for questions that need several figures.
+- **Deep analysis** can search again, open more pages, zoom in and use a calculator. It is slower, and made for questions that need several figures.
 - **Follow-up questions** work without repeating the context.
 - **Sources** open on the cited page, with the supporting passage highlighted when it can be located.
 - **Missing information** is reported as not found. This works often, not always: see [Results](#results).
@@ -32,31 +32,34 @@ flowchart LR
     B --> C[A vision-language model<br/>reads the page images]
     C --> D[Check quotes and<br/>figures against the pages]
     D --> E[Answer with<br/>page citations]
-    C -. Deep Analysis .-> B
+    C -. Deep analysis .-> B
 ```
 
 Pages are found by visual search, which compares the question with an image of each page, or by keyword search when there is no GPU. The model's answer must name its pages and quote them. The application then looks for those quotes on the pages and shows the result. Calculations are done in code, not by the model. [Architecture](docs/architecture.md)
+
+**Built with** Python, PyMuPDF and Tesseract (PDF and OCR), ColQwen2 (visual search), BM25 (keyword search), OpenAI `gpt-6-luna` (reading and the agent) and Streamlit (interface).
 
 ## Results
 
 | Evaluation | Compared | Result |
 |---|---|---|
 | **Public benchmark**, many document types (MMLongBench-Doc, 674 questions on 110 documents not used in development) | Keyword search, then visual search, with the same reader | Accuracy **30.9% → 42.7%** (+11.9 points) |
-| **Financial reports** (60 questions on 5 company filings not used in development) | Quick answer, then Deep Analysis | Correct answers **29 → 42 of 60** · Median time **1.79 s → 5.13 s** |
+| **Financial reports** (60 questions on 5 company filings not used in development) | Quick answer, then Deep analysis | Correct answers **29 → 42 of 60** · Median time **1.79 s → 5.13 s** |
 
 These are two separate tests and their numbers should not be compared. Some caution is needed:
 
 - On the benchmark's 77 questions from financial reports, visual search gained only 2.6 points.
 - The 60 financial questions were written by an AI model inside the project, not by an outside expert.
-- Both tests used visual search on a GPU. The laptop version uses keyword search.
+- Both tests used visual search on a GPU; a laptop uses keyword search. The 60 questions were run with version 1.1.0, and the launcher serves 1.3.1.
+- On the benchmark, an answer that is a partly right list counts as correct.
 - When the benchmark document held no answer, the system said so in 61% of cases (120 of 198).
 
-Every number can be recomputed from stored model replies. [Full evaluation, with two more financial benchmarks](docs/evaluation.md)
+The model replies behind every number are stored in the repository. [Full evaluation, with two more financial benchmarks](docs/evaluation.md)
 
 ## What we learned
 
-- **Finding the right page matters as much as reading it.** Better search gave the largest gain we measured.
-- **More steps are not always better.** Extracting facts page by page before answering took correct answers from 38 down to 31 of 102. Adding extracted text to the images, and reading more pages, did not help either.
+- **Finding the right page matters as much as reading it.** With the same reader, better search alone gave 80 more correct answers out of 674.
+- **More steps are not always better.** Extracting facts page by page before answering took correct answers from 38 down to 31 of 102. Adding extracted text to the images did not help. Reading more pages when search looked uncertain gained 2 points on the benchmark, less than the 5 we had asked for in advance.
 - **An agent is a trade-off.** It finds more evidence, but it is slower and sometimes loses an answer the simple reader had right. So it is an option, not the default.
 - **A citation is not proof.** The most common error on financial reports is a real number from the wrong year. The checks cannot catch it. A person looking at the highlighted page can.
 
@@ -73,9 +76,9 @@ python3.12 -m venv .venv
 .venv/bin/python -m pip install -c requirements/lock-2026-11-26.txt -e ".[llm,dev]" -r requirements/local.txt
 ```
 
-Keep the full history (no `--depth 1`): the launcher extracts the evaluated version of the application from it.
+Keep the full history (no `--depth 1`): the launcher extracts a fixed version of the application from it.
 
-**Run it.** Answers come from the OpenAI API, which is paid: in our runs, a fraction of a US cent for a quick answer and about two cents for Deep Analysis. The server stops at a spending limit, USD 1.00 by default.
+**Run it.** Answers come from the OpenAI API, which is paid: in our runs, less than a tenth of a US cent for a quick answer and one to two cents for Deep analysis. The server stops at a spending limit, USD 1.00 by default.
 
 ```bash
 export OPENAI_API_KEY="your-key"
@@ -101,7 +104,7 @@ env -u OPENAI_API_KEY HF_HUB_OFFLINE=1 .venv/bin/python -m pytest -q
 
 ```text
 src/visualdoc/    the application
-scripts/          launcher
+scripts/, tools/  launcher, GPU server start-up script
 notebooks/        the experiments, in order, with their saved results
 experiments/      protocols, frozen results and checksums
 docs/             architecture, methodology, evaluation, setup
@@ -116,7 +119,7 @@ archive/          earlier prototypes and course exercises, kept for reference
 - Answers that need several pages are the weakest point: accuracy on the benchmark falls from 54% when one page is enough to 13% when four or more are needed.
 - It can pick the right row and the wrong year. Check the highlighted page before using a figure.
 - It handles one English document at a time. Accuracy on scanned financial reports has not been measured.
-- Live answers send the question and the selected pages to OpenAI. Do not use confidential documents.
+- Live answers send your questions and parts of the document to OpenAI. Do not use confidential documents.
 
 Next, we would collect financial questions written by people outside the project, then work on finding all the pages an answer needs.
 

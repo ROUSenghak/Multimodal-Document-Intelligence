@@ -195,7 +195,7 @@ The final evaluation ran one session with one run per arm, so it has no repeat m
 
 ---
 
-## 8. iCloud `dataless` files
+## 8. iCloud `dataless` files (on the original development laptop)
 
 The repository lives in an iCloud-synced `Documents` folder on a nearly full disk. macOS evicts the content of some files to save space: an evicted ("dataless") file is still listed with its full size, but its bytes are downloaded again when it is read, which needs network access and free disk.
 
@@ -212,7 +212,7 @@ The frozen packages in `experiments/frozen/` had no dataless file on 2026-11-26,
 
 ---
 
-## 9. Resource needs
+## 9. Resource needs (measured on that laptop)
 
 | Resource | Measured value | Source |
 |---|---|---|

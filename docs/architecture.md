@@ -26,8 +26,8 @@ flowchart TD
 |---|---|---|
 | Open the PDF | Size and page count are checked. The text layer is read; pages with little or unreadable text go through Tesseract OCR. The result is cached by file content. | [documents.py](../src/visualdoc/documents.py) |
 | Search | Visual search (ColQwen2) compares the question with an embedding of each page image. Without its index, keyword search (BM25) ranks the page text, and the app says which one was used. | [visual_index.py](../src/visualdoc/visual_index.py), [retrieval.py](../src/visualdoc/retrieval.py) |
-| Quick answer | One call to a vision-language model with the four best pages as images. The reply must follow a strict schema: answer, cited pages, and a quote for each page. | [pipeline.py](../src/visualdoc/pipeline.py), [answering.py](../src/visualdoc/answering.py) |
-| Deep analysis | An agent starts from the same four pages and picks one tool per step. | [agent.py](../src/visualdoc/agent.py), [tools.py](../src/visualdoc/tools.py), [calculator.py](../src/visualdoc/calculator.py) |
+| Quick answer | One call to a vision-language model (OpenAI `gpt-6-luna`) with the four best pages as images. The reply must follow a strict schema: answer, cited pages, and a quote for each page. | [pipeline.py](../src/visualdoc/pipeline.py), [answering.py](../src/visualdoc/answering.py) |
+| Deep analysis | An agent using the same model starts from the same four pages and picks one tool per step. | [agent.py](../src/visualdoc/agent.py), [tools.py](../src/visualdoc/tools.py), [calculator.py](../src/visualdoc/calculator.py) |
 | Checks | Citations, quotes and figures are compared with the pages. | [citations.py](../src/visualdoc/citations.py) |
 | Follow-ups and wording | One text call before search and one after the answer. | [conversation.py](../src/visualdoc/conversation.py) |
 | Application | Spending limits, caches, logs, and the Streamlit interface. | [app.py](../src/visualdoc/app.py), [streamlit_app.py](../src/visualdoc/streamlit_app.py) |
@@ -44,11 +44,13 @@ The model never does the arithmetic itself. It gives the calculator each figure 
 
 | Check | Guarantees | Does not guarantee |
 |---|---|---|
-| Cited pages | Every cited page was one the model read. | That the page supports the answer. |
+| Cited pages | Deep analysis cannot cite a page it has not read. In Quick answer such a page is labelled "not read". | That the page supports the answer. |
 | Quotes | Each quote is compared with the page text, and the interface says whether it was found. | That the quote answers the question. A correct quote from a scanned page may not match its OCR text. |
-| Figures | The figures of the answer are looked up in the text of the cited pages. | That the figure comes from the right row, column or year. |
+| Figures | The figures of the answer are looked up in the text of the cited pages. Deep analysis warns when one is missing; Quick answer shows it only in the technical details. | That the figure comes from the right row, column or year. |
 | Calculator | The operands are printed where the model says, and the arithmetic is right. | That they are the right operands. |
-| Wording | The reply is withheld, and the verified answer shown instead, if a figure is not in the evidence, or if a verified figure is missing or gets another sign, year or measure. | The segment or region, the basis (reported or constant currency), or that the verified answer is right. |
+| Wording | The reply is compared with the answer it rewords. It is withheld, and the original answer shown, if it adds a figure, or drops one, or gives it another sign, year or measure. | The segment or region, the basis (reported or constant currency), or that the original answer is right. |
+
+**These checks do not predict whether an answer is correct.** In one development experiment (E8), answers that passed the quote and figure checks were wrong more often (67%) than answers that failed them (39%). Many correct answers came from charts or scans whose text does not match. So the checks help a reader verify, and the application never uses them to call an answer right.
 
 The most common error on financial reports is a real figure from the wrong year's column. It passes every check. That is why each source opens on its page.
 
@@ -59,7 +61,7 @@ The most common error on financial reports is a real figure from the wrong year'
 ## Data and privacy
 
 - The app listens on `127.0.0.1` only and has no login. Run it on your own machine or behind an authenticated proxy.
-- Live mode sends the question, the selected pages (images, and text for some steps) and, for follow-ups, the last three exchanges to the OpenAI API. The rest of the document stays on the machine.
+- Live mode sends the following to the OpenAI API: the question, images of the pages read, text from those pages when an answer is worded or the agent asks for it, up to three sentences in which the filing defines its fiscal year, the file name, and the last three exchanges for a follow-up. The PDF itself is not uploaded.
 - Uploads, page text, indexes, cached replies and logs are stored in `data/cache/demo/`, which is git-ignored. They contain document content. Delete the folder to remove them.
 
 ## Versions
