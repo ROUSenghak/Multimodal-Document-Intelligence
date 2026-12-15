@@ -72,10 +72,12 @@ const viewerLabel = async page => (await page.locator('body').innerText()).match
   check('offline: viewer next / jump / previous', /Page \d+ of 20/.test(afterNext) && afterJump === 'Page 5 of 20' && afterPrev === 'Page 4 of 20', `${afterNext} → ${afterJump} → ${afterPrev}`);
   await page.locator('.st-key-view_zoom').getByText('200%').click(); await idle(page);
   check('offline: zoom 200% without error', (await exceptions(page)) === 0);
-  // documents keep their own conversation
+  // Wait for the new PDF to finish OCR before counting its conversation turns.
   await page.locator('.st-key-doc-starbucks_fy2024_ar button').filter({ visible: true }).first().click(); await idle(page);
+  await page.getByText(/^Page \d+.* of 109\b/).first().waitFor({ timeout: 120000 });
   const sbux = await turns(page);
   await page.locator('.st-key-doc-mattel_2024_q4_release button').filter({ visible: true }).first().click(); await idle(page);
+  await page.getByText(/^Page \d+.* of 20\b/).first().waitFor({ timeout: 120000 });
   const back = await turns(page);
   check('offline: each document keeps its own conversation', sbux === 0 && back === 3, `starbucks ${sbux}, mattel ${back}`);
   await page.locator('.st-key-new_chat button').filter({ visible: true }).first().click(); await idle(page);
