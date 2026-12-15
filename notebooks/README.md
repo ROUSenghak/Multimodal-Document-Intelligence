@@ -20,13 +20,13 @@ The experiments, in the order they were done. Each notebook opens with a short t
 | 10 | [Agent](10_agentic_reader.ipynb) | Can an agent that searches again do better? | More correct, but it broke right answers: optional mode only |
 | 11 | [Financial benchmarks](11_financial_evaluation.ipynb) | How do both modes do on financial questions? | The agent leads, with more wrong answers on FinanceBench |
 | 12 | [Performance](12_performance_profiling.ipynb) | Can it be faster with the same answers? | 3.3 s to 1.7 s per quick answer |
-| 13 | [Unseen filings](13_acceptance_evaluation.ipynb) | How do both modes do on new filings? | 42 and 29 of 60 |
+| 13 | [Unseen filings](13_acceptance_evaluation.ipynb) | How do both modes do on new filings? | Quick 29/60, Deep 42/60 |
 | 14 | [Fiscal years](14_fiscal_periods.ipynb) | Why does it pick the wrong year? | Partly fixed |
 | 15 | [Consolidation](15_consolidation.ipynb) | Faster opening, fewer refused calculations? | First adopted, second not evaluated |
 | 16 | [Rehearsal](16_consolidation_evaluation.ipynb) | Would the next version hold up? | **No result:** scripted dry run |
 
 ## Reading and running them
 
-The saved outputs are the record of each run, so reading needs nothing installed. To run one, install `requirements.txt` and follow [reproduction](../docs/reproducibility.md). By default every notebook replays stored results and makes no paid call. Run them in order: each one reads files written by earlier ones. Some steps need downloads, a GPU, or cached files that are not in Git.
+The saved outputs are the record of each run, so reading needs nothing installed. To run one, install `requirements.txt` and follow [reproduction](../docs/reproducibility.md). Default modes make no paid calls. Some rebuild intermediate files or run local computations. Run them in order: each one reads files written by earlier ones. Some steps need downloads, a GPU, or cached files that are not in Git.
 
 Documents used during development, dataset by dataset, are listed in the [research report](../docs/research_report.md#3-data).
