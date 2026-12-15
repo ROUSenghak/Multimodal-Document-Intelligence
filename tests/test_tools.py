@@ -88,8 +88,8 @@ def test_zoom_refuses_pages_that_do_not_exist(marked_pdf):
 
 
 def test_zoom_and_text_work_on_a_scanned_page():
-    """data/documents/scanned.pdf has image-only pages: zoom re-renders the scan, the text comes from OCR."""
-    path = LOCAL_DOCUMENTS / "scanned.pdf"
+    """tests/fixtures/letter.pdf has image-only pages: zoom re-renders the scan, the text comes from OCR."""
+    path = LOCAL_DOCUMENTS / "letter.pdf"
     zoom = zoom_region(path, 2, [0.1, 0.1, 0.9, 0.5])
     assert zoom.dpi > zoom.page_image_dpi and ink(zoom.png).mean() > 0.001  # not blank
     page = extract_pages(path)[1]

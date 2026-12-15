@@ -1,20 +1,12 @@
-# Annotation Guide
+# Annotation schema
 
-This guide defines how to build the evaluation set for VisualDoc AI: which
-documents are used, which questions are asked, and what counts as a correct
-answer and correct evidence.
+This early schema is retained for regression tests. `questions.csv` contains only a header.
+The examples are AI-drafted illustrations and have never been scored. Published evaluations
+use the [experiment protocols](../../experiments/README.md) and their own data.
 
-The evaluation set exists to answer one research question (see the root
-`README.md`): **when does giving a model the page image (multimodal) beat
-giving it only extracted text (text-only)?** Every field below exists so that
-results can be sliced along that question.
-
-> **Status:** `questions.csv` is intentionally empty. No question in this
-> repository is ground truth until a human has verified it against the PDF
-> (`status = verified`). The rows in `examples/` are AI-drafted illustrations
-> of the format, not evaluation data.
-
----
+D001–D003 and Q9001–Q9005 refer to the original sample PDFs and illustrative questions
+at commit `66bb864`. Those identifiers are retired. The [historical inputs](../documents/README.md)
+are separate from the synthetic fixtures listed here.
 
 ## 1. Files
 
@@ -118,9 +110,7 @@ Label the content a reader must *look at* to answer:
 | `scanned_text` | Text that exists only as pixels on a scanned page. |
 | `multiple` | Two or more of the above are required. |
 
-Tip: if you are unsure whether text is native or scanned, open the page in
-`archive/notebooks/experiments/pdf_anatomy.ipynb` style — `page.get_text("words")` returns nothing
-for text that exists only as pixels.
+PyMuPDF’s `page.get_text("words")` returns no words for text stored only as pixels.
 
 ---
 
@@ -179,21 +169,7 @@ can answer.
 
 ---
 
-## 7. Coverage targets for the MVP
-
-These are targets, not requirements. Adjust after the first annotation pass.
-
-- 2–4 selected documents, including at least one scanned and one with
-  tables/figures.
-- About 60–100 verified questions in total.
-- Every `evidence_modality` value except `multiple` should have at least
-  ~10 questions. With fewer, per-category differences are noise.
-- About 10% `unanswerable`, to measure whether the system abstains instead of
-  hallucinating.
-
----
-
-## 8. Quality checklist (per question)
+## 7. Quality checklist (per question)
 
 - [ ] Answerable from the document alone, without outside knowledge.
 - [ ] One unambiguous correct answer (or alternatives listed in `notes`).

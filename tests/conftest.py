@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-LOCAL_DOCUMENTS = REPO_ROOT / "data" / "documents"
+LOCAL_DOCUMENTS = REPO_ROOT / "tests" / "fixtures"
 MMLB_DOCUMENTS = REPO_ROOT / "data" / "external" / "mmlongbench_doc" / "documents"
 MMLB_QUESTIONS = REPO_ROOT / "data" / "external" / "mmlongbench_doc" / "data" / "train-00000-of-00001.parquet"
 FROZEN_E0_IMAGE_SETTINGS = REPO_ROOT / "experiments" / "frozen" / "mmlongbench_doc" / "image_run_20261119T232847Z_65ccf1ef" / "settings.json"
