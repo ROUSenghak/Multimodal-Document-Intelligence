@@ -1,35 +1,41 @@
-# VisualDoc AI Streamlit demo (src/visualdoc/streamlit_app.py). Read when Streamlit starts from the
+# VisualDoc AI Streamlit UI (src/visualdoc/streamlit_app.py). Read when Streamlit starts from the
 # repository root (scripts/run_demo.sh). No theme.base: the browser's light/dark preference applies,
-# and the settings menu can switch it. Neutral greys with one restrained blue accent.
+# and the settings menu can switch it. Warm neutral "paper" greys, one ink-teal accent, serif headings
+# (Source Serif, bundled with Streamlit, so nothing is fetched from the network).
 
 [client]
 toolbarMode = "minimal"
 
 [theme]
 font = "sans-serif"
+headingFont = "serif"
 baseFontSize = 14
-baseRadius = "small"
+baseRadius = "medium"
 showWidgetBorder = true
 
 [theme.light]
-primaryColor = "#2D5BD7"
+primaryColor = "#0F6B5C"
 backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F4F5F7"
-textColor = "#1F2328"
-borderColor = "#D8DCE1"
+secondaryBackgroundColor = "#F4F3EF"
+textColor = "#1D1E20"
+borderColor = "#E2E0DA"
+linkColor = "#0F6B5C"
 
 [theme.light.sidebar]
-backgroundColor = "#F7F8FA"
+backgroundColor = "#F8F7F4"
+secondaryBackgroundColor = "#EEEDE8"
 
 [theme.dark]
-primaryColor = "#7FA2F5"
-backgroundColor = "#14161A"
-secondaryBackgroundColor = "#1E2127"
-textColor = "#E6E8EB"
-borderColor = "#343941"
+primaryColor = "#5CC3A9"
+backgroundColor = "#151614"
+secondaryBackgroundColor = "#202120"
+textColor = "#ECEBE7"
+borderColor = "#323330"
+linkColor = "#5CC3A9"
 
 [theme.dark.sidebar]
-backgroundColor = "#191B20"
+backgroundColor = "#1A1B19"
+secondaryBackgroundColor = "#252623"
 
 [server]
 # The demo caches one B1App per process: a hot reload of visualdoc.* would leave it holding the old classes

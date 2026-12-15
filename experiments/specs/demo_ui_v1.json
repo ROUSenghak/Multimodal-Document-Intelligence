@@ -3,9 +3,15 @@
   "backend_commit": "7cd1d0fa772ac496436d09d8c3fadfc35c6c0f44",
   "candidate_record": "app_v1.4.0.json",
   "candidate_commit": "ee9e8e49278355e7ce9d096924e0f86728c13e9d",
-  "change": "Start-up only (2026-12-15, local mode). The server starts without torch or the ColQwen2 checkpoint and then uses keyword search; VISUALDOC_DEVICE=off does the same. Without VISUALDOC_DEVICE the encoder device is cuda when available, otherwise visual_index.default_device() (mps on Apple silicon, cpu elsewhere) instead of cpu. The GPU default (cuda, cuda-torch2.14), the pages, answers and the selected v1.3.1 backend are unchanged.",
-  "ui_sha256": "56d2148f7755569801a947fe251ea48e2f83017d7ba24ea085d00842a4339541",
+  "change": "Product presentation (2026-12-15, branch product/conversational-demo). New three-area interface with plain-language labels (Quick answer = B1, Deep analysis = the agent) and error messages, and an optional conversation layer (src/visualdoc/conversation.py, chat-v1, VISUALDOC_CHAT): a text call rewrites a follow-up into a standalone question before retrieval, and a text call words a verified answer as a reply shown only if it passes check_reply. With it off, or offline, each question goes to the reader as typed. The readers, prompts, schemas, retrieval, checks and the selected v1.3.1 backend are unchanged.",
+  "ui_sha256": "8464164fc839e000c23acd79242ecb88e0882b3809272b898af80f4d59dd43ab",
+  "conversation_sha256": "3592217729ea910f09d493e6ab7a9bd2d75f92752bdde7023957c68a2d20094d",
   "previous": [
+    {
+      "ui_sha256": "56d2148f7755569801a947fe251ea48e2f83017d7ba24ea085d00842a4339541",
+      "commit": "71997c1",
+      "change": "Start-up only (2026-12-15, local mode). The server starts without torch or the ColQwen2 checkpoint and then uses keyword search; VISUALDOC_DEVICE=off does the same. Without VISUALDOC_DEVICE the encoder device is cuda when available, otherwise visual_index.default_device() (mps on Apple silicon, cpu elsewhere) instead of cpu. The GPU default (cuda, cuda-torch2.14), the pages, answers and the selected v1.3.1 backend are unchanged."
+    },
     {
       "ui_sha256": "9a99118ee7c676cc8b065ead7ff617fc5d841fe6690a161c8eaefc82e802e23e",
       "commit": "f170eea",

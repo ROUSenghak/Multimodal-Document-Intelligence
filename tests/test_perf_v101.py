@@ -284,3 +284,5 @@ def test_the_v1_0_1_record_matches_its_commit_and_the_working_tree_is_the_latest
             assert hashlib.sha256(historical).hexdigest() == expected
             expected = demo["ui_sha256"]
         assert hashlib.sha256((REPO_ROOT / path).read_bytes()).hexdigest() == expected, path
+    conversation = (REPO_ROOT / "src" / "visualdoc" / "conversation.py").read_bytes()
+    assert hashlib.sha256(conversation).hexdigest() == demo["conversation_sha256"]

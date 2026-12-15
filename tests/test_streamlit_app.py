@@ -32,13 +32,18 @@ class OpenAILikeError(Exception):
     """Shaped like openai.APIConnectionError: a plain Exception, not a ValueError."""
 
 
-def start(app, samples, *, workflow="b1", research=False):
-    """An AppTest over the demo with `app` and `samples` injected, run once."""
+def start(app, samples, *, workflow="b1", research=False, chat=False):
+    """An AppTest over the demo with `app` and `samples` injected, run once.
+
+    Conversational replies are off unless asked for: these tests pin the evaluated one-question path (each question
+    sent as typed, one reader call); test_conversation.py covers the conversation layer.
+    """
     at = AppTest.from_file(APP_FILE, default_timeout=60)
     at.session_state["_app_override"] = app
     at.session_state["_samples_override"] = samples
     at.session_state["workflow"] = workflow
     at.session_state["research"] = research
+    at.session_state["chat_mode"] = chat
     return at.run()
 
 
@@ -86,9 +91,8 @@ def test_sample_loads_with_card_index_status_and_suggestions_that_ask(tmp_path, 
     at = start(B1App(data_dir=tmp_path / "data"), samples)
     no_exception(at)
     assert "**report.pdf**" not in texts(at.sidebar.markdown)  # the selectbox already names a sample
-    sidebar = texts(at.sidebar.caption)
-    assert "5 pages · digital text" in sidebar
-    assert ":orange[●] Keyword search (BM25) only: no visual index yet" in sidebar
+    assert "5 pages · digital text" in texts(at.caption)
+    assert ":orange[●] Page search: keywords (BM25). Visual search unavailable: no visual index yet" in texts(at.sidebar.caption)
     suggestions = [b for b in at.button if b.key and b.key.startswith("suggest-")]
     assert [b.label for b in suggestions] == samples["Report"][1]
     suggestions[0].click()
@@ -99,13 +103,13 @@ def test_sample_loads_with_card_index_status_and_suggestions_that_ask(tmp_path, 
 
 
 def test_offline_placeholder_is_labelled_and_never_looks_like_an_answer(tmp_path, samples):
-    """Offline: st.info 'Offline placeholder', no st.success, no 'found on the page' evidence lines, no cost."""
+    """Offline: st.info 'no answer generated', no st.success, no 'found on the page' evidence lines, no cost."""
     at = ask(start(B1App(data_dir=tmp_path / "data"), samples), "How much did revenue grow?")
     no_exception(at)
-    assert any("Offline placeholder" in text for text in texts(at.info)) and not at.success
+    assert any("Offline mode: no answer generated" in text for text in texts(at.info)) and not at.success
     assert not any("found on the page" in text or "not found verbatim" in text for text in texts(at.markdown))
     assert any("no cost (offline)" in text for text in texts(at.caption))
-    assert "Pages read" in texts(at.caption) and "Sources" not in texts(at.caption)
+    assert "Pages it would read" in texts(at.caption) and "Sources" not in texts(at.caption)
     assert at.session_state["view_marks"] == {}  # a placeholder quote is never highlighted
 
 
@@ -155,11 +159,11 @@ def test_quote_not_on_the_page_says_so_and_is_not_highlighted(tmp_path, samples)
 
 
 def test_abstention_is_worded_as_such_without_sources(tmp_path, samples):
-    """A mocked 'Not answerable' reply: abstention wording, 'Pages read' instead of 'Sources', no quote lines."""
+    """A mocked 'Not answerable' reply: plain abstention wording, 'Pages read' instead of 'Sources', no quote lines."""
     payload = {"answer": "Not answerable", "cited_pages": [], "evidence": []}
     at = ask(start(live_app(tmp_path, RecordingAPI(payload)), samples), "Who is the chief executive?")
     no_exception(at)
-    assert any(text.startswith("**Not answerable** from the pages read") for text in texts(at.markdown))
+    assert any(text.startswith("I couldn't find this in the pages I read") for text in texts(at.markdown))
     assert "Sources" not in texts(at.caption) and "Pages read" in texts(at.caption)
     assert not any("found on the page" in text for text in texts(at.markdown))
 
@@ -202,10 +206,12 @@ def test_agent_calculation_shows_unit_scale_and_two_citations(tmp_path, research
 # --- failures and refusals -----------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("error", [TimeoutError("read timed out"), OpenAILikeError("Connection error.")],
+@pytest.mark.parametrize("error, says", [(TimeoutError("read timed out"), "The model did not answer in time."),
+                                         (OpenAILikeError("Connection error."), "VisualDoc could not reach the model service.")],
                          ids=["timeout", "openai-like"])
-def test_b1_api_failure_is_an_error_turn_and_keeps_the_history(tmp_path, samples, error):
-    """A mocked create that fails on the 2nd call: st.error turn naming the charged bound; earlier turn kept."""
+def test_b1_api_failure_is_an_error_turn_and_keeps_the_history(tmp_path, samples, error, says):
+    """A mocked create that fails on the 2nd call: a plain-language st.error turn naming the charged bound, a retry
+    button, and the earlier turn kept."""
     calls = []
 
     def create(**request):
@@ -220,8 +226,9 @@ def test_b1_api_failure_is_an_error_turn_and_keeps_the_history(tmp_path, samples
     assert [t["question"] for t in thread(at)] == ["How much did revenue grow?", "Where did the new factory open?"]
     assert "495" in texts(at.markdown)  # the first answer is still shown
     (shown,) = texts(at.error)
-    assert shown.startswith(f"The model call failed ({error})")
+    assert shown.startswith(says)
     assert "cost upper bound" in shown and "stays charged" in shown
+    assert [b.label for b in at.button if b.key and b.key.startswith("retry-")] == ["Try again"]
     assert thread(at)[1]["charged"] > 0 and app.spent_usd > thread(at)[0]["answer"].charged_usd
 
 
@@ -230,18 +237,18 @@ def test_agent_api_failure_shows_the_b1_fallback(tmp_path, samples):
     app = live_app(tmp_path, AgentAPI([], fail_agent_at=1))
     at = ask(start(app, samples, workflow="agent"), "How much did revenue grow?")
     no_exception(at)
-    assert any("The direct reader (B1) answered instead" in text for text in texts(at.warning))
+    assert any("Quick answer replied instead" in text for text in texts(at.warning))
     assert "495" in texts(at.markdown)
 
 
 def test_agent_and_fallback_both_failing_is_an_error(tmp_path, samples):
-    """Every mocked call fails: the agent turn says that B1 could not answer either (no exception)."""
+    """Every mocked call fails: the agent turn says that Quick answer (B1) could not reply either (no exception)."""
     def create(**request):
         raise OpenAILikeError("Connection error.")
 
     at = ask(start(live_app(tmp_path, create), samples, workflow="agent"), "How much did revenue grow?")
     no_exception(at)
-    assert any("B1 could not answer either" in text for text in texts(at.error))
+    assert any("Quick answer could not reply either" in text for text in texts(at.error))
 
 
 def test_session_ceiling_refusal_is_an_error_turn(tmp_path, samples):
@@ -281,24 +288,24 @@ def test_each_document_keeps_its_own_thread_and_the_viewer_resets(tmp_path, pdf)
     payload = {"answer": "four times", "cited_pages": [3], "evidence": [{"page": 3, "quote": QUOTE_P3}]}
     at = ask(start(live_app(tmp_path, RecordingAPI(payload)), samples), "How many times did the board meet?")
     assert at.session_state["view_page"] == 3
-    at.selectbox(key="sample").set_value("B").run()
+    at.button(key="doc-B").click().run()
     no_exception(at)
     assert "How many times did the board meet?" not in texts(at.markdown) and "four times" not in texts(at.markdown)
     assert at.session_state["view_page"] == 1 and at.session_state["view_marks"] == {}
-    at.selectbox(key="sample").set_value("A").run()
+    at.button(key="doc-A").click().run()
     no_exception(at)
     assert "four times" in texts(at.markdown) and at.session_state["view_page"] == 3
 
 
 def test_upload_valid_and_invalid_pdfs(tmp_path):
-    """The uploader opens a valid PDF (card shown, no suggestions) and shows the app's error for a non-PDF."""
+    """The uploader opens and selects a valid PDF (header shown, listed, no suggestions); a non-PDF shows the error."""
     app = B1App(data_dir=tmp_path / "data")
     at = start(app, {})
-    at.radio(key="source").set_value("Upload a PDF").run()
     at.file_uploader(key="upload").set_value(("my report.pdf", make_pdf(tmp_path / "u.pdf", TOPICS[:2]).read_bytes(),
                                               "application/pdf")).run()
     no_exception(at)
-    assert "**my report.pdf**" in texts(at.sidebar.markdown) and "2 pages · digital text" in texts(at.sidebar.caption)
+    assert "#### my report.pdf" in texts(at.markdown) and "2 pages · digital text" in texts(at.caption)
+    assert [b.label for b in at.sidebar.button if b.key.startswith("doc-up-")] == ["my report.pdf"]
     assert not [b for b in at.button if b.key and b.key.startswith("suggest-")]
     at.file_uploader(key="upload").set_value(("page.pdf", b"<html>", "application/pdf")).run()
     no_exception(at)
@@ -336,8 +343,8 @@ def test_research_tabs_and_compare_run_the_other_workflow(tmp_path, samples):
     turn = thread(at)[0]
     assert turn["compare"] is not None and turn["compare"]["workflow"] == "agent"
     assert turn["compare"]["answer"] is not None and turn["compare"]["answer"].result.answer == 495
-    table = [frame.value for frame in at.dataframe if "Agent (experimental)" in frame.value.columns]
-    assert table and set(table[0].columns) == {"", "Direct (B1)", "Agent (experimental)"}
+    table = [frame.value for frame in at.dataframe if "Deep analysis" in frame.value.columns]
+    assert table and set(table[0].columns) == {"", "Quick answer", "Deep analysis"}
 
 
 def test_paraphrases_retrieve_the_same_top_page(tmp_path, samples):
@@ -362,8 +369,8 @@ def test_each_document_is_opened_once_across_reruns(tmp_path, pdf):
     app.open_document = spy
     at = start(app, {"A": (pdf, []), "B": (other, [])})
     at.run()
-    at.selectbox(key="sample").set_value("B").run()
-    at.selectbox(key="sample").set_value("A").run()
+    at.button(key="doc-B").click().run()
+    at.button(key="doc-A").click().run()
     ask(at, "How much did revenue grow?")
     no_exception(at)
     assert sorted(opened) == ["other.pdf", "report.pdf"]
@@ -551,4 +558,4 @@ def test_a_stopped_question_says_so_and_progress_is_provisional(tmp_path, pdf):
     job = {"workflow": "agent", "started": time.perf_counter(), "cancel": cancel,
            "steps": [{"call": 1, "action": "search_pages"}, {"call": 2, "action": "calculate"}]}
     text = ui.progress_text(job)
-    assert "provisional" in text and "searched the document" in text and "Stopping" in text
+    assert "searched the document" in text and "Stopping" in text and "495" not in text

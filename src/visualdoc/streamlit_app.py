@@ -1,12 +1,15 @@
-"""VisualDoc AI: a Streamlit front end over ``B1App`` (demo UI; the measured modules are untouched).
+"""VisualDoc AI: the Streamlit product UI over ``B1App`` and ``conversation`` (the measured modules are untouched).
 
-Run (from the repository root, in the GPU environment):
+Run (from the repository root):
 
-    scripts/run_demo.sh                   # offline: retrieval runs, answers are labelled placeholders
+    scripts/run_demo.sh                   # offline: documents, search and the viewer run; no answer is generated
     VISUALDOC_LIVE=1 scripts/run_demo.sh  # live: paid calls to the reader, under the spend ceiling
 
 Settings come from the environment, read once when the server starts:
-- VISUALDOC_LIVE=1                     live answers (needs OPENAI_API_KEY; paid)
+- VISUALDOC_LIVE=1                     live answers (needs OPENAI_API_KEY; paid). Without the key the server starts
+                                       offline and the page says why.
+- VISUALDOC_CHAT=0                     conversational replies off by default (each question answered on its own, as
+                                       evaluated); the Settings panel switches it per browser session
 - VISUALDOC_DEMO_DATA_DIR              caches, uploads, indexes and logs (default data/cache/demo, git-ignored)
 - VISUALDOC_SESSION_CEILING_USD        spend ceiling of the server process on the charged upper bound (default 1.00)
 - VISUALDOC_DEVICE                     encoder device: cuda (default when available), mps (default on Apple
@@ -14,19 +17,18 @@ Settings come from the environment, read once when the server starts:
                                        ColQwen2 checkpoint the encoder is off.
 - VISUALDOC_ENCODER_CONDITION          cuda-torch2.14 on the GPU (default there), e5 otherwise
 
-Layout: the sidebar manages the document (sample or upload, index status, answering mode); the
-centre holds one conversation per document; the right column is a page viewer driven by the
-citations. Research mode adds retrieval scores, traces, checks, costs and a B1-vs-agent comparison.
+Layout: the sidebar lists the documents (samples and uploads) and holds the settings; the centre holds one
+conversation per document; the right column is a page viewer driven by the citations. "Show technical details"
+adds retrieval scores, traces, checks, costs and a Quick-vs-Deep comparison.
 
-Every answer comes from B1App's public methods (open_document, save_upload, visual_retriever,
-has_visual_index, start_index_job, ask, ask_agent, page_texts, zoom_png); every guard is the
-application's own. This file only adds presentation, and two things the application leaves to its
-caller: questions are serialised across browser sessions (one lock), and each document is opened
-once per server instead of on every rerun. The viewer renders pages from the PDF itself and draws a
-highlight only where PyMuPDF finds a quote that the grounding check matched on that page.
-
-The backend answers each question independently: neither B1 nor the agent receives the earlier
-turns. The conversation is a per-document history, and the page says so.
+Every answer comes from B1App's public methods (open_document, save_upload, visual_retriever, has_visual_index,
+start_index_job, ask, ask_agent, page_texts, zoom_png); every guard is the application's own. Quick answer is B1,
+Deep analysis is the agent. With conversational replies on (``conversation``), a follow-up is rewritten into a
+standalone question before retrieval and the verified answer is worded as a reply, checked against the evidence.
+This file adds presentation, and two things the application leaves to its caller: questions are serialised
+across browser sessions (one lock), and each document is opened once per server instead of on every rerun. The
+viewer renders pages from the PDF itself and draws a highlight only where PyMuPDF finds a quote that the
+grounding check matched on that page.
 """
 from __future__ import annotations
 
@@ -45,6 +47,7 @@ import pymupdf
 import streamlit as st
 from PIL import Image, ImageDraw
 
+from visualdoc import conversation
 from visualdoc.answering import LUNA_PROFILE, NOT_ANSWERABLE
 from visualdoc.agent import AgentLimits
 from visualdoc.app import (B1_DEADLINE_S, MAX_QUESTION_CHARS, REPO_ROOT, AgentAnswer, AppAnswer, B1App, Cancelled,
@@ -54,33 +57,55 @@ from visualdoc.retrieval import BM25Index
 SAMPLES_DIR = REPO_ROOT / "data" / "external" / "independent_filings" / "pdfs"
 # Independent public filings (v1.1.0): companies outside FinanceBench, TAT-DQA and MMLongBench-Doc, and outside the
 # acceptance set (data/external/independent_filings/manifest.json gives URLs and SHA-256). The suggested questions are
-# demonstrations, not evaluation items. With another data dir or encoder condition, the sidebar shows keyword search.
+# demonstrations checked against the filings, not evaluation items.
 SAMPLES: dict[str, list[str]] = {
+    "mattel_2024_q4_release": ["What were Mattel's net sales for the full year 2024?",
+                               "What is Mattel's 2025 guidance for adjusted EPS?",
+                               "What share of full-year 2024 net sales came from North America?"],
     "starbucks_fy2024_ar": ["What were Starbucks' total net revenues in fiscal 2024?",
                             "How many stores did Starbucks operate at the end of fiscal 2024?"],
     "tractorsupply_2024_ar": ["What were Tractor Supply's net sales in fiscal 2024?",
                               "How many Tractor Supply stores were open at the end of fiscal 2024?"],
-    "mattel_2024_q4_release": ["What were Mattel's net sales for the full year 2024?",
-                               "By how much did Mattel's full-year 2024 net sales change compared with 2023?"],
 }
-WORKFLOWS = {"b1": "Direct (B1)", "agent": "Agent (experimental)"}
-WORKFLOW_HELP = ["One reading of the 4 best-ranked pages: the validated baseline",
-                 "Searches, reads more pages, zooms and calculates; up to 8 model calls"]
+SAMPLE_TITLES = {"mattel_2024_q4_release": "Mattel · Q4 2024 results",
+                 "starbucks_fy2024_ar": "Starbucks · 2024 annual report",
+                 "tractorsupply_2024_ar": "Tractor Supply · 2024 annual report"}
+WORKFLOWS = {"b1": "Quick answer", "agent": "Deep analysis"}
+WORKFLOW_HELP = {"b1": "Reads the 4 most relevant pages once. Fast.",
+                 "agent": "Searches, reads more pages, calculates. Slower."}
 ZOOMS = {"Fit": 1.0, "150%": 1.5, "200%": 2.0, "300%": 3.0}
 VIEW_WIDTH_PX = 1000  # rendered width of a whole page at "Fit"
 MAX_TURNS = 20  # per document; older turns are dropped (agent turns hold zoom images)
+BRAND = """<div class="vd-brand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6 2.5h8.5L19.5 7.5V20a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 20V4A1.5 1.5 0 0 1 6 2.5z" fill="none"
+ stroke="currentColor" stroke-width="1.4"/><rect x="7.5" y="11" width="9" height="3.2" rx=".6" fill="#F2B42B"
+ opacity=".85"/><path d="M7.5 8h5M7.5 17h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+<span>VisualDoc</span></div>"""
 CSS = """<style>
-.block-container {padding-top: 2.2rem; padding-bottom: 1rem;}
-[data-testid="stSidebarHeader"] {height: 2.5rem;}
-[data-testid="stChatMessage"] {padding: .35rem .5rem;}
-blockquote {margin: .25rem 0 .25rem 0; font-size: .92rem;}
-.st-key-chat_pane {height: calc(100vh - 13rem) !important; min-height: 360px;}
-.st-key-page_pane, .st-key-page_pane_zoom {background: rgba(128, 128, 128, .08);}
-.st-key-page_pane {height: calc(100vh - 13rem) !important; min-height: 360px;}
-.st-key-page_pane_zoom {height: calc(100vh - 18rem) !important; min-height: 300px;}
+.block-container {padding: 2.6rem 1.6rem .6rem; max-width: none;}
+[data-testid="stHeader"] {background: transparent;}
+[data-testid="stSidebarHeader"] {height: 2.2rem;}
+.vd-brand {display: flex; align-items: center; gap: .5rem; font-family: "Source Serif 4", "Source Serif Pro", Georgia,
+  serif; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; margin: -.4rem 0 .9rem;}
+.vd-label {font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; opacity: .55;
+  margin: .2rem 0 .1rem;}
+[class*="st-key-doc-"] button, [class*="st-key-suggest-"] button {justify-content: flex-start; text-align: left;}
+[class*="st-key-doc-"] button > div, [class*="st-key-suggest-"] button > div {justify-content: flex-start; width: 100%;}
+[class*="st-key-doc-"] button {padding: .3rem .6rem; min-height: 2.1rem;}
+[class*="st-key-doc-"] button p {font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+.st-key-chat_pane, div:has(> .st-key-chat_pane) {height: calc(100vh - 18.5rem) !important; flex: 0 0 auto !important; min-height: 300px;}
+[class*="st-key-user-"] {margin-left: auto; width: fit-content !important; max-width: 85%; padding: .55rem .9rem;
+  background: rgba(128, 128, 128, .11); border-radius: 16px 16px 4px 16px;}
+[class*="st-key-user-"] [data-testid="stMarkdownContainer"], [class*="st-key-user-"] p {margin: 0 !important;}
+[class*="st-key-bot-"] {padding: .1rem .1rem 1.1rem;}
+[class*="st-key-bot-"] blockquote {margin: .2rem 0; font-size: .92rem;}
+[class*="st-key-suggest-"] button {border-radius: 10px;}
+.st-key-composer {padding-top: .35rem;}
+.st-key-page_pane, .st-key-page_pane_zoom {background: rgba(128, 128, 128, .07);}
+.st-key-page_pane, div:has(> .st-key-page_pane) {height: calc(100vh - 14.5rem) !important; flex: 0 0 auto !important; min-height: 340px;}
+.st-key-page_pane_zoom, div:has(> .st-key-page_pane_zoom) {height: calc(100vh - 19.5rem) !important; flex: 0 0 auto !important; min-height: 280px;}
 .st-key-view_page [data-testid="stNumberInputStepDown"], .st-key-view_page [data-testid="stNumberInputStepUp"] {display: none;}
 </style>"""
-AVATARS = {"user": ":material/person:", "assistant": ":material/description:"}
 
 
 # --- application, locks and caches (shared by every browser session of this server) -------------------
@@ -93,12 +118,22 @@ def _env_float(name: str, default: float) -> float:
         return default
 
 
-@st.cache_resource(show_spinner="Starting VisualDoc AI…")
+@st.cache_resource(show_spinner="Starting VisualDoc…")
 def get_app() -> B1App:
-    """One application, and so one spend ledger, for the whole server process."""
+    """One application, and so one spend ledger, for the whole server process.
+
+    Live mode without a key (or without the openai package) starts offline instead of failing, and records why.
+    """
     data_dir = Path(os.environ.get("VISUALDOC_DEMO_DATA_DIR") or REPO_ROOT / "data" / "cache" / "demo")
-    return B1App(data_dir=data_dir, live=os.environ.get("VISUALDOC_LIVE") == "1", encoder=make_encoder(data_dir),
-                 session_ceiling_usd=_env_float("VISUALDOC_SESSION_CEILING_USD", 1.00))
+    options = dict(data_dir=data_dir, encoder=make_encoder(data_dir),
+                   session_ceiling_usd=_env_float("VISUALDOC_SESSION_CEILING_USD", 1.00))
+    try:
+        return B1App(live=os.environ.get("VISUALDOC_LIVE") == "1", **options)
+    except RuntimeError as error:
+        print(f"VisualDoc: live answers off: {error}", file=sys.stderr)
+        app = B1App(live=False, **options)
+        app.__dict__["startup_problem"] = str(error)
+        return app
 
 
 def make_encoder(data_dir: Path) -> Any | None:
@@ -164,6 +199,11 @@ def md_amounts(text: str) -> str:
     return re.sub(r"(?<!\\)\$", r"\\$", text)
 
 
+def reply_markdown(text: str) -> str:
+    """A checked reply as Markdown: currency `$` escaped (no LaTeX), page citations as small badges."""
+    return conversation.PAGE_CITATION.sub(lambda m: f":gray-badge[{m.group(1)}]", md_amounts(text))
+
+
 def answer_text(answer: Any) -> str:
     return "; ".join(str(item) for item in answer) if isinstance(answer, list) else str(answer)
 
@@ -174,6 +214,24 @@ def friendly_error(error: BaseException, app: B1App | None = None, filename: str
     for root in filter(None, [str(app.data_dir) if app else None, str(REPO_ROOT)]):
         text = text.replace(root + os.sep, "").replace(root, "")
     return re.sub(r"'?[^\s']*[0-9a-f]{64}\.pdf'?", filename or "the uploaded file", text)
+
+
+def plain_failure(error: BaseException, app: B1App | None = None) -> str:
+    """What went wrong with a model call, in words a user can act on (openai errors are matched by name and status)."""
+    status = getattr(error, "status_code", None)
+    text = friendly_error(error, app)
+    words = f"{type(error).__name__} {text}".lower()
+    if status == 401 or "authentication" in words or "api key" in words or "invalid_api_key" in words:
+        return "The model service rejected the API key. Check OPENAI_API_KEY and restart VisualDoc."
+    if status == 404 or "model_not_found" in words or "does not exist" in words:
+        return f"The answer model ({LUNA_PROFILE.model}) is not available to this API key."
+    if status == 429 or "ratelimit" in words or "rate limit" in words or "quota" in words:
+        return "The model service is refusing requests for now (rate limit or exhausted quota). Wait a moment and retry."
+    if "timeout" in words or "timed out" in words:
+        return "The model did not answer in time. Try again; if it keeps happening, the service may be slow."
+    if "connection" in words or isinstance(error, ConnectionError):
+        return "VisualDoc could not reach the model service. Check the internet connection and try again."
+    return f"The model call failed ({text[:300]})."
 
 
 def plain_reason(reason: str | None, app: B1App | None = None) -> str:
@@ -198,7 +256,11 @@ def document_kind(document: Document) -> str:
         return "digital text"
     if scanned == document.page_count:
         return "scanned (OCR text)"
-    return f"{scanned} page{'s' if scanned > 1 else ''} without a text layer (OCR)"
+    return f"{scanned} scanned page{'s' if scanned > 1 else ''} (OCR)"
+
+
+def sample_title(name: str) -> str:
+    return SAMPLE_TITLES.get(name, name.replace("_", " "))
 
 
 def page_ref(app: B1App, document: Document, page: int) -> str:
@@ -213,7 +275,7 @@ def page_ref(app: B1App, document: Document, page: int) -> str:
 
 
 def fmt(value: Any, usd_amount: bool = False) -> str:
-    """A table cell for research mode: lists joined, booleans as yes/no, nothing as '–' (no Python reprs)."""
+    """A table cell for technical details: lists joined, booleans as yes/no, nothing as '–' (no Python reprs)."""
     if value is None or value == [] or value == ():
         return "–"
     if isinstance(value, bool):
@@ -255,7 +317,6 @@ class ViewerLock:
 
     def __exit__(self, *exc: Any) -> None:
         self.lock.release()
-
 
 
 @st.cache_data(max_entries=512, show_spinner=False)
@@ -324,10 +385,11 @@ def view_of(answer: AppAnswer | AgentAnswer) -> dict[str, Any]:
         r, reply = answer.result, answer.result.reply
         evidence = [(item.page, item.quote) for item in reply.evidence]
         scores = [score for _, score in r.grounding.quote_scores]
-        v = dict(workflow="b1", text=answer_text(reply.answer), error=reply.error, cited=list(reply.cited_pages),
-                 threshold=r.grounding.threshold, numeric_support=r.grounding.numeric_support,
-                 citations_ok=r.citations.ok, invalid=list(r.citations.invalid), pages_read=list(r.supplied_pages),
-                 retriever=r.retriever, fallback_reason=r.fallback_reason, calculation=None, warnings=[],
+        v = dict(workflow="b1", text=answer_text(reply.answer), raw=reply.answer, error=reply.error,
+                 cited=list(reply.cited_pages), threshold=r.grounding.threshold,
+                 numeric_support=r.grounding.numeric_support, citations_ok=r.citations.ok,
+                 invalid=list(r.citations.invalid), pages_read=list(r.supplied_pages), retriever=r.retriever,
+                 fallback_reason=r.fallback_reason, calculation=None, warnings=[],
                  calls=0 if answer.offline or r.cache_hit else 1, cache_hit=r.cache_hit)
         if any(page in answer.document.ocr_pages for page in reply.cited_pages):
             v["warnings"].append("a cited page is scanned: its text comes from OCR and may contain errors")
@@ -335,7 +397,7 @@ def view_of(answer: AppAnswer | AgentAnswer) -> dict[str, Any]:
         r = answer.result
         evidence = [(item["page"], item["quote"]) for item in r.evidence]
         scores = [score for _, score in r.grounding.get("quote_scores", [])]
-        v = dict(workflow="agent", text=answer_text(r.answer), error=r.error, cited=list(r.cited_pages),
+        v = dict(workflow="agent", text=answer_text(r.answer), raw=r.answer, error=r.error, cited=list(r.cited_pages),
                  threshold=r.grounding.get("threshold", 0.9), numeric_support=r.grounding.get("numeric_support"),
                  citations_ok=bool(r.citations.get("ok")), invalid=list(r.citations.get("invalid", [])),
                  pages_read=list(r.pages_seen), retriever=r.retriever, fallback_reason=r.retrieval_fallback_reason,
@@ -394,11 +456,27 @@ def step_summary(step: Any) -> str:
     return action.replace("_", " ").capitalize() + (f": {str(out.get('error'))[:160]}" if out.get("error") else "")
 
 
+def shown_text(turn: dict[str, Any]) -> str | None:
+    """What the user read for an answered turn (the conversation history for follow-ups), else None."""
+    if turn["answer"] is None:
+        return None
+    v = view_of(turn["answer"])
+    if v["state"] == "answer":
+        return (turn.get("reply") or {}).get("text") or v["text"]
+    if v["state"] == "abstain":
+        return "The pages read do not answer this."
+    return None
+
+
+def history_of(thread: list[dict[str, Any]]) -> list[tuple[str, str]]:
+    return [(turn["question"], text) for turn in thread if (text := shown_text(turn)) is not None]
+
+
 # --- asking --------------------------------------------------------------------------------------------
 
 
 def rankings(app: B1App, document: Document, question: str) -> dict[str, Any]:
-    """Top-10 visual and BM25 rankings with scores, recomputed for research mode (the query embedding is cached)."""
+    """Top-10 visual and BM25 rankings with scores, recomputed for technical details (the query embedding is cached)."""
     out: dict[str, Any] = {"bm25": BM25Index(app.page_texts(document)).rank(question)[:10]}
     try:
         retriever = app.visual_retriever(document)
@@ -409,25 +487,53 @@ def rankings(app: B1App, document: Document, question: str) -> dict[str, Any]:
 
 
 def run_question(app: B1App, document: Document, question: str, workflow: str,
-                 thread: list[dict[str, Any]] | None = None, *, cancel: threading.Event | None = None,
-                 progress: Any = None) -> dict[str, Any]:
+                 thread: list[dict[str, Any]] | None = None, *, history: list[tuple[str, str]] | None = None,
+                 chat: bool = False, cancel: threading.Event | None = None, progress: Any = None) -> dict[str, Any]:
     """Ask once and keep everything the conversation shows; an exception becomes the turn's error.
+
+    With ``chat`` (live only), a follow-up is first rewritten into a standalone question from ``history``, and a
+    verified answer is worded as a reply that must pass ``conversation.check_reply``; without it, the question goes
+    to the reader as typed, as evaluated. ``progress`` receives each stage as it starts (and the agent's steps).
 
     With ``thread``, the turn is stored, and the viewer focused, before this returns: a click during a
     long call makes Streamlit rerun at the caller's next ``st`` call, which must not lose a paid answer.
     Without it no ``st`` call is made, so a worker thread may run it (``start_job``).
     """
-    turn: dict[str, Any] = {"id": uuid.uuid4().hex[:10], "question": question, "workflow": workflow,
-                            "answer": None, "error": None, "elapsed": 0.0, "charged": 0.0, "ranking": None,
-                            "compare": None}
+    turn: dict[str, Any] = {"id": uuid.uuid4().hex[:10], "question": question, "standalone": question,
+                            "workflow": workflow, "answer": None, "reply": None, "error": None, "elapsed": 0.0,
+                            "charged": 0.0, "ranking": None, "compare": None}
+
+    def note(record: dict[str, Any]) -> None:
+        if progress is not None:
+            progress(record)
+
+    chat = chat and app.live
     with ask_lock(app):
         spent = app.spent_usd
         started = time.perf_counter()
         try:
-            turn["answer"] = (app.ask_agent(document, question, cancel=cancel, progress=progress) if workflow == "agent"
-                              else app.ask(document, question, cancel=cancel))
+            if chat and history:
+                note({"stage": "rewrite"})
+                turn["standalone"] = conversation.standalone_question(app, document.name, history, question)
+                if cancel is not None and cancel.is_set():
+                    raise Cancelled  # stopped during the rewrite: the reader is not called
+            note({"stage": "read"})
+            asked = turn["standalone"]
+            turn["answer"] = (app.ask_agent(document, asked, cancel=cancel, progress=progress) if workflow == "agent"
+                              else app.ask(document, asked, cancel=cancel))
+            v = view_of(turn["answer"])
+            if chat and v["state"] == "answer" and not (cancel is not None and cancel.is_set()):
+                note({"stage": "reply"})
+                try:
+                    turn["reply"] = conversation.reply(
+                        app, document_name=document.name, history=history or [], message=question, question=asked,
+                        answer=v["raw"], cited=v["cited"], calculation=v["calculation"],
+                        evidence=[(p, q, s is not None and s >= v["threshold"]) for p, q, s in v["evidence"]],
+                        page_texts=app.page_texts(document))
+                except Exception as error:  # the verified answer stands; only its wording failed
+                    turn["reply"] = {"text": None, "problems": [plain_failure(error, app)], "cached": False}
         except Cancelled:
-            turn["error"] = "Stopped by you before the model call: nothing was sent."
+            turn["error"] = "Stopped by you before the reader's model call was sent."
         except DeadlineExceeded as error:
             turn["error"] = f"No answer: {friendly_error(error, app)}."
         except CostRefused as error:
@@ -437,17 +543,15 @@ def run_question(app: B1App, document: Document, question: str, workflow: str,
         except (ValueError, PermissionError) as error:
             turn["error"] = friendly_error(error, app)
         except Exception as error:  # an API or network failure (openai errors are plain Exceptions)
-            message = str(error) and friendly_error(error, app)[:400]
-            if "timeout" in type(error).__name__.lower() and time.perf_counter() - started >= B1_DEADLINE_S - 1:
-                turn["error"] = f"No answer within the {B1_DEADLINE_S:.0f} s time limit: the model call timed out."
-            else:
-                turn["error"] = f"The model call failed ({message or type(error).__name__})."
+            turn["error"] = plain_failure(error, app)
+            turn["error_detail"] = f"{type(error).__name__}: {friendly_error(error, app)[:400]}"
         turn["elapsed"] = time.perf_counter() - started
         turn["charged"] = round(app.spent_usd - spent, 9)
         if turn["error"] and turn["charged"] > 0:
-            turn["error"] += f" Its cost upper bound ({usd(turn['charged'])}) stays charged: a failed call may still be billed."
+            turn["error"] += (f" Its cost upper bound ({usd(turn['charged'])}) stays charged: "
+                              "a failed call may still be billed.")
         if turn["answer"] is not None:
-            turn["ranking"] = rankings(app, document, question)
+            turn["ranking"] = rankings(app, document, turn["standalone"])
     if thread is not None:
         thread.append(turn)
         del thread[:-MAX_TURNS]
@@ -455,14 +559,16 @@ def run_question(app: B1App, document: Document, question: str, workflow: str,
     return turn
 
 
-def start_job(app: B1App, document: Document, question: str, workflow: str) -> dict[str, Any]:
+def start_job(app: B1App, document: Document, question: str, workflow: str,
+              history: list[tuple[str, str]] | None = None, chat: bool = False) -> dict[str, Any]:
     """Answer in a worker thread, so the page can show progress and a Stop button meanwhile (v1.1.0)."""
     job: dict[str, Any] = {"id": uuid.uuid4().hex[:10], "sha": document.sha256, "name": document.name,
                            "question": question, "workflow": workflow, "cancel": threading.Event(), "steps": [],
                            "turn": None, "started": time.perf_counter()}
 
     def work() -> None:
-        job["turn"] = run_question(app, document, question, workflow, cancel=job["cancel"], progress=job["steps"].append)
+        job["turn"] = run_question(app, document, question, workflow, history=history, chat=chat,
+                                   cancel=job["cancel"], progress=job["steps"].append)
 
     job["thread"] = threading.Thread(target=work, name=f"question-{job['id']}", daemon=True)
     job["thread"].start()
@@ -486,6 +592,8 @@ def finish_job(document: Document | None) -> bool:
     return True
 
 
+STAGES = {"rewrite": "Understanding the follow-up", "read": "Finding and reading the relevant pages",
+          "reply": "Checking the figures and writing the answer"}
 STEP_LABELS = {"search_pages": "searched the document", "read_pages": "read pages", "extract_text": "read a page's text",
                "zoom_region": "zoomed into a region", "calculate": "asked the calculator", "finish": "wrote the answer",
                "finish_rejected": "answer rejected by a check, revising", "protocol_error": "reply incomplete, retrying",
@@ -493,16 +601,17 @@ STEP_LABELS = {"search_pages": "searched the document", "read_pages": "read page
 
 
 def progress_text(job: dict[str, Any]) -> str:
-    """Provisional progress only: what has happened so far, never a partial answer."""
+    """What has actually happened so far: the stages started (✓ done, ⋯ running) and the agent's own steps."""
     elapsed = time.perf_counter() - job["started"]
-    if job["workflow"] == "agent":
-        limit = AgentLimits().max_seconds
-        lines = [f"**Agent working** · {elapsed:.0f} s of at most {limit:.0f} s · provisional steps, not an answer"]
-        for record in job["steps"]:
+    limit = AgentLimits().max_seconds if job["workflow"] == "agent" else B1_DEADLINE_S
+    stages = [i for i, record in enumerate(job["steps"]) if "stage" in record]
+    lines = [f"**Working** · {elapsed:.0f} s · the reader's limit is {limit:.0f} s"]
+    for i, record in enumerate(job["steps"]):
+        if "stage" in record:
+            lines.append(("⋯ " if i == stages[-1] else "✓ ") + STAGES.get(record["stage"], record["stage"]))
+        else:
             action = record.get("action") or record.get("status") or "model call"
-            lines.append(f"{record.get('call', '?')}. {STEP_LABELS.get(action, action.replace('_', ' '))}")
-    else:
-        lines = [f"**Reading the 4 best-ranked pages** · {elapsed:.0f} s of at most {B1_DEADLINE_S:.0f} s"]
+            lines.append(f"  · step {record.get('call', '?')}: {STEP_LABELS.get(action, action.replace('_', ' '))}")
     if job["cancel"].is_set():
         lines.append("Stopping: a model call already sent cannot be recalled, so this ends when it returns.")
     return "  \n".join(lines)
@@ -512,12 +621,13 @@ def job_panel(document: Document) -> None:
     """The running question: progress until it ends, a Stop button, then the page reruns with the answer."""
     ss = st.session_state
     job = ss.job
-    with st.chat_message("user", avatar=AVATARS["user"]):
+    with st.container(key=f"user-{job['id']}"):
         st.markdown(md(job["question"]))
-    with st.chat_message("assistant", avatar=AVATARS["assistant"]):
-        if st.button("Stop", key=f"stop-{job['id']}", icon=":material/stop_circle:", disabled=job["cancel"].is_set()):
-            job["cancel"].set()
+    with st.container(key=f"bot-{job['id']}"):
         area = st.empty()
+        if st.button("Stop", key=f"stop-{job['id']}", icon=":material/stop_circle:", type="tertiary",
+                     disabled=job["cancel"].is_set()):
+            job["cancel"].set()
         while job["thread"].is_alive():  # a click elsewhere reruns the page here; the job keeps running
             area.markdown(progress_text(job))
             time.sleep(0.25)
@@ -530,6 +640,7 @@ def focus_viewer(document: Document, page: int, marks: dict[int, list[str]]) -> 
     """Show a page in the viewer, with the quotes to highlight; the viewer centres a zoom on the first one."""
     ss = st.session_state
     ss.view_sha, ss.view_page, ss.view_marks, ss.view_recentre = document.sha256, int(page), marks, True
+    ss.viewer_open = True
     if not marks.get(page):
         ss.view_zoom = "Fit"
 
@@ -548,68 +659,92 @@ def focus_turn(document: Document, turn: dict[str, Any]) -> None:
         focus_viewer(document, pages[0], located_quotes(v, document))
 
 
-# --- sidebar: document, index, mode -----------------------------------------------------------------
+# --- sidebar: documents, settings, status -------------------------------------------------------------
 
 
-def sidebar(app: B1App, samples: dict[str, tuple[Path, list[str]]]) -> Document | None:
+def select(choice: tuple[str, str]) -> None:
+    st.session_state.selected = choice
+
+
+def sidebar(app: B1App, samples: dict[str, tuple[Path, list[str]]]) -> None:
     ss = st.session_state
     with st.sidebar:
-        st.markdown("#### VisualDoc AI")
-        st.caption("Cited answers from financial filings")
-        source = st.radio("Source", ["Sample filing", "Upload a PDF"], horizontal=True, key="source",
-                          label_visibility="collapsed")
-        document = None
-        if source == "Sample filing":
-            if not samples:
-                st.info("No sample filing on disk: upload a PDF.")
+        st.markdown(BRAND, unsafe_allow_html=True)
+        st.html('<div class="vd-label">Documents</div>')
+        uploads = ss.setdefault("uploads", {})
+        for name in samples:
+            st.button(sample_title(name), key=f"doc-{name}", icon=":material/article:", width="stretch",
+                      type="secondary" if ss.selected == ("sample", name) else "tertiary",
+                      on_click=select, args=(("sample", name),))
+        for file_id, item in uploads.items():
+            if isinstance(item, Document):
+                st.button(md(item.name), key=f"doc-up-{file_id}", icon=":material/upload_file:", width="stretch",
+                          type="secondary" if ss.selected == ("upload", file_id) else "tertiary",
+                          on_click=select, args=(("upload", file_id),))
+        upload = st.file_uploader("Upload a PDF", type=["pdf"], key="upload", label_visibility="collapsed",
+                                  help=f"Up to {app.max_upload_bytes // 2**20} MB and {app.max_pages} pages. "
+                                       "Files stay on this computer; live answers send the selected pages to the "
+                                       "model provider.")
+        if upload is not None and upload.file_id not in uploads:
+            try:
+                with st.spinner("Checking the PDF…"):
+                    uploads[upload.file_id] = app.save_upload(upload.getvalue(), upload.name)
+            except (ValueError, PermissionError, PoolDocumentRefused, OSError) as error:
+                uploads[upload.file_id] = friendly_error(error, app, upload.name)
             else:
-                name = st.selectbox("Filing", list(samples), key="sample", format_func=lambda n: n.replace("_", " "))
-                path = samples[name][0]
-                key = (id(app), str(path), path.stat().st_mtime_ns)
-                cache = document_cache()
-                try:
-                    if key not in cache:
-                        with st.spinner("Opening the filing…"):
-                            cache[key] = app.open_document(path)
-                    document = cache[key]
-                    app.documents.setdefault(document.sha256, document)
-                except (ValueError, PermissionError, PoolDocumentRefused, OSError) as error:
-                    st.error(md(friendly_error(error, app, path.name)))
-        else:
-            upload = st.file_uploader(f"PDF, up to {app.max_upload_bytes // 2**20} MB and {app.max_pages} pages",
-                                      type=["pdf"], key="upload")
-            if upload is not None:
-                uploads = ss.setdefault("uploads", {})
-                if upload.file_id not in uploads:
-                    try:
-                        with st.spinner("Checking the PDF…"):
-                            uploads[upload.file_id] = app.save_upload(upload.getvalue(), upload.name)
-                    except (ValueError, PermissionError, PoolDocumentRefused, OSError) as error:
-                        uploads[upload.file_id] = friendly_error(error, app, upload.name)
-                if isinstance(uploads[upload.file_id], str):
-                    st.error(md(uploads[upload.file_id]))
-                else:
-                    document = uploads[upload.file_id]
-                    app.documents.setdefault(document.sha256, document)
+                ss.selected = ("upload", upload.file_id)
+                st.rerun()
+        if upload is not None and isinstance(uploads.get(upload.file_id), str):
+            st.error(md(uploads[upload.file_id]))
 
-        if document is not None:
-            if source != "Sample filing":
-                st.markdown(f"**{md(document.name)}**")
-            st.caption(f"{document.page_count} pages · {document_kind(document)}")
-            index_panel(app, document)
 
-        st.divider()
-        st.radio("Answering mode", list(WORKFLOWS), key="workflow", format_func=WORKFLOWS.get, captions=WORKFLOW_HELP)
-        st.toggle("Research mode", key="research", help="Retrieval scores, tool traces, checks, model calls and costs")
-        st.divider()
-        if app.live:
-            st.badge("Live", color="green")
-            st.caption(f"Answers call {LUNA_PROFILE.model} (paid). Server spend {usd(app.spent_usd)} of "
-                       f"{usd(app.session_ceiling_usd, 2)}, all browser sessions together.")
-        else:
-            st.badge("Offline", color="orange")
-            st.caption("Retrieval runs locally. The answer model is offline.")
-    return document
+
+def settings(app: B1App, document: Document | None) -> None:
+    """The end of the sidebar, drawn once the document is known: settings, page search, live status."""
+    with st.sidebar:
+        st.space("medium")
+        with st.expander("Settings", icon=":material/tune:"):
+            st.toggle("Conversational replies", key="chat_mode",
+                      help="Follow-up questions use the earlier turns, and answers are written in plain language "
+                           "and checked against the evidence: one or two extra small model calls per question. "
+                           "Off: each question is answered on its own, exactly as evaluated.")
+            st.toggle("Show technical details", key="research",
+                      help="Retrieval scores, tool traces, checks, model identity, calls and costs under each answer")
+            if document is not None:
+                index_panel(app, document)
+        status_line(app)
+
+
+def status_line(app: B1App) -> None:
+    if app.live:
+        st.caption(f":green[●] Live · {LUNA_PROFILE.model} · {usd(app.spent_usd)} of "
+                   f"{usd(app.session_ceiling_usd, 2)} budget used")
+    else:
+        st.caption(":orange[●] Offline mode · documents and search run locally; no answers are generated")
+
+
+def current_document(app: B1App, samples: dict[str, tuple[Path, list[str]]]) -> Document | None:
+    """The selected document, opened once per server (the first open of a long filing reads and OCRs it)."""
+    ss = st.session_state
+    kind, ref = ss.selected or (None, None)
+    if kind == "upload":
+        item = ss.get("uploads", {}).get(ref)
+        return item if isinstance(item, Document) else None
+    if kind != "sample" or ref not in samples:
+        return None
+    path = samples[ref][0]
+    try:
+        key = (id(app), str(path), path.stat().st_mtime_ns)
+        cache = document_cache()
+        if key not in cache:
+            with st.spinner(f"Preparing {sample_title(ref)}: reading its pages (OCR where there is no text)…"):
+                cache[key] = app.open_document(path)
+        document = cache[key]
+        app.documents.setdefault(document.sha256, document)
+        return document
+    except (ValueError, PermissionError, PoolDocumentRefused, OSError) as error:
+        st.error(md(friendly_error(error, app, path.name)))
+        return None
 
 
 def retrieval_status(app: B1App, document: Document) -> tuple[str, str | None]:
@@ -634,12 +769,12 @@ def index_panel(app: B1App, document: Document) -> None:
         return
     status, reason = retrieval_status(app, document)
     if status == "visual":
-        st.caption(":green[●] Visual page index ready: ColQwen2 retrieval")
+        st.caption(":green[●] Page search: visual (ColQwen2 page index ready)")
         return
     if status == "busy":
-        st.caption(f":orange[●] Visual page index ready, but {reason}")
+        st.caption(f":orange[●] Page search: visual index ready, but {reason}")
         return
-    st.caption(f":orange[●] Keyword search (BM25) only: {reason}")
+    st.caption(f":orange[●] Page search: keywords (BM25). Visual search unavailable: {reason}")
     if job is not None and job.state == "failed":
         st.error(f"Index build failed: {md(friendly_error(RuntimeError(job.error), app))}")
     if app.encoder is not None:
@@ -667,26 +802,48 @@ def index_progress(app: B1App, document: Document) -> None:
 # --- conversation ------------------------------------------------------------------------------------
 
 
-def conversation(app: B1App, document: Document, samples: dict[str, tuple[Path, list[str]]]) -> None:
+def document_header(document: Document, title: str, busy: bool) -> None:
+    ss = st.session_state
+    with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+        st.markdown(f"#### {md(title)}", width="stretch", anchors=False)
+        st.button("", key="new_chat", icon=":material/edit_square:", type="tertiary", help="New conversation",
+                  disabled=busy or not ss.threads.get(document.sha256),
+                  on_click=lambda: ss.threads.__setitem__(document.sha256, []))
+        st.button("", key="toggle_viewer", type="tertiary",
+                  icon=":material/right_panel_close:" if ss.viewer_open else ":material/right_panel_open:",
+                  help="Hide the document" if ss.viewer_open else "Show the document",
+                  on_click=lambda: ss.__setitem__("viewer_open", not ss.viewer_open))
+    st.caption(f"{document.page_count} pages · {document_kind(document)}")
+
+
+def conversation_pane(app: B1App, document: Document, title: str, suggestions: list[str]) -> None:
     ss = st.session_state
     finish_job(document)  # a question that ended while this page was not polling it
     job = ss.get("job")
     thread: list[dict[str, Any]] = ss.threads.setdefault(document.sha256, [])
+    document_header(document, title, busy=job is not None)
     box = st.container(height=560, border=False, key="chat_pane")
-    question = st.chat_input("Ask a question about this document", key="chat_input", max_chars=MAX_QUESTION_CHARS,
-                             disabled=job is not None)
-    st.caption("Each question is answered on its own, without the earlier turns: "
-               "name the company, the metric and the period.")
+    problem = app.__dict__.get("startup_problem")
+    if problem:
+        why = ("OPENAI_API_KEY is not set in the server's environment" if "OPENAI_API_KEY" in problem
+               else md(problem))
+        box.warning(f"Live answers are off: {why}. VisualDoc started in offline mode. Export the key in the "
+                    "terminal and restart with VISUALDOC_LIVE=1.", icon=":material/key_off:")
+    with st.container(key="composer"):
+        question = st.chat_input("Ask about this document", key="chat_input", max_chars=MAX_QUESTION_CHARS,
+                                 disabled=job is not None)
+        with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+            st.segmented_control("Answer mode", list(WORKFLOWS), key="workflow", format_func=WORKFLOWS.get,
+                                 required=True, label_visibility="collapsed", disabled=job is not None,
+                                 help="Quick answer: one reading of the 4 most relevant pages (the evaluated baseline). "
+                                      "Deep analysis: an agent that searches, reads more pages, zooms in and checks "
+                                      "arithmetic with a calculator; up to 8 model calls.")
+            st.caption(WORKFLOW_HELP[ss.workflow])
     question = question or ss.pop("pending", None)
 
     with box:
-        if not thread and not question:
-            suggestions = next((qs for path, qs in samples.values() if path.resolve() == document.path.resolve()), [])
-            st.markdown("Ask about **" + md(document.name) + "**. Answers cite PDF pages; click a citation to "
-                        "open it in the viewer.")
-            for i, suggestion in enumerate(suggestions):
-                st.button(suggestion, key=f"suggest-{document.sha256[:8]}-{i}", on_click=ss.__setitem__,
-                          args=("pending", suggestion))
+        if not thread and not question and job is None:
+            empty_state(app, document, title, suggestions)
         for turn in thread:
             render_turn(app, document, turn)
 
@@ -696,11 +853,11 @@ def conversation(app: B1App, document: Document, samples: dict[str, tuple[Path, 
             if turn is not None and turn["compare"] is None:
                 other = "b1" if turn["workflow"] == "agent" else "agent"
                 with st.spinner(f"Answering with {WORKFLOWS[other]} for comparison…"):
-                    turn["compare"] = run_question(app, document, turn["question"], other)
+                    turn["compare"] = run_question(app, document, turn["standalone"], other)
                 st.rerun()
 
         if question and job is None:
-            job = start_job(app, document, question, ss.workflow)
+            job = start_job(app, document, question, ss.workflow, history_of(thread), ss.chat_mode)
         if job is not None and job["sha"] == document.sha256:
             job_panel(document)
         elif job is not None:
@@ -712,28 +869,46 @@ def conversation(app: B1App, document: Document, samples: dict[str, tuple[Path, 
                 "</script>", unsafe_allow_javascript=True)
 
 
+def empty_state(app: B1App, document: Document, title: str, suggestions: list[str]) -> None:
+    ss = st.session_state
+    st.space("small")
+    st.markdown("Ask a question about this document. Answers cite the pages they come from: click a page to "
+                "see the evidence highlighted in the document.")
+    if not app.live:
+        st.caption("Offline mode: VisualDoc shows which pages it would read for a question, but generates no answer.")
+    for i, suggestion in enumerate(suggestions):
+        st.button(suggestion, key=f"suggest-{document.sha256[:8]}-{i}", icon=":material/arrow_outward:",
+                  on_click=ss.__setitem__, args=("pending", suggestion))
+
+
 def render_turn(app: B1App, document: Document, turn: dict[str, Any]) -> None:
-    with st.chat_message("user", avatar=AVATARS["user"]):
+    ss = st.session_state
+    with st.container(key=f"user-{turn['id']}"):
         st.markdown(md(turn["question"]))
-    with st.chat_message("assistant", avatar=AVATARS["assistant"]):
+    with st.container(key=f"bot-{turn['id']}"):
         if turn["answer"] is None:
             st.error(md_amounts(turn["error"]))
-            st.caption(f"{WORKFLOWS[turn['workflow']]} · {turn['elapsed']:.1f} s")
+            with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+                st.button("Try again", key=f"retry-{turn['id']}", icon=":material/refresh:", type="tertiary",
+                          on_click=ss.__setitem__, args=("pending", turn["question"]))
+                st.caption(f"{WORKFLOWS[turn['workflow']]} · {turn['elapsed']:.1f} s")
+            if ss.research and turn.get("error_detail"):
+                st.caption(md(turn["error_detail"]))
             return
         answer = turn["answer"]
         v = view_of(answer)
         render_answer(app, document, turn, v, answer)
         if isinstance(answer, AgentAnswer) and (answer.b1_fallback is not None or answer.b1_fallback_error):
             if answer.b1_fallback is not None:
-                st.warning("The agent stopped on an API error. The direct reader (B1) answered instead:")
+                st.warning("Deep analysis stopped on an API error. Quick answer replied instead:")
                 render_answer(app, document, turn, view_of(answer.b1_fallback), answer.b1_fallback, key="fb")
             else:
-                st.error(f"The agent stopped on an API error, and B1 could not answer either: {md(answer.b1_fallback_error)}")
-        if st.session_state.research:
+                st.error(f"Deep analysis stopped on an API error, and Quick answer could not reply either: "
+                         f"{md(answer.b1_fallback_error)}")
+        with st.expander("Evidence and how this answer was found"):
+            details(app, document, turn, v, answer)
+        if ss.research:
             research_panel(app, document, turn, v, answer)
-        else:
-            with st.expander("How this answer was found"):
-                details(app, document, turn, v, answer)
 
 
 def render_answer(app: B1App, document: Document, turn: dict[str, Any], v: dict[str, Any],
@@ -741,23 +916,31 @@ def render_answer(app: B1App, document: Document, turn: dict[str, Any], v: dict[
     state = v["state"]
     marks = located_quotes(v, document)
     if state == "placeholder":
-        st.info("**Offline placeholder.** The answer model is offline. These are the "
-                "pages retrieved for this question.")
-        pages, label = v["pages_read"], "Pages read"
+        st.info("**Offline mode: no answer generated.** The answer model is not connected. These are the pages "
+                "VisualDoc would read for this question.")
+        pages, label = v["pages_read"], "Pages it would read"
     elif state == "error":
         error = str(v["error"] or "")
         if error.startswith("cancelled"):
-            st.warning("Stopped by you before an answer was checked. The steps so far are in the trace.")
+            st.warning("Stopped by you before an answer was checked. The steps so far are under the evidence.")
         elif error.startswith("deadline"):
-            st.error(f"No answer within the {AgentLimits().max_seconds:.0f} s time limit. The steps so far are in the trace.")
+            st.error(f"No answer within the {AgentLimits().max_seconds:.0f} s time limit. The steps so far are "
+                     "under the evidence.")
         else:
-            st.error(f"No valid answer: {md(error)}")
+            st.error(f"No reliable answer: the reply failed a check ({md(error)}).")
         pages, label = v["pages_read"], "Pages read"
     elif state == "abstain":
-        st.markdown("**Not answerable** from the pages read. The document may not state it, or retrieval missed it.")
+        st.markdown("I couldn't find this in the pages I read. The document may not report it, or the search "
+                    "missed the right page.")
+        if v["workflow"] == "b1":
+            st.caption("Deep analysis searches further and may find it. Naming the metric and period also helps.")
         pages, label = v["pages_read"], "Pages read"
     else:
-        st.markdown(md(v["text"]))
+        reply = turn.get("reply") if not key else None
+        if reply and reply.get("text"):
+            st.markdown(reply_markdown(reply["text"]))
+        else:
+            st.markdown(md(v["text"]))
         if v["calculation"] is not None and v["calculation"].get("status") == "ok":
             calc = v["calculation"]
             st.caption(f"Calculated: {md(calc.get('formula', ''))} = {md(calc_value(calc))}")
@@ -772,16 +955,8 @@ def render_answer(app: B1App, document: Document, turn: dict[str, Any], v: dict[
                 unread = state != "placeholder" and page in v["invalid"]
                 st.button(page_ref(app, document, page) + (" · not read by the model" if unread and exists else ""),
                           key=f"cite-{turn['id']}{key}-{page}", on_click=focus_viewer, args=(document, page, marks),
-                          disabled=not exists, icon=":material/description:" if page in marks else None,
+                          disabled=not exists, icon=":material/ink_highlighter:" if page in marks else None,
                           type="primary" if showing(document, page) else "secondary", width="content")
-
-    if state in ("answer", "error") and v["evidence"]:
-        lines = []
-        for page, quote, score in v["evidence"][:4]:
-            found = score is not None and score >= v["threshold"]
-            status = "found on the page" if found else ":orange[not found verbatim on the page]"
-            lines.append(f"> “{md(quote[:400])}”  \n> — {page_ref(app, document, page)}, {status}")
-        st.markdown("\n\n".join(lines))
     for warning in v["warnings"] if state != "placeholder" else []:
         st.caption(f":orange[⚠ {md(warning)}]")
     st.caption(" · ".join(meta_line(app, turn, v, answer, fallback=bool(key))))
@@ -790,7 +965,6 @@ def render_answer(app: B1App, document: Document, turn: dict[str, Any], v: dict[
 def meta_line(app: B1App, turn: dict[str, Any], v: dict[str, Any], answer: AppAnswer | AgentAnswer,
               fallback: bool = False) -> list[str]:
     parts = [WORKFLOWS[v["workflow"]]]
-    parts.append("visual retrieval" if v["retriever"] == "visual" else "keyword search (fallback)")
     if v["workflow"] == "agent":
         parts.append(f"{v['calls']} model call{'s' if v['calls'] != 1 else ''}")
     if fallback:  # B1 answered inside the agent's turn: its time and charge are part of the agent's line
@@ -799,31 +973,43 @@ def meta_line(app: B1App, turn: dict[str, Any], v: dict[str, Any], answer: AppAn
     parts.append(f"{turn['elapsed']:.1f} s")
     if answer.offline:
         parts.append("no cost (offline)")
-    elif v["cache_hit"]:
+    elif turn["charged"] == 0:
         parts.append("cached reply, no charge")
     else:
-        parts.append(f"{usd(answer.charged_usd)} charged (upper bound)" +
-                     (f", {usd(answer.observed_usd)} at list price" if answer.observed_usd is not None else ""))
+        parts.append(f"{usd(turn['charged'])} charged (upper bound)")
     return parts
 
 
 def details(app: B1App, document: Document, turn: dict[str, Any], v: dict[str, Any],
             answer: AppAnswer | AgentAnswer) -> None:
-    """User mode: how the answer was found, in plain sentences."""
+    """The evidence and the route to the answer, in plain sentences."""
+    if v["state"] in ("answer", "error") and v["evidence"]:
+        lines = []
+        for page, quote, score in v["evidence"][:4]:
+            found = score is not None and score >= v["threshold"]
+            status = "found on the page" if found else ":orange[not found verbatim on the page]"
+            lines.append(f"> “{md(quote[:400])}”  \n> — {page_ref(app, document, page)}, {status}")
+        st.markdown("\n\n".join(lines))
+    for calc_id, calc in (answer.result.calculations.items() if isinstance(answer, AgentAnswer) else []):
+        calculation(calc, calc_id == answer.result.calculation_id)
+    if turn.get("standalone") and turn["standalone"] != turn["question"]:
+        st.markdown(f"Follow-up searched as: *{md(turn['standalone'])}*")
     if v["retriever"] == "visual":
-        st.markdown("Pages were ranked by **ColQwen2 visual retrieval** over the page images.")
+        st.markdown("Pages were found by **visual page search** over the page images.")
     else:
-        st.markdown("Pages were ranked by **keyword search (BM25)**, because visual retrieval could not run: "
+        st.markdown("Pages were found by **keyword search**, because visual page search could not run: "
                     f"{md(plain_reason(v['fallback_reason'], app))}.")
     read = ", ".join(page_ref(app, document, p) for p in v["pages_read"]) or "none"
-    st.markdown(f"Pages the model saw: {read}.")
+    st.markdown(f"Pages the model read: {read}.")
     if isinstance(answer, AgentAnswer):
         r = answer.result
         st.markdown("\n".join(f"{step.call}. {md(step_summary(step))}" for step in r.steps) or "No step.")
         if r.forced_finish:
             st.caption("The last call was a forced finish (the call budget ran out).")
-        for calc_id, calc in r.calculations.items():
-            calculation(calc, calc_id == r.calculation_id)
+    reply = turn.get("reply")
+    if reply and reply.get("problems"):
+        st.caption("The plain-language reply was not shown, so the verified answer appears as the reader gave it: "
+                   + md("; ".join(reply["problems"])) + ".")
     if v["state"] != "placeholder":
         st.caption("The checks confirm that the cited pages were read and that the quotes occur on them. They do not "
                    "show that the answer is correct: check the figure, its unit and its period on the page.")
@@ -857,7 +1043,7 @@ def calculation(calc: dict[str, Any], chosen: bool) -> None:
                        "scale and period against its page.")
 
 
-# --- research mode -------------------------------------------------------------------------------------
+# --- technical details -------------------------------------------------------------------------------------
 
 
 def research_panel(app: B1App, document: Document, turn: dict[str, Any], v: dict[str, Any],
@@ -877,7 +1063,8 @@ def research_panel(app: B1App, document: Document, turn: dict[str, Any], v: dict
     with tabs["Compare"]:
         compare_tab(app, turn, v, answer)
     with tabs["Raw"]:
-        st.json(answer.to_dict(), expanded=False)
+        st.json({"turn": {k: turn[k] for k in ("question", "standalone", "reply", "charged")},
+                 "answer": answer.to_dict()}, expanded=False)
 
 
 def retrieval_tab(app: B1App, document: Document, turn: dict[str, Any], v: dict[str, Any]) -> None:
@@ -1005,7 +1192,8 @@ def cost_tab(turn: dict[str, Any], answer: AppAnswer | AgentAnswer) -> None:
     rows: list[dict[str, Any]] = [
         {"item": "mode", "value": answer.mode},
         {"item": "wall-clock time (s)", "value": round(turn["elapsed"], 2)},
-        {"item": "charged to the ledger (upper bound, USD)", "value": answer.charged_usd},
+        {"item": "charged for the whole turn (upper bound, USD)", "value": turn["charged"]},
+        {"item": "charged for the reader (upper bound, USD)", "value": answer.charged_usd},
         {"item": "observed at list price (USD)", "value": answer.observed_usd},
         {"item": "server spend after this answer (USD)", "value": answer.session_spent_usd},
         {"item": "server ceiling (USD)", "value": answer.session_ceiling_usd},
@@ -1029,6 +1217,9 @@ def cost_tab(turn: dict[str, Any], answer: AppAnswer | AgentAnswer) -> None:
                  {"item": "agent latency (s)", "value": r.latency_s},
                  {"item": "served models", "value": ", ".join(r.served_models)},
                  {"item": "prompt version", "value": r.prompt_version}]
+    rows.append({"item": "conversation layer", "value": conversation.CONVERSATION_VERSION if turn.get("reply")
+                 or turn.get("standalone") != turn.get("question") else "not used"})
+
     def cell(item: str, value: Any) -> str:
         if "USD" in item and isinstance(value, (int, float)) and not isinstance(value, bool):
             return f"${value:.2f}" if "ceiling" in item or "cap" in item else f"${value:.4f}"
@@ -1106,13 +1297,15 @@ def viewer(app: B1App, document: Document) -> None:
         busy, rects = True, ()
         ss.view_recentre = recentre  # keep the request for the next run
 
-    with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
+    with st.container(horizontal=True, vertical_alignment="center", gap="small"):
         st.button("", icon=":material/chevron_left:", key="view_prev", on_click=_step_page, args=(-1, count),
-                  disabled=page <= 1, help="Previous page")
-        st.number_input("Page", min_value=1, max_value=count, step=1, key="view_page", width=80,
+                  disabled=page <= 1, help="Previous page", type="tertiary")
+        st.number_input("Page", min_value=1, max_value=count, step=1, key="view_page", width=64,
                         label_visibility="collapsed")
+        st.caption(f"of {count}", width="content")
         st.button("", icon=":material/chevron_right:", key="view_next", on_click=_step_page, args=(1, count),
-                  disabled=page >= count, help="Next page")
+                  disabled=page >= count, help="Next page", type="tertiary")
+        st.space("stretch")
         st.segmented_control("Zoom", list(ZOOMS), key="view_zoom", width="content", label_visibility="collapsed")
     zoom = ZOOMS.get(ss.view_zoom or "Fit", 1.0)
     with st.container(height=560, border=True, key="page_pane_zoom" if zoom > 1 else "page_pane"):
@@ -1165,23 +1358,33 @@ VIEW_DEFAULTS = (("view_sha", None), ("view_page", 1), ("view_zoom", "Fit"), ("v
 
 def init_state() -> None:
     ss = st.session_state
-    for key, value in (("threads", {}), ("workflow", "b1"), ("research", False), ("source", "Sample filing"),
+    for key, value in (("threads", {}), ("workflow", "b1"), ("research", False), ("selected", None),
+                       ("chat_mode", os.environ.get("VISUALDOC_CHAT", "1") != "0"), ("viewer_open", True),
                        *VIEW_DEFAULTS):
         ss.setdefault(key, value)
 
 
 def main() -> None:
-    st.set_page_config(page_title="VisualDoc AI", page_icon=":material/description:", layout="wide",
+    st.set_page_config(page_title="VisualDoc", page_icon=":material/plagiarism:", layout="wide",
                        initial_sidebar_state="expanded")
     st.markdown(CSS, unsafe_allow_html=True)
     init_state()
     app = current_app()
     samples = available_samples()
-    document = sidebar(app, samples)
-    if document is None:
-        st.info("Choose a sample filing or upload a PDF in the left panel.")
-        return
     ss = st.session_state
+    if ss.selected is None and samples:
+        ss.selected = ("sample", next(iter(samples)))
+    sidebar(app, samples)
+    document = current_document(app, samples)
+    settings(app, document)
+    if document is None:
+        st.markdown("#### VisualDoc")
+        st.markdown("Ask questions about financial documents and check every answer against the page it came from.")
+        st.caption("Upload a PDF in the left panel to start.")
+        return
+    kind, ref = ss.selected
+    title = sample_title(ref) if kind == "sample" else document.name
+    suggestions = samples[ref][1] if kind == "sample" else []
     if ss.view_sha != document.sha256:  # another document: its own conversation, and the viewer starts over
         ss.view_sha, ss.view_page, ss.view_marks, ss.view_x, ss.view_y = document.sha256, 1, {}, 50, 0
         ss.pop("pending", None)
@@ -1189,11 +1392,14 @@ def main() -> None:
         thread = ss.threads.get(document.sha256) or []
         if thread:
             focus_turn(document, thread[-1])
-    chat, view = st.columns([1, 1], gap="medium")
-    with chat:
-        conversation(app, document, samples)
-    with view:
-        viewer(app, document)
+    if ss.viewer_open:
+        chat, view = st.columns([1.05, 1], gap="large")
+        with chat:
+            conversation_pane(app, document, title, suggestions)
+        with view:
+            viewer(app, document)
+    else:
+        conversation_pane(app, document, title, suggestions)
 
 
 if __name__ == "__main__":

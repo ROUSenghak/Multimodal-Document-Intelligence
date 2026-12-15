@@ -20,12 +20,17 @@ export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-1}"
 venv=${VISUALDOC_VENV:-$([[ -d .venv-cu126 ]] && echo .venv-cu126 || echo .venv)}
 [[ -x "$venv/bin/python" ]] || { echo "No Python environment at $venv (see docs/local_mac.md)" >&2; exit 1; }
 echo "Financial application v1.3.1 (7cd1d0f), environment $venv" >&2
+# The product UI and its conversation layer sit on top of the pinned backend without changing its modules.
+cp src/visualdoc/streamlit_app.py src/visualdoc/conversation.py "$runtime/src/visualdoc/"
+if [[ ${1:-} == rehearse ]]; then  # one conversation through the UI's code path, printed (docs/demo.md)
+  shift
+  "$venv/bin/python" -m visualdoc.conversation "$@"
+  exit
+fi
 if (( $# )); then
   "$venv/bin/python" -m visualdoc.app "$@"
   exit
 fi
-# Presentation changes do not change the pinned backend imports.
-cp src/visualdoc/streamlit_app.py "$runtime/src/visualdoc/streamlit_app.py"
 port=${PORT:-8501}
 if [[ -n "${VSCODE_PROXY_URI:-}" ]]; then
   echo "Open: ${VSCODE_PROXY_URI//\{\{port\}\}/$port}"
@@ -33,6 +38,6 @@ else
   echo "Open: http://127.0.0.1:$port"
 fi
 # The authenticated VS Code port proxy connects to loopback. Keep the port local.
-"$venv/bin/streamlit" run "$runtime/src/visualdoc/streamlit_app.py" \
+"$venv/bin/python" -m streamlit run "$runtime/src/visualdoc/streamlit_app.py" \
   --server.port "$port" --server.address 127.0.0.1 --server.headless true \
   --server.maxUploadSize 50 --browser.gatherUsageStats false

@@ -7,7 +7,7 @@ The same application and launcher run in two modes. `scripts/run_demo.sh` uses `
 | Environment | `.venv`, from `requirements/local.txt` (about 0.7 GB, no torch) | `.venv-cu126`, torch 2.14.0+cu126 ([setup](ssp_cloud.md)) |
 | PDF processing and OCR | Local. PyMuPDF bundles Tesseract and `resources/tessdata/` supplies the English model, so no Homebrew package is needed | Same |
 | Page retrieval | Keyword search (BM25). Visual retrieval only if you install the optional checkpoint (below) | ColQwen2 on CUDA |
-| Answers | Offline placeholders, or the OpenAI API with `VISUALDOC_LIVE=1` (paid) | Same |
+| Answers | None offline (the page says so), or the OpenAI API with `VISUALDOC_LIVE=1` (paid) | Same |
 | Research notebooks | Light ones only. Encoding and evaluation stay on Onyxia or follow [reproducibility](reproducibility.md) | All |
 
 ## Requirements
@@ -70,6 +70,7 @@ export OPENAI_API_KEY="$(security find-generic-password -a "$USER" -s visualdoc-
 |---|---|---|
 | `VISUALDOC_LIVE` | `0` | `1` sends the selected pages to the reader model (paid) |
 | `VISUALDOC_SESSION_CEILING_USD` | `1.00` | Spend ceiling for one server process |
+| `VISUALDOC_CHAT` | `1` | `0` starts with conversational replies off: each question is sent as typed, with no extra call |
 | `VISUALDOC_DEMO_DATA_DIR` | `data/cache/demo` | Uploads, page text, indexes and logs. Git-ignored, but they contain document content |
 | `VISUALDOC_DEVICE` | automatic | `off` gives keyword search only. `mps` is the automatic choice on a Mac when the checkpoint is present |
 | `PORT` | `8501` | Local port. The server listens on 127.0.0.1 only |
@@ -77,11 +78,13 @@ export OPENAI_API_KEY="$(security find-generic-password -a "$USER" -s visualdoc-
 ## 4. Launch
 
 ```bash
-VISUALDOC_LIVE=0 scripts/run_demo.sh      # offline: retrieval runs, answers are labelled placeholders
+VISUALDOC_LIVE=0 scripts/run_demo.sh      # offline: documents, search and the viewer run; no answer is generated
 VISUALDOC_LIVE=1 scripts/run_demo.sh      # live: paid calls, after exporting OPENAI_API_KEY
 ```
 
 Open <http://127.0.0.1:8501>. The terminal prints `visual retrieval off, keyword search only: …` when the checkpoint or torch is absent. That message is expected in local mode. Stop the server with Ctrl-C.
+
+Without `OPENAI_API_KEY`, `VISUALDOC_LIVE=1` still starts, in offline mode, and the page explains how to fix it. To rehearse a whole conversation, with the follow-up rewriting and checks the browser uses, run `scripts/run_demo.sh rehearse FILE.pdf "question" "follow-up" --live` ([demo guide](demo.md)).
 
 The same backend works without a browser:
 
