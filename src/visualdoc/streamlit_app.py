@@ -475,9 +475,9 @@ SCALE_WORDS = {"thousands": " thousand", "millions": " million", "billions": " b
 
 def amount(value: str, unit: str | None, scale: str | None) -> str:
     """A figure with its unit: ('3,168.1', 'USD', 'millions') → '$3,168.1 million'."""
-    text, unit = str(value).strip().replace("−", "-"), unit or ""
-    negative = text.startswith("-") or (text.startswith("(") and text.endswith(")"))
-    text = re.sub(r"[^\d.,]", "", text)  # the printed value without its sign, symbol or parentheses
+    signed = re.sub(r"[^\d.,()-]", "", str(value).replace("−", "-"))  # reports print '$ (45.3)' as well as '($45.3)'
+    negative, unit = signed.startswith(("-", "(")), unit or ""
+    text = re.sub(r"[^\d.,]", "", signed)
     whole, dot, decimals = text.partition(".")
     if whole.isdigit() and len(whole) > 3:
         text = f"{int(whole):,}{dot}{decimals}"
@@ -512,7 +512,7 @@ def calc_expression(calc: dict[str, Any]) -> str:
             return f"({text})" if text.startswith("−") else text
 
         formula = re.sub(r"[a-z][a-z0-9_]*", figure, formula)
-    formula = re.sub(r"^([^()*+]+ / [^()*+]+) \* 100$", r"(\1) * 100", formula)
+    formula = re.sub(r"^([^()*+-]+ / [^()*+-]+) \* 100$", r"(\1) * 100", formula)
     return formula.replace("*", "×")
 
 
@@ -612,15 +612,14 @@ def run_question(app: B1App, document: Document, question: str, workflow: str,
                         evidence=[(p, q, s is not None and s >= v["threshold"]) for p, q, s in v["evidence"]],
                         page_texts=app.page_texts(document))
                 except Exception as error:  # the verified answer stands; only its wording failed
-                    turn["reply"] = {"text": None, "problems": [plain_failure(error, app)], "cached": False}
+                    turn["reply"] = {"text": None, "problems": [], "cached": False, "failed": plain_failure(error, app)}
         except Cancelled:
             turn["error"] = "Stopped by you before the reader's model call was sent."
         except DeadlineExceeded as error:
             turn["error"] = f"No answer: {friendly_error(error, app)}."
         except CostRefused as error:
-            message = friendly_error(error, app)
-            turn["error"] = (message[:1].upper() + message[1:] if message.lower().startswith("refused")
-                             else f"Refused before any model call: {message}")
+            turn["error"] = "This question was not sent: it would go over the spending limit of this session."
+            turn["error_detail"] = friendly_error(error, app)
         except (ValueError, PermissionError) as error:
             turn["error"] = friendly_error(error, app)
         except Exception as error:  # an API or network failure (openai errors are plain Exceptions)
@@ -981,7 +980,7 @@ def render_turn(app: B1App, document: Document, turn: dict[str, Any]) -> None:
             st.error(md_amounts(turn["error"]))
             with st.container(horizontal=True, vertical_alignment="center", gap="small"):
                 st.button("Try again", key=f"retry-{turn['id']}", icon=":material/refresh:", type="tertiary",
-                          on_click=ss.__setitem__, args=("pending", turn["question"]))
+                          on_click=ss.update, kwargs={"pending": turn["question"], "workflow": turn["workflow"]})
             if ss.research and turn.get("error_detail"):
                 st.caption(md(turn["error_detail"]))
             if ss.research and turn.get("charge_note"):
@@ -1103,6 +1102,8 @@ def details(app: B1App, document: Document, turn: dict[str, Any], v: dict[str, A
     if problems:
         st.caption("This is the answer as read from the page. A reworded version did not pass our checks: "
                    + md("; ".join(problems)) + ".")
+    if (turn.get("reply") or {}).get("failed"):
+        st.caption(f"This is the answer as read from the page. It could not be reworded: {md(turn['reply']['failed'])}")
     if v["state"] == "answer":
         st.caption("Quotes are checked against the page. This does not prove the answer is right, so confirm the "
                    "figure, unit and period on the page.")

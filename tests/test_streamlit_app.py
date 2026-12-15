@@ -226,6 +226,18 @@ def test_calculations_are_written_with_figures_not_variable_names(record, expres
     assert ui.calc_expression(record) == expression and ui.calc_value(record) == value
 
 
+@pytest.mark.parametrize("printed", ["$(45)", "$ (45)", "($45)", "(45)", "$-45", "-45", "−$45"])
+def test_a_negative_figure_keeps_its_sign(printed):
+    assert ui.amount(printed, "USD", "millions") == "−$45 million"
+
+
+def test_parentheses_are_added_only_around_a_quotient():
+    operands = [{"id": i, "value": v, "unit": "USD", "scale": "millions"} for i, v in (("b", "10"), ("c", "40"))]
+    record = {"mode": "expression", "operands": operands, "unit": "ratio", "result": "-24"}
+    assert ui.calc_expression({**record, "formula": "1 - b / c * 100"}) == "1 - 10 / 40 × 100"
+    assert ui.calc_expression({**record, "formula": "b / c * 100"}) == "(10 / 40) × 100"
+
+
 def test_a_quote_along_a_table_row_is_located(tmp_path):
     """Cells of one row are separate text blocks: search_for misses the row, the row match finds it and nothing else."""
     document = pymupdf.open()
@@ -288,15 +300,14 @@ def test_agent_and_fallback_both_failing_is_an_error(tmp_path, samples):
 
 
 def test_session_ceiling_refusal_is_an_error_turn(tmp_path, samples):
-    """A tiny session ceiling: 'Refused before any model call', no call sent, history kept."""
+    """A tiny session ceiling: a plain refusal without amounts, no call sent, history kept."""
     api = RecordingAPI()
     app = live_app(tmp_path, api, session_ceiling_usd=1e-6)
     at = ask(ask(start(app, samples), "How much did revenue grow?"), "Where did the new factory open?")
     no_exception(at)
     errors = texts(at.error)
-    assert len(errors) == 2 and all(e.startswith("Refused before any model call") for e in errors)
+    assert len(errors) == 2 and all("was not sent" in e and "$" not in e for e in errors)
     assert not api.requests and app.spent_usd == 0 and len(thread(at)) == 2
-    assert errors[0].lower().count("refused before any model call") == 1, f"APP DEFECT: repeated prefix: {errors[0]!r}"
 
 
 def latex_spans(at):
