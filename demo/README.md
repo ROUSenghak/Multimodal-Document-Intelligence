@@ -1,10 +1,12 @@
 # Demo video
 
-A 96-second walk-through of the running application on a real public filing, Mattel's fourth-quarter and full-year 2024 earnings release.
+[Watch or download the 96-second video](visualdoc_demo.mp4?raw=true) · [Subtitles](visualdoc_demo.srt) · [Transcript](narration.md)
+
+VisualDoc answers five questions about Mattel’s fourth-quarter and full-year 2024 earnings release.
 
 | File | Content |
 |---|---|
-| `demo/output/visualdoc_demo.mp4` | The video: 1920×1080, 30 fps, H.264 and AAC, subtitles on screen. Not in Git (13 MB): build it with the commands below. |
+| [visualdoc_demo.mp4](visualdoc_demo.mp4) | Original recording with edits, 1920×1080, 30 fps, H.264 and AAC, on-screen subtitles (13 MB). |
 | [visualdoc_demo.srt](visualdoc_demo.srt) | The same subtitles as a file, for video platforms |
 | [narration.md](narration.md) | The spoken script with its times |
 | [narration.json](narration.json) | The script, the voice settings and the source of every figure |
@@ -17,10 +19,6 @@ A 96-second walk-through of the running application on a real public filing, Mat
 - **Waiting time is shortened.** The cuts happen while the application works. In this take Deep analysis needed about 15 seconds. The evaluated median times are on the results slide.
 - The recording was made on a laptop, where pages are found by **keyword search**. The evaluation figures come from the GPU configuration with **visual search**. A note on the "How it works" slide says both.
 - **The voice is AI-generated** (OpenAI text-to-speech). It is not a recording of the author.
-
-Suggested description for a video platform:
-
-> VisualDoc answers questions about financial reports and shows the page behind each answer. Recorded from the running application on Mattel's public Q4 2024 earnings release. Waiting times are shortened. This recording finds pages by keyword search; the benchmark results shown use visual search on a GPU. The narration is an AI-generated voice. Code and evaluation: https://github.com/ROUSenghak/Multimodal-Document-Intelligence
 
 ## The five questions
 
@@ -46,9 +44,11 @@ scripts/run_demo.sh rehearse "$PDF" --live \
   "What was Mattel's share price at the end of 2024?"
 ```
 
-Deep analysis is not deterministic: it may cite other pages for the same figure. If an answer is wrong, replace the question. Never edit an answer.
+These are selected demonstration questions. Deep analysis may cite different pages on another run. The recording is separate from the [evaluation](../docs/evaluation.md).
 
 ## Rebuild the video
+
+Recording and speech generation make paid API calls. Work in a separate checkout because the build replaces the transcript, subtitles and screenshots.
 
 You need the [local installation](../docs/local_mac.md) with the sample filings, an OpenAI key in the environment, Node, and two tools outside the repository:
 
@@ -75,7 +75,7 @@ The recorder refuses an application that is offline, and footage that contains a
 .venv/bin/python demo/scripts/build.py
 ```
 
-This writes the video, the subtitles, `narration.md` and the images.
+The video goes to `demo/output/visualdoc_demo.mp4`. The published copy in `demo/` stays unchanged.
 
 **3. Watch it in full.** The narration names what is on screen (for example 58.89%). If a new recording differs, change the sentence in `narration.json`.
 
