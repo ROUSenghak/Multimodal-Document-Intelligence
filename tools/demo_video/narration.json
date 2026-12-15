@@ -1,0 +1,43 @@
+{
+  "voice": "Samantha",
+  "rate": 172,
+  "sources": {
+    "held-out": "docs/research_report.md §9.2: B1 288/674 vs T1 208/674, +11.9 points [+8.8, +15.0]; +2.6 on financial reports (§9.3 finding 1)",
+    "negative": "docs/research_report.md E7: extract-then-answer -0.069 in development",
+    "filings": "docs/research_report.md §13 and experiments/frozen/acceptance_v1/acceptance_v1.json: v1.1.0, B1 29/60, agent 42/60, median 1.79 s vs 5.13 s; filings never used in development; questions written by Claude (claude-opus-5-5) inside the project",
+    "evidence-pages": "docs/research_report.md §9.3 finding 2: B1 54% (1 page), 31% (2-3), 13% (4+)"
+  },
+  "segments": [
+    {"id": "title", "slide": "title",
+     "text": "This is VisualDoc. It answers questions about financial reports, and shows you the page every answer comes from."},
+    {"id": "problem", "slide": "problem",
+     "text": "In a report, the figures that matter sit in tables, charts and scanned pages. Extracted text can scramble that layout. And an analyst needs to check an answer, not just trust it."},
+    {"id": "how", "slide": "architecture",
+     "text": "So we read pages as images. We find the most relevant pages, and a vision-language model reads them. Every citation is checked against the pages it actually read. For harder questions, Deep analysis runs a bounded agent that searches further and hands the arithmetic to a calculator."},
+
+    {"id": "live-q1", "mode": "live", "beat": "q1",
+     "text": "Here's Mattel's 2024 earnings release. We ask for full-year net sales. The answer cites its page, and one click shows the quote highlighted."},
+    {"id": "live-q2", "mode": "live", "beat": "q2",
+     "text": "A follow-up is rewritten into a full question before searching. And when our checks find a reply that changes a figure, its year or its sign, you see the verified answer instead."},
+    {"id": "live-q3", "mode": "live", "beat": "q3",
+     "text": "This guidance comes from a table, read as an image."},
+    {"id": "live-q4", "mode": "live", "beat": "q4",
+     "text": "For a share of sales, the agent collects both figures, and the calculator does the division."},
+    {"id": "live-q5", "mode": "live", "beat": "q5",
+     "text": "When the document doesn't say, it tells you, instead of guessing."},
+
+    {"id": "offline-q1", "mode": "offline", "beat": "q1",
+     "text": "Here's Mattel's 2024 earnings release, running on a laptop. This recording is in offline mode, so no answer is generated. It shows the pages we would read, found here by keyword search."},
+    {"id": "offline-viewer", "mode": "offline", "beat": "viewer",
+     "text": "Any page opens in the viewer. With the model connected, quotes found on the page are highlighted."},
+    {"id": "offline-upload", "mode": "offline", "beat": "upload",
+     "text": "You can upload your own PDF. This one has a scanned chart. Its text comes from OCR, so the chart's page still ranks first."},
+
+    {"id": "results", "slide": "results",
+     "text": "We tested each idea before keeping it. On 674 held-out questions, visual retrieval beat keyword search by twelve points, though least on financial reports. Extracting each page before answering made things worse, so we dropped it."},
+    {"id": "filings", "slide": "filings",
+     "text": "On sixty questions from five filings we never used in development, the agent got 42 right, against 29 for one-pass reading. But it's about three times slower, so it's an option, not the default."},
+    {"id": "next", "slide": "next",
+     "text": "Those questions were drafted inside the project by an AI model, so next we'd want an independent, human-written test set. And gathering evidence is the main limit: accuracy drops from 54 percent on one-page answers to 13 percent when four or more pages are needed."}
+  ]
+}

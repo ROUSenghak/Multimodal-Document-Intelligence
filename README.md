@@ -4,13 +4,13 @@ Ask questions about a financial report and check every answer against the page i
 
 ![VisualDoc with Mattel's Q4 2024 earnings release open: document list, conversation with suggested questions, and the page viewer](docs/demo_offline.png)
 
-**Start here:** [project brief](docs/project_brief.md) (half a page) · [demo guide and script](docs/demo.md) · [research report](docs/research_report.md)
+**Start here:** [project brief](docs/project_brief.md) (half a page) · [demo guide and script](docs/demo.md) · [demo video build](docs/demo_video.md) · [research report](docs/research_report.md)
 
 ## What it does
 
 - **Quick answer** retrieves the four most relevant pages and has a vision-language model read their images once. This is the evaluated baseline, B1.
 - **Deep analysis** is a bounded agent. It searches, reads more pages, zooms into regions and hands figures to a deterministic calculator, so the model never does the arithmetic.
-- **Conversation.** Follow-up questions such as "and how did that compare with 2023?" are rewritten into a standalone question before search. Answers are worded in plain language, and a reply is shown only if every figure in it appears in the evidence; otherwise the verified answer is shown. *This layer is new and product-facing; it is tested, not benchmarked.*
+- **Conversation.** Follow-up questions such as "and how did that compare with 2023?" are rewritten into a standalone question before search. Answers are worded in plain language, and a reply is withheld, in favour of the verified answer, when rule checks find a figure absent from the evidence, no page citation, or a verified figure dropped, negated, or given another sign, year or financial measure. Segment, basis and an unstated direction are not checked. *This layer is new and product-facing; it is tested, not benchmarked.*
 - **Evidence first.** Citations are checked against the pages read, and quotes against the page text. The viewer highlights quotes that can be located. Optional technical details show retrieval scores, tool traces, model identity and cost for each answer.
 
 ## Run it
@@ -38,7 +38,7 @@ The sample filings are fetched by one documented command. Otherwise, upload any 
 |---|---|---|
 | MMLongBench-Doc, 674 held-out questions, frozen protocol | Visual retrieval beat keyword retrieval by 11.9 points with the same reader (103 answers fixed, 23 broken). B1's accuracy was 42.7%. | Read page images found by a visual retriever. Retrieval remains the main limit. |
 | Negative results in development | Extract-then-answer lost 7 points. A stronger open model, adding OCR text, and adaptive page counts did not help. | Kept the one-pass reader. |
-| Five independent filings, 60 questions | B1 29/60, agent 42/60 (13 fixed, 0 broken). Median latency 1.79 s and 5.13 s. | Offer both. The agent is slower, and the question set is small and self-written. |
+| Five independent filings, 60 questions | B1 29/60, agent 42/60 (13 fixed, 0 broken). Median latency 1.79 s and 5.13 s. | Offer both. The agent is slower, and the question set is small and was drafted inside the project by an AI model. |
 | Fiscal-period development, 15 at-risk items | Giving the reader the filing's own fiscal-year definition took the agent from 6/15 to 11/15; the 51 control questions moved from 46/51 to 45/51 for the agent. | Supply the definition when the filing has one. A cited number can still come from the wrong year. |
 
 The notebooks keep negative results, scoring rules, costs and uncertainty. A citation check confirms page membership, not correctness: read the cited evidence. [Method and architecture](docs/architecture.md) · [Performance](docs/performance.md)

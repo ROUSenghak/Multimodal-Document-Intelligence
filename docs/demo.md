@@ -69,7 +69,7 @@ In local mode on a Mac, pages are found by keyword search (BM25). Keyword search
 > **[Back to the conversation]**
 > We tested each idea before keeping it. On 674 held-out benchmark questions, searching page images instead of text added about twelve points of accuracy, though least on financial reports. Extracting every page before answering made things worse, so we dropped it. On sixty questions from five real filings, the agent got 42 right against 29. It's slower, so it's an option, not the default.
 >
-> If we continued, we'd get a test set written by people outside the project, since we wrote ours ourselves. And we'd work on retrieval: the biggest limit we measured is finding every page an answer needs.
+> If we continued, we'd get a test set written by people outside the project, since ours were drafted inside the project by an AI model. And we'd work on retrieval: the biggest limit we measured is finding every page an answer needs.
 
 *On a GPU server, replace the laptop sentence with: "Pages are found by a visual retriever that searches the page images."*
 

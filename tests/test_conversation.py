@@ -81,13 +81,75 @@ def test_a_reply_that_adds_or_loses_facts_is_refused(text, problem):
     assert any(problem in p for p in problems), problems
 
 
+# Mattel Q4 2024 (docs/demo.md): page text holds both years' figures, so a set-of-numbers check alone passes swaps.
+MATTEL = ("Net Sales 5,379.5 5,441.2 Gross Margin 50.7% 47.5% Operating Income 541.2 Adjusted EPS 1.62 1.66 1.72 "
+          "for 2024 and 2023; net sales decreased 1% and operating cash flow was 670 million")
+
+
+def mattel(text, answer, question="What were Mattel's net sales for the full year 2024?"):
+    return conversation.check_reply(text, answer=answer, allowed_pages=[12], sources=[MATTEL, question],
+                                    asked=[question])
+
+
+@pytest.mark.parametrize("text, answer, question, problem", [
+    ("Net sales were $5,379.5 million in 2023 [p. 12].", "$5,379.5 million", None, "5379.5 to 2023"),
+    ("Net sales were $5,441.2 million in 2024 and $5,379.5 million in 2023 [p. 12].",
+     "2024: $5,379.5 million; 2023: $5,441.2 million", "Compare 2024 and 2023 net sales.", "5441.2 to 2024"),
+    ("Net sales were -1% [p. 12].", "1%", "How did 2024 net sales change?", "makes the verified figure negative"),
+    ("Net sales increased 1% in 2024 [p. 12].", "Net sales decreased 1%", "How did 2024 net sales change?",
+     "reverses the direction"),
+    ("Net sales changed by 1% [p. 12].", "-1%", "How did 2024 net sales change?", "drops the sign"),
+    ("Net sales were $5,441.2 million in 2024 [p. 12].", "$5,379.5 million (2024)", None, "verified figure is missing"),
+    ("Gross margin was 50.7% in 2024 [p. 12].", "50.7%", "What was the 2024 operating margin?",
+     "different financial measure: gross margin"),
+    ("Gross margin was 50.7% in 2024 [p. 12].", "50.7%", "What was the 2024 adjusted gross margin?",
+     "different financial measure: gross margin"),
+    ("Net sales were $5,379.5 million in 2024.", "$5,379.5 million", None, "cites no page"),
+    ("In 2023, net sales were $5,379.5 million [p. 12].", "$5,379.5 million", None, "5379.5 to 2023"),
+    ("Net sales were not $5,379.5 million in 2024 [p. 12].", "$5,379.5 million", None, "negates"),
+], ids=["right-value-wrong-year", "years-swapped", "sign-added", "direction-reversed", "sign-dropped", "right-year-wrong-value",
+        "metric-swapped", "adjusted-dropped", "no-citation", "year-in-the-other-clause", "negated"])
+def test_a_reply_that_misattributes_the_verified_answer_is_refused(text, answer, question, problem):
+    problems = mattel(text, answer, question or "What were Mattel's net sales for the full year 2024?")
+    assert any(problem in p for p in problems), problems
+
+
+@pytest.mark.parametrize("text, answer, question", [
+    ("Net sales were $5,379.5 million in 2024 [p. 12], down 1% from 2023.", "$5,379.5 million in 2024", None),
+    ("Net sales fell 1% [p. 12].", "-1%", "How did 2024 net sales change from 2023?"),
+    ("Net sales were 1% lower than in 2023 [p. 12].", "(1%)", "How did 2024 net sales change from 2023?"),
+    ("Adjusted earnings per share are guided at $1.66 – $1.72 for 2025 [p. 12].", "$1.66 to $1.72",
+     "What is Mattel's 2025 guidance for adjusted EPS?"),
+    ("Mattel's 2025 adjusted EPS guidance is $1.66 to $1.72, up from $1.62 in 2024 [p. 12].", "$1.66 to $1.72",
+     "What is Mattel's 2025 guidance for adjusted EPS?"),
+    ("Q4 2024 operating income was $541.2 million [p. 12].", "541.2", "What was operating income in Q4 2024?"),
+    ("Net sales were $5,379.5 million [p. 12]. In 2023 operating cash flow was 670 million.", "$5,379.5 million",
+     None),
+], ids=["context-year-named-by-question", "minus-as-word", "parentheses-as-word", "range-dash-and-eps-synonym", "comparison-year-in-its-own-clause",
+        "quarter-label", "other-sentence-free"])
+def test_faithful_replies_still_pass(text, answer, question):
+    assert mattel(text, answer, question or "What were Mattel's net sales for the full year 2024?") == []
+
+
+def test_the_check_is_faithful_to_the_reader_not_to_the_document():
+    # The reader's own mistake (the 2023 column for a 2024 question) passes: the layer cannot detect it.
+    assert mattel("Net sales were $5,441.2 million in 2024 [p. 12].", "$5,441.2 million") == []
+    # Known limits (rules, not understanding): a direction the verified answer does not state, the segment, and
+    # the basis (as reported vs constant currency) are not checked.
+    assert mattel("Net sales rose to $5,379.5 million in 2024 [p. 12].", "$5,379.5 million") == []
+    question = "What share of 2024 net sales came from North America?"
+    assert conversation.check_reply("International made up 58.9% of 2024 net sales [p. 19].", answer="58.9%",
+                                    allowed_pages=[19], sources=["North America 3,168.1 total 5,379.5 = 58.9%", question],
+                                    asked=[question]) == []
+
+
 def test_rounding_is_accepted_for_decimals_only():
     sources = ("ratio 9.5238",)
     assert check("About 9.52 [p. 1].", answer=9.5238, sources=sources) == []
     assert check("About 10 [p. 1].", answer=9.5238, sources=sources)  # a whole number must match exactly
 
 
-def test_one_verified_figure_is_enough_and_huge_digit_runs_do_not_crash():
+def test_a_year_is_not_a_verified_figure_and_huge_digit_runs_do_not_crash():
     assert check("Net sales were $5,380 million [p. 1].", answer="$5,380 million in 2024",
                  sources=("Net Sales $5,380 million in 2024",)) == []
     assert check("About 9.52 [p. 1].", answer=9.5238, sources=("9" * 60,))  # refused, not an InvalidOperation
