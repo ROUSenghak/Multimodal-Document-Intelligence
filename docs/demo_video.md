@@ -13,14 +13,14 @@ Never record the live cut against a mock server or from offline placeholders. `r
 
 - Playwright for Node, outside the repository: `npm i --prefix ~/.cache/visualdoc-pw playwright`. Its Chromium build must be installed (`npx --prefix ~/.cache/visualdoc-pw playwright install chromium`).
 - An ffmpeg with libx264 and libass. The portable build in `imageio-ffmpeg` works (`pip install imageio-ffmpeg` in any environment, then point `FFMPEG` at `python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"`), as does Homebrew's.
-- macOS `say` for the draft narration (voice and rate in [narration.json](../tools/demo_video/narration.json)). For the application, recording your own voice over the same script is better: keep the segment order, since the subtitles are timed per segment.
+- A voice, set by `tts` in [narration.json](../tools/demo_video/narration.json). The default is OpenAI's `gpt-4o-mini-tts` (voice `marin`, with style instructions for a relaxed, conversational read). It needs `OPENAI_API_KEY` in the environment and costs about USD 0.02 for both cuts. Each segment's audio is cached in `experiments/runs/demo_video/tts_cache/`, so rebuilding is free until the text, voice or instructions change. The last slide credits the AI voice. For a free, robotic draft, set `"tts": {"provider": "say", "voice": "Samantha", "rate": 172}`. To compare voices, change `voice` (for example `cedar`, `coral` or `ash`) and rebuild.
 
 ## Offline cut
 
 ```bash
 env -u OPENAI_API_KEY VISUALDOC_LIVE=0 VISUALDOC_DEVICE=off scripts/run_demo.sh      # terminal 1
 NODE_PATH=~/.cache/visualdoc-pw/node_modules node tools/demo_video/record.cjs offline # terminal 2
-FFMPEG=/path/to/ffmpeg PYTHONPATH=src .venv/bin/python tools/demo_video/build.py offline
+OPENAI_API_KEY=... FFMPEG=/path/to/ffmpeg PYTHONPATH=src .venv/bin/python tools/demo_video/build.py offline
 ```
 
 ## Live cut

@@ -2,7 +2,7 @@
 
     FFMPEG=/path/to/ffmpeg .venv/bin/python tools/demo_video/build.py offline|live [RUN_DIR]
 
-Needs macOS `say` (narration), an ffmpeg with libx264 and libass (FFMPEG, else imageio-ffmpeg, else PATH), and
+Needs a voice (narration.json "tts": OpenAI's speech endpoint with OPENAI_API_KEY, or macOS `say`), an ffmpeg with libx264 and libass (FFMPEG, else imageio-ffmpeg, else PATH), and
 Pillow and PyMuPDF from the project environment. Reads RUN_DIR/app_<mode>.webm and beats_<mode>.json written by
 record.cjs. Writes RUN_DIR/visualdoc_demo_<mode>.mp4, .srt and narration_<mode>.md.
 
@@ -12,6 +12,7 @@ holds its last frame, so each answer stays on screen. Every figure on the slides
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -19,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import wave
+from array import array
 from pathlib import Path
 
 import fitz
@@ -27,7 +29,10 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 W, H, FPS = 1920, 1080, 30
-PAD_S = 0.45  # silence after each segment
+GAP_S = {"within": 0.35, "between": 0.6}  # silence after a segment: inside the app walkthrough, or at a section change
+FADE_S = 0.015  # ramp at each segment's edges, so joins do not click
+VOICE_CREDIT = ""  # set by main(): who speaks, shown on the last slide
+TTS_USAGE = {"calls": 0, "characters": 0}
 INK, MUTED, LINE, ACCENT, BASE, TINT = "#0F172A", "#475569", "#DCE3EE", "#1D4ED8", "#B45309", "#F1F5FB"
 FONT = "/System/Library/Fonts/HelveticaNeue.ttc"
 FACE = {"regular": 0, "bold": 1, "medium": 10, "light": 7}
@@ -225,6 +230,7 @@ def slide_next() -> Image.Image:
                  "Next: evaluate the conversational layer; today it is tested, not benchmarked."]:
         draw.text((140, y), "·  " + line, font=font(34), fill=INK)
         y += 60
+    note(draw, 905, VOICE_CREDIT)
     return image
 
 
@@ -234,11 +240,42 @@ SLIDES = {"title": slide_title, "problem": slide_problem, "architecture": slide_
 # --- audio, video, subtitles ------------------------------------------------------------------------------------
 
 
-def speak(text: str, path: Path, voice: str, rate: int) -> float:
-    subprocess.run(["say", "-v", voice, "-r", str(rate), "--data-format=LEI16@44100", "-o", str(path), text],
-                   check=True)
+def speak(text: str, path: Path, tts: dict, cache: Path) -> float:
+    """Narrate ``text`` into ``path`` (16-bit mono WAV) and return its length in seconds.
+
+    provider "openai": one call to the speech endpoint, cached by (model, voice, instructions, text) so a rebuild
+    costs nothing; the key comes from OPENAI_API_KEY. provider "say": macOS, free, robotic.
+    """
+    if tts["provider"] == "say":
+        subprocess.run(["say", "-v", tts["voice"], "-r", str(tts["rate"]), "--data-format=LEI16@44100", "-o",
+                        str(path), text], check=True)
+    else:
+        key = hashlib.sha256(json.dumps([tts["model"], tts["voice"], tts["instructions"], text]).encode()).hexdigest()
+        cached = cache / f"{key}.wav"
+        if not cached.is_file():
+            from openai import OpenAI
+            # pcm, not wav: the streamed WAV header carries a placeholder length.
+            pcm = OpenAI().audio.speech.create(model=tts["model"], voice=tts["voice"], input=text,
+                                               instructions=tts["instructions"], response_format="pcm").read()
+            TTS_USAGE["calls"] += 1
+            TTS_USAGE["characters"] += len(text)
+            cache.mkdir(parents=True, exist_ok=True)
+            with wave.open(str(cached), "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(24_000)  # the endpoint's pcm: 24 kHz, 16-bit, mono
+                w.writeframes(pcm)
+        shutil.copyfile(cached, path)
     with wave.open(str(path)) as w:
-        return w.getnframes() / w.getframerate()
+        params, samples = w.getparams(), array("h", w.readframes(w.getnframes()))
+    ramp = min(len(samples) // 2, round(FADE_S * params.framerate))
+    for i in range(ramp):
+        samples[i] = int(samples[i] * i / ramp)
+        samples[-1 - i] = int(samples[-1 - i] * i / ramp)
+    with wave.open(str(path), "wb") as w:
+        w.setparams(params)
+        w.writeframes(samples.tobytes())
+    return len(samples) / params.framerate
 
 
 def frames(seconds: float) -> float:
@@ -299,6 +336,12 @@ def main() -> None:
         sys.exit("mode must be offline or live")
     story = json.loads((HERE / "narration.json").read_text())
     segments = [s for s in story["segments"] if s.get("mode", mode) == mode]
+    tts = story["tts"]
+    global VOICE_CREDIT
+    VOICE_CREDIT = (f"Narration: AI voice (OpenAI {tts['model']}, {tts['voice']})." if tts["provider"] == "openai"
+                    else "Narration: synthetic voice (macOS say).")
+    if mode == "live":
+        VOICE_CREDIT += " App footage: a recorded live run of the application."
     work = run_dir / f"work_{mode}"
     work.mkdir(parents=True, exist_ok=True)
     beats = {b["id"]: b["t"] for b in json.loads((run_dir / f"beats_{mode}.json").read_text())["beats"]}
@@ -311,8 +354,9 @@ def main() -> None:
     pcm = bytearray()
     for i, segment in enumerate(segments):
         wav = work / f"{i:02d}_{segment['id']}.wav"
-        spoken = speak(segment["text"], wav, story["voice"], story["rate"])
-        length = frames(spoken + PAD_S)
+        spoken = speak(segment["text"], wav, tts, run_dir / "tts_cache")
+        following_beat = i + 1 < len(segments) and "beat" in segments[i + 1] and "beat" in segment
+        length = frames(spoken + GAP_S["within" if following_beat else "between"])
         with wave.open(str(wav)) as w:
             params, data = w.getparams(), w.readframes(w.getnframes())
         pcm += data + bytes(round(length * params.framerate) * params.sampwidth - len(data))
@@ -352,10 +396,12 @@ def main() -> None:
     out = run_dir / f"visualdoc_demo_{mode}.mp4"
     run("-i", str(joined), "-i", str(narration), "-i", str(srt), "-map", "0:v", "-map", "1:a", "-map", "2:s",
         "-vf", f"subtitles={srt}:force_style='{style}'", "-c:v", "libx264", "-preset", "slow", "-crf", "18",
-        "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-c:s", "mov_text", "-metadata:s:s:0", "language=eng",
+        "-pix_fmt", "yuv420p", "-af", "aresample=48000,loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000",
+        "-c:a", "aac", "-b:a", "192k", "-c:s", "mov_text", "-metadata:s:s:0", "language=eng",
         "-movflags", "+faststart", "-shortest", str(out))
     (run_dir / f"narration_{mode}.md").write_text("\n".join(script))
-    print(f"{out} · {t:.1f} s · {len(segments)} segments · {len(cues)} subtitle cues")
+    print(f"{out} · {t:.1f} s · {len(segments)} segments · {len(cues)} subtitle cues · "
+          f"{TTS_USAGE['calls']} new speech calls ({TTS_USAGE['characters']} characters)")
 
 
 if __name__ == "__main__":
