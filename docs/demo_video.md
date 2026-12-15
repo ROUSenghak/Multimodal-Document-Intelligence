@@ -5,7 +5,7 @@ The video is built from a real recording of the application, slides drawn from t
 | Cut | App segment | Status |
 |---|---|---|
 | `offline` | Documents, the pages keyword search would read, the viewer, a scanned upload. Labelled **Offline mode · page search only · no answers generated** on screen and in the narration. | Built. No answer appears in it. |
-| `live` | The five questions of the [demo guide](demo.md): an answer with its highlighted citation, a follow-up, a table, a Deep analysis calculation, an abstention. Labelled **Recorded live run**. | Needs an API key and approval of the paid calls (a few cents). |
+| `live` | The five questions of the [demo guide](demo.md): an answer with its highlighted citation, a follow-up, a table, a Deep analysis calculation, an abstention. Labelled **Recorded live run**. | Built 2026-12-15 from a live run (keyword search; rehearsal and recording USD 0.058 charged upper bound). Quick answers replay the rehearsal's API replies, labelled *cached reply, no charge*; Deep analysis was called fresh. |
 
 Never record the live cut against a mock server or from offline placeholders. `record.cjs live` refuses an app whose sidebar does not say **Live**, and footage in which an offline placeholder appears; it cannot detect a mock server, so check the served model under **Show technical details** before recording.
 
@@ -41,7 +41,7 @@ FFMPEG=/path/to/ffmpeg PYTHONPATH=src .venv/bin/python tools/demo_video/build.py
 
 In `experiments/runs/demo_video/` (git-ignored): `visualdoc_demo_<cut>.mp4` (1920×1080, H.264, AAC, burned-in subtitles plus a soft English subtitle track), `visualdoc_demo_<cut>.srt`, `narration_<cut>.md` (the script with start times), the raw recording `app_<cut>.webm` with its `beats_<cut>.json`, and `work_<cut>/` (slides, per-segment audio and clips).
 
-`build.py` gives each narration segment its own length. A slide is held for that length. An app segment plays the footage from its beat to the next one, sped up at most 3× when the footage is longer and held on its last frame when it is shorter. The subtitles follow each segment's sentences in proportion to their length.
+`build.py` gives each narration segment its own length. A slide is held for that length. An app segment plays the footage from its beat to the next one in about 60% of the narration (at most 3× faster; when longer, its start is cut so the result at its end stays), then holds the last frame so the answer stays on screen. The `live` narration names what the recorded answers show (for example 58.89%): if a new recording differs, edit that sentence. The subtitles follow each segment's sentences in proportion to their length.
 
 ## Sources of the figures
 

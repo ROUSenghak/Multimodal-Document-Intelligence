@@ -10,8 +10,8 @@ The live reader is paid. The whole rehearsal stays under the USD 0.10 ceiling, a
 export OPENAI_API_KEY="$(security find-generic-password -a "$USER" -s visualdoc-openai -w)"
 PDF=data/external/independent_filings/pdfs/mattel_2024_q4_release.pdf
 scripts/run_demo.sh rehearse "$PDF" --live \
-  "What were Mattel's net sales for the full year 2024?" \
-  "How did that compare with 2023?" \
+  "What were Mattel's fourth-quarter 2024 net sales?" \
+  "How did that compare with the prior-year quarter?" \
   "What is Mattel's 2025 guidance for adjusted EPS?" \
   "deep: What share of full-year 2024 net sales came from North America?" \
   "What was Mattel's share price at the end of 2024?"
@@ -33,13 +33,15 @@ VISUALDOC_LIVE=1 VISUALDOC_SESSION_CEILING_USD=0.25 scripts/run_demo.sh
 
 | # | Type in the chat | Mode | What the document says (checked against the PDF) | What to show |
 |---|---|---|---|---|
-| 1 | What were Mattel's net sales for the full year 2024? | Quick answer | **$5,380 million**, down 1% as reported (p. 1 highlights; p. 5 guidance table, FY2024 actual). The income statement gives $5,379.5 million (pp. 12, 18). | Click the source chip. The viewer opens the page with the quote highlighted. |
-| 2 | How did that compare with 2023? | Quick answer | Full-year net sales **declined 1% as reported and 0.5% in constant currency** (p. 2). The 2023 figure is $5,441.2 million (pp. 12, 18). | Open **Evidence**: "Follow-up searched as: …" shows the rewritten question. |
+| 1 | What were Mattel's fourth-quarter 2024 net sales? | Quick answer | **$1,646 million**, up 2% as reported and 3% in constant currency (p. 1 highlights; p. 2). The income statement gives $1,646.4 million (p. 12). | Click the source chip. The viewer opens the page with the quote highlighted. |
+| 2 | How did that compare with the prior-year quarter? | Quick answer | **Up 2% as reported, 3% in constant currency**, versus the fourth quarter of 2023 (pp. 1, 2). | Open **Evidence**: "Follow-up searched as: …" shows the rewritten question. |
 | 3 | What is Mattel's 2025 guidance for adjusted EPS? | Quick answer | **$1.66 to $1.72**, against $1.62 actual for 2024 (p. 5, guidance table). | The answer comes from a table read as an image. |
 | 4 | What share of full-year 2024 net sales came from North America? | Deep analysis | North America $3,168.1 million (p. 19) ÷ worldwide $5,379.5 million (pp. 12, 18) = **58.9%**. With the rounded $5,380 million (pp. 1, 5) the result is also 58.9%. | The calculation line and, under **Evidence**, the calculator's operands with their pages. |
 | 5 | What was Mattel's share price at the end of 2024? | Quick answer | **Not in the document.** No share or stock price appears on any page. | The reply says it could not find this, instead of guessing. |
 
-In local mode on a Mac, pages are found by keyword search (BM25). Keyword search over the extracted text puts the supporting page in the four pages read for every question above: pp. 2, 5, 4, 3 for question 1; 9, 2, 8, 10 for the rewritten question 2; 5, 2, 1, 8 for question 3; 2, 3, 19, 1 for question 4. Visual page search needs the ColQwen2 checkpoint, on a GPU server ([Onyxia](ssp_cloud.md)) or with the [optional Apple-silicon install](local_mac.md#optional-visual-retrieval-on-the-mac). Do not describe the keyword-search demo as visual retrieval.
+In local mode on a Mac, pages are found by keyword search (BM25). Keyword search over the extracted text puts the supporting page in the four pages read for every question above: pp. 2, 4, 5, 1 for question 1; 2, 9, 1, 8 for the rewritten question 2; 5, 2, 1, 8 for question 3; 2, 3, 19, 1 for question 4. Visual page search needs the ColQwen2 checkpoint, on a GPU server ([Onyxia](ssp_cloud.md)) or with the [optional Apple-silicon install](local_mac.md#optional-visual-retrieval-on-the-mac). Do not describe the keyword-search demo as visual retrieval.
+
+**Rehearsal of 2026-12-15 (live, keyword search, USD 0.040 in all).** The earlier question 1, "What were Mattel's net sales for the full year 2024?", gave the right figure ($5,380 million, p. 5) but its reply called it "reported on a constant-currency basis": the figure sits in the guidance table's "Net Sales (Constant Currency)" row, under FY2024 Actual. The reply check does not test the basis, so it passed. The follow-up "How did that compare with 2023?" was searched as a full-year comparison, keyword search missed p. 2, and the reader abstained. Both were replaced by the fourth-quarter questions above, whose answers matched the PDF, as did questions 3 to 5.
 
 **Optional, for scanned pages.** Upload the fictional [Harbor Works filing](../resources/demo/harbor_demo.pdf) and ask "Which region has the longer bar in the distribution chart?" (p. 3 is a scanned chart: the answer is Atlantic). Switching documents also shows that each document keeps its own conversation.
 

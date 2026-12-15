@@ -123,12 +123,12 @@ const CURSOR = `addEventListener('DOMContentLoaded', () => {
     beat('end');
   } else {
     beat('q1');
-    let turn = await ask("What were Mattel's net sales for the full year 2024?");
+    let turn = await ask("What were Mattel's fourth-quarter 2024 net sales?");
     await pause(1200);
     await citation(turn);
     await pause(3000);
     beat('q2');
-    turn = await ask('How did that compare with 2023?');
+    turn = await ask('How did that compare with the prior-year quarter?');
     await openEvidence(turn);
     await pause(3000);
     beat('q3');

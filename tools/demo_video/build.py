@@ -7,8 +7,8 @@ Pillow and PyMuPDF from the project environment. Reads RUN_DIR/app_<mode>.webm a
 record.cjs. Writes RUN_DIR/visualdoc_demo_<mode>.mp4, .srt and narration_<mode>.md.
 
 Each narration segment sets its own length: a slide is held for it, and an app segment plays the footage between
-its beat and the next one, sped up (at most 3x) when longer than the narration and held on its last frame when
-shorter. Every figure on the slides is from the frozen records cited in narration.json.
+its beat and the next one in about 60% of the narration (at most 3x faster, its start cut when longer), then
+holds its last frame, so each answer stays on screen. Every figure on the slides is from the frozen records cited in narration.json.
 """
 from __future__ import annotations
 
@@ -253,8 +253,11 @@ def label_filter(mode: str) -> str:
 
 
 def app_clip(source: Path, start: float, available: float, length: float, mode: str, out: Path) -> None:
-    speed = min(3.0, max(1.0, available / length))
-    shown = min(available, length * speed)
+    # The footage fills ~60% of the narration, at most 3x faster; when longer, its start (typing, waiting) is
+    # cut so the result at its end stays, and the last frame (the answer) is held for the rest of the segment.
+    speed = min(3.0, max(1.0, available / (0.6 * length)))
+    shown = min(available, 0.6 * length * speed)
+    start += available - shown
     run("-ss", f"{start:.3f}", "-t", f"{shown:.3f}", "-i", str(source), "-an", "-vf",
         # The 1600x900 recording at its native size (sharp), framed, with a top band for the mode label and a
         # bottom band for the subtitles, which would otherwise cover the chat input.

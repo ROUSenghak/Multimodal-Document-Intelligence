@@ -16,13 +16,13 @@
      "text": "So we read pages as images. We find the most relevant pages, and a vision-language model reads them. Every citation is checked against the pages it actually read. For harder questions, Deep analysis runs a bounded agent that searches further and hands the arithmetic to a calculator."},
 
     {"id": "live-q1", "mode": "live", "beat": "q1",
-     "text": "Here's Mattel's 2024 earnings release. We ask for full-year net sales. The answer cites its page, and one click shows the quote highlighted."},
+     "text": "Here's Mattel's 2024 earnings release. We ask for fourth-quarter net sales. The answer cites its page, and one click shows the quote highlighted."},
     {"id": "live-q2", "mode": "live", "beat": "q2",
      "text": "A follow-up is rewritten into a full question before searching. And when our checks find a reply that changes a figure, its year or its sign, you see the verified answer instead."},
     {"id": "live-q3", "mode": "live", "beat": "q3",
-     "text": "This guidance comes from a table, read as an image."},
+     "text": "Guidance like this comes from a table, which the model reads as an image."},
     {"id": "live-q4", "mode": "live", "beat": "q4",
-     "text": "For a share of sales, the agent collects both figures, and the calculator does the division."},
+     "text": "For a share of sales, we switch to Deep analysis. The agent reads both tables and hands the two figures to the calculator: 58.89 percent."},
     {"id": "live-q5", "mode": "live", "beat": "q5",
      "text": "When the document doesn't say, it tells you, instead of guessing."},
 
