@@ -272,7 +272,7 @@ def test_follow_up_is_rewritten_before_retrieval_and_the_reader_never_sees_earli
         "Question: How much did revenue grow?\n\nPage images:", f"Question: {api.standalone}\n\nPage images:"]
     assert all(api.reply not in text_of(r) for r in readings)  # an earlier reply is never given to the reader
     assert "Revenue grew to 495 million dollars :gray-badge[p. 1]." in texts(at.markdown)
-    assert any(f"Follow-up searched as: *{api.standalone}*" in t for t in texts(at.markdown))
+    assert any(f"Question searched: *{api.standalone}*" in t for t in texts(at.markdown))
     assert second["charged"] > second["answer"].charged_usd  # the turn's cost includes both text calls
 
 
@@ -370,4 +370,4 @@ def test_stop_during_the_rewrite_keeps_the_reader_from_being_called(tmp_path, pd
     turn = ui.run_question(app, app.open_document(pdf), "And why?", "b1", history=[("Q", "A")], chat=True,
                            cancel=cancel)
     assert [api.kind(r) for r in api.requests] == ["standalone_question"]
-    assert turn["error"].startswith("Stopped by you") and "stays charged" in turn["error"]
+    assert turn["error"].startswith("Stopped by you") and "stays charged" in turn["charge_note"]

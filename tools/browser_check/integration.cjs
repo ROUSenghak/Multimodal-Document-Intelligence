@@ -39,7 +39,7 @@ async function ask(page, text) {
   return page.locator('[class*="st-key-bot-"]').last().innerText();
 }
 const exceptions = page => page.locator('[data-testid="stException"]').count();
-const viewerLabel = async page => (await page.locator('body').innerText()).match(/p\. \d+ of \d+/)?.[0];
+const viewerLabel = async page => (await page.locator('body').innerText()).match(/Page \d+ of \d+/)?.[0];
 
 // ---------------- offline ----------------
 {
@@ -47,16 +47,16 @@ const viewerLabel = async page => (await page.locator('body').innerText()).match
   const docs = await page.locator('[class*="st-key-doc-"]').count();
   check('offline: three sample filings listed', docs === 3, `${docs}`);
   await page.locator('.st-key-doc-mattel_2024_q4_release button').filter({ visible: true }).first().click(); await idle(page);
-  await page.getByRole('button', { name: /net sales for the full year 2024/ }).click();
+  await page.getByRole('button', { name: /fourth-quarter 2024 net sales/ }).click();
   await page.waitForFunction(() => document.querySelectorAll('[class*="st-key-bot-"]').length > 0, null, { timeout: 60000 });
   await idle(page);
   let t = await page.locator('[class*="st-key-bot-"]').last().innerText();
   check('offline: suggestion gives a labelled placeholder, not an answer', /Offline mode: no answer generated/.test(t), t.slice(0, 120).replace(/\n/g, ' '));
-  const pagesRead = t.match(/p\. \d+/g) || [];
+  const pagesRead = t.match(/Page \d+/g) || [];
   check('offline: BM25 pages for Q1 shown', pagesRead.length >= 1, pagesRead.join(','));
   await page.screenshot({ path: 'shots/offline_q1.png' });
   t = await ask(page, 'How did that compare with 2023?');
-  check('offline: follow-up asked as typed (no rewrite offline)', !/Follow-up searched as/.test(t));
+  check('offline: follow-up asked as typed (no rewrite offline)', !/Question searched/.test(t));
   await page.locator('.st-key-workflow').getByText('Deep analysis').click(); await idle(page);
   t = await ask(page, 'What share of full-year 2024 net sales came from North America?');
   check('offline: Deep analysis placeholder', /Offline mode/.test(t));
@@ -69,7 +69,7 @@ const viewerLabel = async page => (await page.locator('body').innerText()).match
   const afterJump = await viewerLabel(page);
   await page.locator('.st-key-view_prev button').filter({ visible: true }).first().click(); await idle(page);
   const afterPrev = await viewerLabel(page);
-  check('offline: viewer next / jump / previous', /p\. \d+ of 20/.test(afterNext) && afterJump === 'p. 5 of 20' && afterPrev === 'p. 4 of 20', `${afterNext} → ${afterJump} → ${afterPrev}`);
+  check('offline: viewer next / jump / previous', /Page \d+ of 20/.test(afterNext) && afterJump === 'Page 5 of 20' && afterPrev === 'Page 4 of 20', `${afterNext} → ${afterJump} → ${afterPrev}`);
   await page.locator('.st-key-view_zoom').getByText('200%').click(); await idle(page);
   check('offline: zoom 200% without error', (await exceptions(page)) === 0);
   // documents keep their own conversation
@@ -84,7 +84,7 @@ const viewerLabel = async page => (await page.locator('body').innerText()).match
   await page.locator('.st-key-upload input[type=file]').setInputFiles(`${PDFS}/resources/demo/harbor_demo.pdf`);
   await page.waitForSelector('[class*="st-key-doc-up-"]', { timeout: 180000 }); await idle(page);
   t = await ask(page, 'Which region has the longer bar in the distribution chart?');
-  check('offline: uploaded scanned PDF is searchable', /Offline mode/.test(t) && /p\. 3\b/.test(t), (t.match(/p\. \d+/g) || []).join(','));
+  check('offline: uploaded scanned PDF is searchable', /Offline mode/.test(t) && /Page 3\b/.test(t), (t.match(/Page \d+/g) || []).join(','));
   await page.screenshot({ path: 'shots/offline_upload.png' });
   fs.writeFileSync(path.join(OUT, 'not_a_pdf.pdf'), 'this is not a PDF');
   await page.locator('.st-key-upload input[type=file]').setInputFiles(path.join(OUT, 'not_a_pdf.pdf'));
@@ -106,17 +106,17 @@ const viewerLabel = async page => (await page.locator('body').innerText()).match
   const chip = page.locator('[class*="st-key-cite-"] button').first();
   const cited = (await chip.innerText()).match(/\d+/)?.[0];
   await chip.click(); await idle(page);
-  check('mock: citation opens the cited page in the viewer', (await viewerLabel(page)) === `p. ${cited} of 20`, `${await viewerLabel(page)} (cited ${cited})`);
+  check('mock: citation opens the cited page in the viewer', (await viewerLabel(page)) === `Page ${cited} of 20`, `${await viewerLabel(page)} (cited ${cited})`);
   check('mock: highlight marker on the cited source', (await page.locator('[class*="st-key-cite-"] [data-testid="stIconMaterial"]').count()) > 0);
   await page.screenshot({ path: 'shots/mock_citation.png' });
   t = await ask(page, 'How did that compare with 2023?');
-  await page.getByText('Evidence and how this answer was found').last().click(); await idle(page);
+  await page.getByText('View evidence').last().click(); await idle(page);
   t = await page.locator('[class*="st-key-bot-"]').last().innerText();
-  check('mock: follow-up rewritten before search', /Follow-up searched as: How did Mattel's full-year 2024 net sales compare with 2023\?/.test(t));
+  check('mock: follow-up rewritten before search', /Question searched: How did Mattel's full-year 2024 net sales compare with 2023\?/.test(t));
   t = await ask(page, "What was Mattel's share price at the end of 2024?");
   check('mock: abstention shown as such', /couldn.t find this/i.test(t) && !/\$\d[\d,]*\s*(million|billion)/.test(t), t.slice(0, 140).replace(/\n/g, ' '));
   t = await ask(page, 'MOCK-BADYEAR What were the net sales for the full year 2024?');
-  await page.getByText('Evidence and how this answer was found').last().click(); await idle(page);
+  await page.getByText('View evidence').last().click(); await idle(page);
   t = await page.locator('[class*="st-key-bot-"]').last().innerText();
   const captions = (await page.locator('[class*="st-key-bot-"]').last().locator('[data-testid="stCaptionContainer"]').allInnerTexts()).join(' | ');
   check('mock: wrong-year reply withheld, verified answer shown', /\$5,380 million/.test(t) && !/2023 figure/.test(t) && /another year: 5380 to 2023/.test(t), t.replace(/\n/g, ' ').slice(0, 400));
