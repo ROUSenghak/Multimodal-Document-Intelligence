@@ -10,7 +10,7 @@ SSP Cloud services are temporary containers. The documentation warns that "for s
 
 | What | Durable home | Notes |
 |---|---|---|
-| Code, notebooks, frozen experiments, specs, docs, `docs/PROGRESS.md` | **GitHub** (`origin`) | Push before you delete a service |
+| Code, notebooks, frozen experiments, specs, docs, `docs/history/PROGRESS.md` | **GitHub** (`origin`) | Push before you delete a service |
 | Git-ignored data: caches, embeddings, page images, processed tables, run logs (about 3.4 GB) | **MinIO** (S3; "My Files"), under `s3/<your-username>/visualdoc/` | The access token lasts 7 days and is renewed automatically in new services |
 | `OPENAI_API_KEY` | **My secrets** (Vault), injected as an environment variable | Never upload `.env` |
 | The service disk (`~/work`) | **Nowhere durable** | Working copy only |
@@ -42,7 +42,7 @@ Notebook 09 also uses **frozen rankings** (`experiments/frozen/final_retrieval/`
    - run the tests.
 2. **Push to GitHub** (needs your approval):
    ```bash
-   git push origin refactor/simplify-structure
+   git push
    ```
 3. **Configure MinIO on the laptop** (done 2026-11-26).
    1. Install the client: `brew install minio-mc`. The `minio/stable` tap points to a release that now returns HTTP 410.
@@ -98,7 +98,7 @@ Notebook 09 also uses **frozen rankings** (`experiments/frozen/final_retrieval/`
    1. Create one at <https://github.com/settings/tokens> with scope `repo` and a short expiry (30 days).
    2. Add it to your account's **External services**. Set your account email to your GitHub email.
 3. **Launch a service** from the catalog: `vscode-python` or `jupyter-python`. A CPU is enough for everything frozen. Choose the GPU version (`vscode-python-gpu`) for new experiments that encode pages; their encodings are a new condition, never a substitute for the frozen M1 ones. In the configuration:
-   - **Git** tab: repository `https://github.com/ROUSenghak/Multimodal-Document-Intelligence.git`, branch `refactor/simplify-structure`;
+   - **Git** tab: repository `https://github.com/ROUSenghak/Multimodal-Document-Intelligence.git`, branch `main`;
    - **Vault** tab: paste the secret's path;
    - **Resources**: a disk of at least 20 GB.
 4. **In the service terminal:**
@@ -298,7 +298,7 @@ Confirm this once:
 **Set it once, in the service configuration**, in the tab with the init settings (in Onyxia, the field is named `personalInit`):
 
 ```
-https://raw.githubusercontent.com/ROUSenghak/Multimodal-Document-Intelligence/refactor/simplify-structure/tools/datalab_init.sh
+https://raw.githubusercontent.com/ROUSenghak/Multimodal-Document-Intelligence/main/tools/datalab_init.sh
 ```
 
 **After a start, check the log:** `cat ~/work/.datalab_init.log`.
@@ -431,7 +431,7 @@ New experiments use development documents or a new benchmark, each with its own 
 
 To work with Claude Code in the service:
 1. The start-up script (§2.7) installs it. Open a new terminal and run `claude` in the project folder.
-2. Optionally copy the memory notes from the laptop's `~/.claude/projects/<project-key>/memory/` into the matching folder under the service's `~/.claude/projects/`. They are a convenience; `docs/PROGRESS.md` is the project's own record.
+2. Optionally copy the memory notes from the laptop's `~/.claude/projects/<project-key>/memory/` into the matching folder under the service's `~/.claude/projects/`. They are a convenience; `docs/history/PROGRESS.md` is the project's own record.
 
 ## 4. Before you delete or leave a service
 
@@ -460,4 +460,4 @@ python3.12 -m venv .venv-cu126
 VISUALDOC_LIVE=0 scripts/run_demo.sh
 ```
 
-Upload `resources/demo/harbor_demo.pdf` to exercise the demo from a clean checkout. The English OCR model is under `resources/tessdata/`. Optional third-party sample filings are resolved from the local data directory. Paid mode requires separate authorization. [Demo guide](application.md)
+Upload `resources/demo/harbor_demo.pdf` to exercise the demo from a clean checkout. The English OCR model is under `resources/tessdata/`. Optional third-party sample filings are resolved from the local data directory. Paid mode requires separate authorization. [Demo guide](history/application.md)

@@ -10,7 +10,7 @@ From the repository root, in three terminals (the mock uses its own data directo
 ```bash
 env -u OPENAI_API_KEY VISUALDOC_LIVE=0 VISUALDOC_DEVICE=off scripts/run_demo.sh
 
-.venv/bin/python tools/browser_check/fake_openai.py data/external/independent_filings/pdfs/mattel_2024_q4_release.pdf 8765
+.venv/bin/python tests/browser/fake_openai.py data/external/independent_filings/pdfs/mattel_2024_q4_release.pdf 8765
 
 PORT=8502 VISUALDOC_LIVE=1 VISUALDOC_DEVICE=off VISUALDOC_CHAT=1 OPENAI_API_KEY=sk-mock-not-a-real-key \
   OPENAI_BASE_URL=http://127.0.0.1:8765/v1 VISUALDOC_DEMO_DATA_DIR="$(mktemp -d)" scripts/run_demo.sh
@@ -19,7 +19,7 @@ PORT=8502 VISUALDOC_LIVE=1 VISUALDOC_DEVICE=off VISUALDOC_CHAT=1 OPENAI_API_KEY=
 Then, with Playwright installed outside the repository (`npm i --prefix ~/.cache/visualdoc-pw playwright`):
 
 ```bash
-NODE_PATH=~/.cache/visualdoc-pw/node_modules node tools/browser_check/integration.cjs
+NODE_PATH=~/.cache/visualdoc-pw/node_modules node tests/browser/integration.cjs
 ```
 
-It prints one PASS or FAIL line per check, writes screenshots and `results.json`, and exits non-zero on any failure. The fake server does not implement the agent's tool calls, so Deep analysis is checked offline only here; its live behaviour is covered by the mocked-API unit tests and the rehearsal in [docs/demo.md](../../docs/demo.md).
+It prints one PASS or FAIL line per check, writes screenshots and `results.json`, and exits non-zero on any failure. The fake server does not implement the agent's tool calls, so Deep analysis is checked offline only here; its live behaviour is covered by the mocked-API unit tests and the rehearsal in [demo/README.md](../../demo/README.md).

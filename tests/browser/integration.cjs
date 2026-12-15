@@ -1,7 +1,7 @@
 // Browser integration checks of the demo app (README in this folder). Interface tests only.
 //   8501: the app offline (VISUALDOC_LIVE=0, VISUALDOC_DEVICE=off): keyword search, no answers.
 //   8502: the live code path against fake_openai.py, a MOCK server: its answers are scripted and never demo material.
-// node tools/browser_check/integration.cjs [OUT_DIR]   (screenshots and results.json go to OUT_DIR)
+// node tests/browser/integration.cjs [OUT_DIR]   (screenshots and results.json go to OUT_DIR)
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');

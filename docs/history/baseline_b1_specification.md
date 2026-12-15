@@ -1,7 +1,7 @@
 # Baseline B1: specification, repository changes, feasibility and the E8 smoke plan
 
 - **Date:** 2026-11-25.
-- **Builds on:** `docs/baseline_consolidation_assessment.md` and the owner's decisions of 2026-11-25.
+- **Builds on:** `docs/history/baseline_consolidation_assessment.md` and the owner's decisions of 2026-11-25.
 - **Status:** consolidation and E8 smoke committed; the five-module B1 application extension is implemented and validated locally on 2026-11-25. The 354-call full E8 stage is not approved and no call from it has been made.
 
 **Current local state (not pushed):**

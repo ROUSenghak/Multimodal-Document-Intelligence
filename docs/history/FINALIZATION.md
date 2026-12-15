@@ -23,7 +23,7 @@ The CPU suite finished with 460 passed, one failing Mac OCR comparison and the S
 
 ## Demo acceptance
 
-Start from the root with `VISUALDOC_LIVE=0 scripts/run_demo.sh`. The launcher selects backend commit `7cd1d0f` and the separately hash-recorded current UI. The five-page upload, six questions and one repeat are documented in the [demo guide](docs/application.md). Chromium exercised both BM25 and real ColQwen2. The scanned chart ranked first and the multi-page question returned both required pages. A GPU allocation failure surfaced in the interface and a retry subsequently indexed the PDF. Two scripted model episodes exercised the actual calculator and source pages. All 32 interface tests passed against the archived backend. Chromium also verified the revised offline agent call counter. The [Mattel walkthrough](docs/demo_replay.md) reproduces a recorded v1.3.0 paid development answer.
+Start from the root with `VISUALDOC_LIVE=0 scripts/run_demo.sh`. The launcher selects backend commit `7cd1d0f` and the separately hash-recorded current UI. The five-page upload, six questions and one repeat are documented in the [demo guide](application.md). Chromium exercised both BM25 and real ColQwen2. The scanned chart ranked first and the multi-page question returned both required pages. A GPU allocation failure surfaced in the interface and a retry subsequently indexed the PDF. Two scripted model episodes exercised the actual calculator and source pages. All 32 interface tests passed against the archived backend. Chromium also verified the revised offline agent call counter. The [Mattel walkthrough](demo_replay.md) reproduces a recorded v1.3.0 paid development answer.
 
 ## Notebook 16 rehearsal
 

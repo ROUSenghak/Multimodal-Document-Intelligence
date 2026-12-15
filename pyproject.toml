@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "visualdoc-ai"
 version = "0.1.0"
-description = "Experiments and reusable components for cited multimodal PDF question answering."
+description = "Question answering over financial PDFs with page citations, and the experiments behind it."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -13,7 +13,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Everything the four notebooks need, including offline replay and the mocked API tests in 02.
+# What the research notebooks need, except local ColQwen2 encoding (see visual). Includes offline replay.
 notebooks = [
     "huggingface_hub",
     "ipykernel",

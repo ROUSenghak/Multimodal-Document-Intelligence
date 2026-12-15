@@ -50,7 +50,7 @@ The question changed as the evidence came in. Each stage is recorded in its note
 | Test pool (untouched until the final evaluation) | 115 | 916 (705 answerable) | nothing before 2026-11-26 | defined in `experiments/test_pool_ledger.md` |
 | **Final evaluation population** (pool, used once) | **110** | **872 (674 answerable, 198 unanswerable)** | the final held-out evaluation | the pool minus 4 documents whose questions had been seen and `mi_phone.pdf` (deviation D1); 5,554 pages; no page cap, no question filter |
 
-Sources: notebook 00 (§1–4), `experiments/frozen/e5/README.md`, `experiments/test_pool_ledger.md`, `docs/baseline_consolidation_assessment.md` §4.2, `experiments/frozen/final/README.md`, `experiments/frozen/final_index/README.md`.
+Sources: notebook 00 (§1–4), `experiments/frozen/e5/README.md`, `experiments/test_pool_ledger.md`, `docs/history/baseline_consolidation_assessment.md` §4.2, `experiments/frozen/final/README.md`, `experiments/frozen/final_index/README.md`.
 
 **Known data properties.**
 - Half of dev6 has no usable text layer: two slide decks exported as images and one guidebook whose text is vector outlines. Without OCR, a text system sees empty pages and raises no error (notebook 00, Interpretation).
@@ -81,14 +81,14 @@ Sources: notebook 00 (§1–4), `experiments/frozen/e5/README.md`, `experiments/
 
 | Convention | Rule | Source |
 |---|---|---|
-| Unit | the question, paired across arms, clustered by document | `docs/baseline_b1_specification.md` §4.4 |
+| Unit | the question, paired across arms, clustered by document | `docs/history/baseline_b1_specification.md` §4.4 |
 | Interval | document-cluster percentile bootstrap, 10,000 draws, seeded | same |
 | Paired test | exact document sign-flip test on per-document summed differences (2¹⁴ patterns for 14 documents); Monte Carlo with 100,000 draws for the 110 documents of the final evaluation | same; notebook 08; `experiments/specs/final_evaluation_v1.json` |
 | Descriptive only | McNemar (ignores clustering), leave-one-document-out, document-weighted Δ | each frozen README |
-| Multiplicity | one primary contrast per experiment; Holm adjustment where several signals are screened (E9 Stage 0) | `docs/baseline_consolidation_assessment.md` §7.3; notebook 08 |
+| Multiplicity | one primary contrast per experiment; Holm adjustment where several signals are screened (E9 Stage 0) | `docs/history/baseline_consolidation_assessment.md` §7.3; notebook 08 |
 | Decision rules | typically: gain ≥ +0.05, gain larger than the measured repeat change rate, broken ≤ fixed / 2; from E6 on also a one-sided lower bound > 0 and sign-flip p ≤ 0.05; guardrails on abstention and citation validity | each spec and frozen README |
-| Non-inferiority | **not claimed on about 100 questions**: a planning simulation showed an equally good reader passes "95 % lower bound > −0.05" only 26–33 % of the time | `docs/baseline_b1_specification.md` §4.4 |
-| Session noise | from E8 on, a repeat arm or a same-session control; any gain smaller than about 7 questions on 102 needs replicates | `docs/validated_baseline_b1.md` §5; `experiments/frozen/e9/README.md` |
+| Non-inferiority | **not claimed on about 100 questions**: a planning simulation showed an equally good reader passes "95 % lower bound > −0.05" only 26–33 % of the time | `docs/history/baseline_b1_specification.md` §4.4 |
+| Session noise | from E8 on, a repeat arm or a same-session control; any gain smaller than about 7 questions on 102 needs replicates | `docs/history/validated_baseline_b1.md` §5; `experiments/frozen/e9/README.md` |
 
 With 6 documents (E0–E4) the cluster bootstrap is descriptive and unstable; with 14 (E5–E9) it is usable but still coarse. One question moves accuracy by 0.027 on 37 questions and by about 0.01 on 102.
 
@@ -176,13 +176,13 @@ Each entry gives the hypothesis, the design, the result and the decision. Costs 
 
 - **Retrieval complementarity.** At 4 pages on 141 evidence questions: complete evidence from ColQwen2 only 32, BM25 only 4, both 60, neither 45. Against ColQwen2 on the 101 held-out evidence questions, Complete@4 of RRF is −0.079 [−0.167, −0.016] and of interleaving −0.059 [−0.133, −0.009]. A perfect per-question choice between the two would add only +0.04. In E6, no question was answered correctly only with BM25's pages. Rule fixed before computing: not met. **ColQwen2 stays primary; BM25 is the fallback, a logged second ranking and the text layer for grounding checks.**
 - **Scoring protocol S-v2** defined and applied (section 4.2).
-- **Product contract.** One English PDF up to about 200 pages, born-digital or best effort; questions answerable from that document alone (`docs/baseline_b1_specification.md` §3).
-- **Model-specific limits identified.** The 4-page cap and 768 px came from GPT-4o-mini's image billing (25,501 tokens per 768-px page), not from the architecture (`docs/baseline_consolidation_assessment.md` §5.1). `gpt-4o-mini-2024-07-18` shuts down on 2027-01-14; OpenAI names `gpt-6-luna` as its replacement.
+- **Product contract.** One English PDF up to about 200 pages, born-digital or best effort; questions answerable from that document alone (`docs/history/baseline_b1_specification.md` §3).
+- **Model-specific limits identified.** The 4-page cap and 768 px came from GPT-4o-mini's image billing (25,501 tokens per 768-px page), not from the architecture (`docs/history/baseline_consolidation_assessment.md` §5.1). `gpt-4o-mini-2024-07-18` shuts down on 2027-01-14; OpenAI names `gpt-6-luna` as its replacement.
 
 ### E8 — reader migration and the B1 contract
 
 - **Question.** Can `gpt-6-luna` replace GPT-4o-mini as the reader on the same pages, with a strict structured contract, reliably and at a feasible cost?
-- **Smoke (6 calls, $0.0015431).** Measured what the documentation does not state: `reasoning_effort: none` and `temperature: 0` accepted; strict `json_schema` accepted; no system fingerprint returned; a prompt-token model (o200k_base text + 10 or 9 framing tokens + `floor(1.2 × ceil(w/32) × ceil(h/32))` per image + 100 for the strict schema) that reproduces all six observed totals (`docs/baseline_b1_specification.md` §6.1). A portrait page contributes 920 tokens and a landscape page 1,237, against 25,501 per 768-px page for GPT-4o-mini.
+- **Smoke (6 calls, $0.0015431).** Measured what the documentation does not state: `reasoning_effort: none` and `temperature: 0` accepted; strict `json_schema` accepted; no system fingerprint returned; a prompt-token model (o200k_base text + 10 or 9 framing tokens + `floor(1.2 × ceil(w/32) × ceil(h/32))` per image + 100 for the strict schema) that reproduces all six observed totals (`docs/history/baseline_b1_specification.md` §6.1). A portrait page contributes 920 tokens and a landscape page 1,237, against 25,501 per 768-px page for GPT-4o-mini.
 - **Design.** 118 questions, three arms: L-v1 (new reader, E6 V's exact pages and old contract), L-B1 (ColQwen2 top 4, contract b1: strict schema with verbatim evidence quotes, 800 output tokens) and L-B1r (an independent repeat of L-B1). Anchors: frozen E6 V and E7 V0, 38/102 each. Rules: technical gate; material harm = Δ ≤ −0.05 and upper bound < 0 against both anchors; contract adopted if schema validity ≥ 99 %, citation validity ≥ L-v1 − 0.03 and Δ ≥ −0.05; > 10 flips marks instability; ≥ 5 correct abstentions.
 - **Result** (`experiments/frozen/e8/README.md`, `tables/evaluation_summary.json`):
 
@@ -192,13 +192,13 @@ Each entry gives the hypothesis, the design, the result and the decision. Costs 
 | correct abstentions / 16 | 8 | 9 | 9 |
 | citation validity | 1.000 | 1.000 | 1.000 |
 
-  L-v1 − E6 V: +0.039 [−0.045, +0.138]. L-B1 − L-v1: +0.039 [−0.019, +0.098], 8 fixed, 4 broken. 4 correctness flips between L-B1 and L-B1r (S-v1); 7 under S-v2. S-v2: L-B1 47/101 vs L-v1 44/101 (`docs/validated_baseline_b1.md` §2). 354/354 first-attempt successes, one served model string, $0.144765.
-- **Grounding diagnostic (outside the decision rule).** L-B1 passes 70/118 replies: quotes supported on 88/118, numeric support on 25/53 applicable. A grounding *failure* made an answer *more* likely to be correct (P(wrong | fails) 0.39 vs P(wrong | passes) 0.67 on L-B1; replicated on L-B1r), so grounding is a trust signal for the user, not a repair trigger (`docs/e9_proposal.md` §1).
-- **Decision.** Under S-v1 the frozen rules **promote B1**. This is **non-inferiority, not a demonstrated gain**: the +4-question margin sits inside the 4–7-question replicate churn. B1 is frozen (`docs/validated_baseline_b1.md`).
+  L-v1 − E6 V: +0.039 [−0.045, +0.138]. L-B1 − L-v1: +0.039 [−0.019, +0.098], 8 fixed, 4 broken. 4 correctness flips between L-B1 and L-B1r (S-v1); 7 under S-v2. S-v2: L-B1 47/101 vs L-v1 44/101 (`docs/history/validated_baseline_b1.md` §2). 354/354 first-attempt successes, one served model string, $0.144765.
+- **Grounding diagnostic (outside the decision rule).** L-B1 passes 70/118 replies: quotes supported on 88/118, numeric support on 25/53 applicable. A grounding *failure* made an answer *more* likely to be correct (P(wrong | fails) 0.39 vs P(wrong | passes) 0.67 on L-B1; replicated on L-B1r), so grounding is a trust signal for the user, not a repair trigger (`docs/history/e9_proposal.md` §1).
+- **Decision.** Under S-v1 the frozen rules **promote B1**. This is **non-inferiority, not a demonstrated gain**: the +4-question margin sits inside the 4–7-question replicate churn. B1 is frozen (`docs/history/validated_baseline_b1.md`).
 
 ### E9 — adaptive evidence acquisition
 
-- **Motivation.** B1's ColQwen2 top 4 miss part of the annotated evidence for 39 of 101 questions. The grounding check cannot serve as a trigger (E8), so E9 tests a *retrieval-uncertainty* trigger instead (`docs/e9_proposal.md`).
+- **Motivation.** B1's ColQwen2 top 4 miss part of the annotated evidence for 39 of 101 questions. The grounding check cannot serve as a trigger (E8), so E9 tests a *retrieval-uncertainty* trigger instead (`docs/history/e9_proposal.md`).
 - **Pre-registration.** Spec `experiments/specs/e9_adaptive_evidence_v1.json` (commit `7f41eea`, before any analysis) and a technical addendum (commit `a30bb29`, before any paid call). The design in the proposal changed before the freeze: the control became a same-session re-run of B1 (B1s) instead of the frozen E8 replies.
 - **Stage 0 (offline, $0)** (`experiments/frozen/e9_stage0/README.md`). Five signals screened against "evidence not fully in the top 4" with a five-condition gate (AUROC ≥ 0.65, Holm p ≤ 0.05, lift ≥ +0.15 with lower bound > 0, every leave-one-document-out AUROC ≥ 0.60, ≥ 6 recoverable questions triggered). Only **U3, the flatness of the top-8 MaxSim scores, −(s₁ − s₈)/s₁**, passed: AUROC 0.783 [0.661, 0.861], Holm p 0.0005, lift +0.239 [+0.095, +0.362], minimum leave-one-document-out AUROC 0.752, 8 recoverable questions triggered. Threshold −0.153079 fires on 47 of 118 questions. Numeric support of the answer (U5) was at chance (AUROC 0.47). **The audit's main finding, recorded before any paid call:** U3 predicts *incomplete* evidence but not evidence that 8 pages would *complete* (AUROC 0.480), so A1 − B1s could not exceed about +0.069.
 - **Stage 2 design.** One session, 354 calls: B1s (top 4, requests byte-identical to frozen E8 L-B1), F8a and F8b (top 8, two replicates). A1a and A1b are derived without a call: the F8 reply where U3 fires, the B1s reply elsewhere. Primary: A1 − B1s, replicate-averaged.
@@ -232,7 +232,7 @@ Each entry gives the hypothesis, the design, the result and the decision. Costs 
 
 ### E10 — an agentic reader: search, read, finish
 
-- **Motivation.** B1 answers 4 of the 39 questions whose evidence is incomplete in its top 4. Reading deeper down the same ranking completes only 8 of them (E9 Stage 0). E10 lets the reader write **new queries**. Design and reasoning: `docs/e10_agentic_reader_proposal.md`.
+- **Motivation.** B1 answers 4 of the 39 questions whose evidence is incomplete in its top 4. Reading deeper down the same ranking completes only 8 of them (E9 Stage 0). E10 lets the reader write **new queries**. Design and reasoning: `docs/history/e10_agentic_reader_proposal.md`.
 - **Pre-registration.** Spec `experiments/specs/e10_agentic_reader_v1.json` (commit `25cd488`, before any paid call).
 - **Design.**
   - **Warm start:** the first message holds B1's exact top 4 pages.
@@ -296,12 +296,12 @@ These are reported with the same weight as the positive results. Several are "ti
 - **Corrections recorded, not hidden.** A Stage 0 validation cell of notebook 08 first asserted a wrong expectation about a within-document null; it was corrected without changing the frozen gate (`experiments/frozen/e9/PROVENANCE.json`).
 
 **Measurement validity**
-- **Local scoring.** S-v1 is a re-implementation without the benchmark's GPT-4o extraction; it gives partial ANLS credit and scored a wrong reply 0.951 and correct verbose replies 0 (notebook 07, Method B). S-v2 depends on one adjudicator's blind labels; across the two adjudication rounds, human judgment disagreed with the automatic scorer on 13 of 58 gray arm-cells (`docs/validated_baseline_b1.md` §4).
+- **Local scoring.** S-v1 is a re-implementation without the benchmark's GPT-4o extraction; it gives partial ANLS credit and scored a wrong reply 0.951 and correct verbose replies 0 (notebook 07, Method B). S-v2 depends on one adjudicator's blind labels; across the two adjudication rounds, human judgment disagreed with the automatic scorer on 13 of 58 gray arm-cells (`docs/history/validated_baseline_b1.md` §4).
 - **Single-annotator evidence.** A page that answers but is not annotated counts as missing for every retriever and every recall figure.
 - **Citation validity is form, not support.** It checks that cited pages were supplied, not that they contain the answer; the grounding check is stricter but anti-predictive of correctness on this data.
 
 **Statistical conclusion validity**
-- **Small, clustered samples.** 37 questions in 6 documents (E1–E4) and 102 in 14 (E6–E9). Planned power to show a +0.05 gain on 102 questions was 19–27 % (`docs/baseline_consolidation_assessment.md` §4.2, planning simulation).
+- **Small, clustered samples.** 37 questions in 6 documents (E1–E4) and 102 in 14 (E6–E9). Planned power to show a +0.05 gain on 102 questions was 19–27 % (`docs/history/baseline_consolidation_assessment.md` §4.2, planning simulation).
 - **Coarse bootstrap.** Percentile intervals over 14 clusters may be slightly narrow (`notebooks/08`, recorded deviation 2).
 
 **External validity**
@@ -406,16 +406,16 @@ Drawn from `experiments/frozen/final/README.md` (Interpretation) and notebook 09
 
 ## 10. Where the sources disagree
 
-Three disagreements found in an earlier version of this report were corrected in `docs/validated_baseline_b1.md` (commit `1c54a3e`): E6's leave-one-document-out range (now +0.113 to +0.149, as in `experiments/frozen/e6/tables/evaluation_summary.json`), the reading of E4 (reading still loses more than page selection), and the size of the test pool. The remaining ones:
+Three disagreements found in an earlier version of this report were corrected in `docs/history/validated_baseline_b1.md` (commit `1c54a3e`): E6's leave-one-document-out range (now +0.113 to +0.149, as in `experiments/frozen/e6/tables/evaluation_summary.json`), the reading of E4 (reading still loses more than page selection), and the size of the test pool. The remaining ones:
 
 | Item | Source 1 | Source 2 | Note |
 |---|---|---|---|
-| Replicate churn in E8 | `docs/e9_proposal.md` and notebook 08: "7 flips between identical replicates" | `experiments/frozen/e8/README.md`: 4 correctness flips | 4 is under S-v1, 7 under S-v2 (`docs/validated_baseline_b1.md` §2) |
-| E7 cost per call count | `docs/e9_proposal.md` §7: "E7's 1,309-call run cost $5.911057" | `experiments/frozen/e7/README.md`: $5.911057 is smoke + full ($0.063019 + $5.848038) | the 1,309-call full run alone cost $5.848038 |
-| Evicted source PDFs | `docs/validated_baseline_b1.md` §5: 11 of 24 | `docs/PROGRESS.md`: 12 | iCloud eviction changes over time |
+| Replicate churn in E8 | `docs/history/e9_proposal.md` and notebook 08: "7 flips between identical replicates" | `experiments/frozen/e8/README.md`: 4 correctness flips | 4 is under S-v1, 7 under S-v2 (`docs/history/validated_baseline_b1.md` §2) |
+| E7 cost per call count | `docs/history/e9_proposal.md` §7: "E7's 1,309-call run cost $5.911057" | `experiments/frozen/e7/README.md`: $5.911057 is smoke + full ($0.063019 + $5.848038) | the 1,309-call full run alone cost $5.848038 |
+| Evicted source PDFs | `docs/history/validated_baseline_b1.md` §5: 11 of 24 | `docs/history/PROGRESS.md`: 12 | iCloud eviction changes over time |
 | E0 text run-to-run changes | `experiments/README.md`: 3–6 of 57 | `experiments/frozen/mmlongbench_doc/README.md`: 4–6 of 57 | both describe the 2026-11-19 text runs |
-| Final-evaluation claim numbering | `docs/final_evaluation_specification.md` (draft): C3 = secondary estimates, C4 = subgroups, A1 optional | `experiments/specs/final_evaluation_v1.json` (frozen): C3 = the A1 contrast; abstention, citations and recall are secondary metrics; subgroups descriptive | the frozen JSON takes precedence, as the draft itself states |
-| Final-evaluation audit status | `experiments/frozen/final/README.md` and notebook 09: the audit "reproduced all 70 quantities" | `experiments/frozen/final/AUDIT.json`: `all_checks_passed: false` (36 of 38 integrity checks) | both are true; the two failed checks are the low-severity findings in section 7, also recorded in `docs/PROGRESS.md` |
+| Final-evaluation claim numbering | `docs/history/final_evaluation_specification.md` (draft): C3 = secondary estimates, C4 = subgroups, A1 optional | `experiments/specs/final_evaluation_v1.json` (frozen): C3 = the A1 contrast; abstention, citations and recall are secondary metrics; subgroups descriptive | the frozen JSON takes precedence, as the draft itself states |
+| Final-evaluation audit status | `experiments/frozen/final/README.md` and notebook 09: the audit "reproduced all 70 quantities" | `experiments/frozen/final/AUDIT.json`: `all_checks_passed: false` (36 of 38 integrity checks) | both are true; the two failed checks are the low-severity findings in section 7, also recorded in `docs/history/PROGRESS.md` |
 
 ---
 
@@ -423,7 +423,7 @@ Three disagreements found in an earlier version of this report were corrected in
 
 | Experiment | Calls | List-price USD | Source |
 |---|---:|---:|---|
-| E0–E7 | — | about 13 in all | `docs/baseline_consolidation_assessment.md` §1.1 |
+| E0–E7 | — | about 13 in all | `docs/history/baseline_consolidation_assessment.md` §1.1 |
 | E1 (smoke, pilot, full) | 113 in the full run | about 0.59 | `experiments/frozen/e1/README.md` |
 | E2 (four runs) | 113 in the frozen run | 0.0436 (OpenRouter actual charge) | `experiments/frozen/e2/README.md` |
 | E3 (three runs) | 151 in the full run | 0.91 | `experiments/frozen/e3/README.md` |
@@ -453,7 +453,7 @@ Three disagreements found in an earlier version of this report were corrected in
 | Final evaluation: run, evaluation, audit | `experiments/frozen/final/` (commit `c6c450d`); S-v2 labels in `experiments/frozen/final_scoring_v2/` |
 | E10 agentic reader | `experiments/frozen/e10/` (spec commit `25cd488`; audit 31/31); S-v2 labels in `experiments/frozen/e10_scoring_v2/` |
 | Specifications | `experiments/specs/` (E1–E9, E2 v1 superseded by v2, E9 addendum; `final_evaluation_v1.json` with its plan and deviations) |
-| Baseline description | `docs/validated_baseline_b1.md` |
+| Baseline description | `docs/history/validated_baseline_b1.md` |
 | Test-pool record | `experiments/test_pool_ledger.md` |
 | Reproduction | notebooks 00–09 in their default modes; see `docs/reproducibility.md` |
 
@@ -476,4 +476,4 @@ The v1.0 financial evaluation consumed 2,739 calls and $1.177 observed list-pric
 
 **C7 is development evidence.** Among 2,163 constructed valid operands, false rejections fell from 985 to 96. Both versions accepted four of 4,011 deliberately invalid cases. The case generator and rule changed after the first pass, which found six newly accepted negative cases. These development cases overrepresent isolated, unambiguous rows. The aggregate diagnostic of refusals on consumed financial test logs informed the hypothesis. Those logs cannot provide an independent test of the resulting rule. [Notebook 15](../notebooks/15_consolidation.ipynb)
 
-**Final decision protocol.** Block U has 38 questions in four new filings and one replicate. Adoption requires a filing-clustered 95% lower bound strictly above −.10 for the paired agent difference, broken ≤ fixed + 1, and page review showing no C7-accepted operand from a wrong row across all three blocks. A result can meet this non-inferiority rule with unchanged accuracy. Four clusters give coarse uncertainty estimates. Blocks P and S reuse development filings to measure paraphrase consistency and synthetic scan degradation. They cannot establish accuracy on unseen filings or real-world noisy scans. The references were AI-authored and lack independent human adjudication. During recovery, a tool displayed protected item material from the combined specification. Independence of a future U result requires owner adjudication. There has been no paid U run. Scripted dry responses supply no estimate of answer quality. [Protocol incident](../FINALIZATION.md) · [Notebook 16](../notebooks/16_consolidation_evaluation.ipynb)
+**Final decision protocol.** Block U has 38 questions in four new filings and one replicate. Adoption requires a filing-clustered 95% lower bound strictly above −.10 for the paired agent difference, broken ≤ fixed + 1, and page review showing no C7-accepted operand from a wrong row across all three blocks. A result can meet this non-inferiority rule with unchanged accuracy. Four clusters give coarse uncertainty estimates. Blocks P and S reuse development filings to measure paraphrase consistency and synthetic scan degradation. They cannot establish accuracy on unseen filings or real-world noisy scans. The references were AI-authored and lack independent human adjudication. During recovery, a tool displayed protected item material from the combined specification. Independence of a future U result requires owner adjudication. There has been no paid U run. Scripted dry responses supply no estimate of answer quality. [Protocol incident](history/FINALIZATION.md) · [Notebook 16](../notebooks/16_consolidation_evaluation.ipynb)

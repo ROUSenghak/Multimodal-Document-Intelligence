@@ -65,7 +65,7 @@ The flag comes back on its own in an iCloud-synced folder. Two workarounds do no
 | 6 development PDFs (dev6) | same revision; seeded draw (seed 42) among documents ≤ 15 MB, listed without downloading first | notebook 00 (about 22 MB; OCR of 120 pages takes about a minute) | `data/external/mmlongbench_doc/documents/` (git-ignored) |
 | 14 held-out development PDFs | same revision; two per benchmark type, seeded, ≤ 100 pages | notebook 04 | same folder |
 | 111 test-pool PDFs | same revision; each kept only if its bytes equal the hash recorded at the revision (LFS SHA-256, or git blob SHA-1 for files stored in git); `mi_phone.pdf` fails and is excluded (deviation D1) | notebook 09, `index` mode | same folder; hashes in `experiments/frozen/final_index/pool_documents.csv` |
-| ColQwen2 checkpoint | `vidore/colqwen2-v1.0-hf` at revision `ddc07d23`, weight SHA-256 recorded by E5 | notebook 04 (4.4 GB, once); for notebook 09, the Hugging Face cache outside the repository, with weight, preprocessor and tokenizer hashes equal to E5's (`docs/PROGRESS.md`) | `data/cache/hf/colqwen2-v1.0-hf@ddc07d2317c8/` (git-ignored) or the Hugging Face cache |
+| ColQwen2 checkpoint | `vidore/colqwen2-v1.0-hf` at revision `ddc07d23`, weight SHA-256 recorded by E5 | notebook 04 (4.4 GB, once); for notebook 09, the Hugging Face cache outside the repository, with weight, preprocessor and tokenizer hashes equal to E5's (`docs/history/PROGRESS.md`) | `data/cache/hf/colqwen2-v1.0-hf@ddc07d2317c8/` (git-ignored) or the Hugging Face cache |
 | Local sample PDFs | see `THIRD_PARTY_NOTICES.md` | tracked | `data/documents/` |
 
 MMLongBench-Doc is licensed CC BY-NC 4.0, research use only. Network access is needed only for these downloads. Page numbering (benchmark page *p* = PyMuPDF index *p* − 1) is checked in notebooks 00 and 01, not assumed.
@@ -165,7 +165,7 @@ PYTHONPATH=src .venv/bin/python -m pytest -q      # the form docs/application.md
 | Application | visual index codec and keys, all 175 frozen E5 visual rankings reproduced from cached embeddings, offline answers, BM25 fallback, ceilings, pool guard, CLI, web server (`tests/test_visual_index.py`, `test_app.py`, `test_web.py`) |
 | History | the unused `parsing.py` and the annotation schema (`tests/test_parsing.py`, `test_annotations.py`) |
 
-Some tests depend on git-ignored caches (for example the E5 embeddings). When an input is missing, those tests are skipped as a whole rather than run on a smaller set (`docs/application.md` §6). The test count changes as the application evolves; read it from the pytest summary rather than from any document.
+Some tests depend on git-ignored caches (for example the E5 embeddings). When an input is missing, those tests are skipped as a whole rather than run on a smaller set (`docs/history/application.md` §6). The test count changes as the application evolves; read it from the pytest summary rather than from any document.
 
 ---
 
@@ -179,7 +179,7 @@ Some tests depend on git-ignored caches (for example the E5 embeddings). When an
 | E1 512-px repeat | correctness of 1/37 | `experiments/frozen/e1/README.md` |
 | E2 Qwen 768-px repeat; E3 IT repeat | correctness of 0/37 | `e2/README.md`, `e3/README.md` |
 | E6 V vs E7 V0 (two sessions, same request) | 2 fixed, 2 broken | `experiments/frozen/e7/README.md` |
-| E8 L-B1 vs L-B1r | 4 correctness flips (S-v1), 7 (S-v2) | `experiments/frozen/e8/README.md`; `docs/validated_baseline_b1.md` |
+| E8 L-B1 vs L-B1r | 4 correctness flips (S-v1), 7 (S-v2) | `experiments/frozen/e8/README.md`; `docs/history/validated_baseline_b1.md` |
 | E9 B1s vs frozen E8 L-B1, same day | 44 vs 46, 6 flips | `experiments/frozen/e9/README.md` |
 
 The final evaluation ran one session with one run per arm, so it has no repeat measurement of its own; its README compares its effects with E8's 4–7 flips (`experiments/frozen/final/README.md`).
@@ -200,11 +200,11 @@ The final evaluation ran one session with one run per arm, so it has no repeat m
 The repository lives in an iCloud-synced `Documents` folder on a nearly full disk. macOS evicts the content of some files to save space: an evicted ("dataless") file is still listed with its full size, but its bytes are downloaded again when it is read, which needs network access and free disk.
 
 - **Check a file:** `ls -lO <path>` shows `compressed,dataless` for an evicted file.
-- **What was evicted** (counted in `docs/PROGRESS.md`): 391 cached page images, 85 processed files, 12 source PDFs, 495 `.venv` files and 82 `.git` objects.
-- **The ColQwen2 weights** (`data/cache/hf/colqwen2-v1.0-hf@ddc07d2317c8/model.safetensors`, 4.4 GB) are dataless. Materialising them would leave about 1.7 GB of disk free (`docs/PROGRESS.md`). The application checks the weights with `os.stat` only and refuses to enable the encoder rather than trigger the download (`docs/application.md` §3). E8, E9 and the offline application do not need them: they use E5's frozen rankings and cached embeddings. For the final evaluation's encoding, iCloud could not restore the file (the account's storage quota blocks sync), so the pinned revision was downloaded into the Hugging Face cache outside the repository instead; its hashes equal E5's (`docs/PROGRESS.md`).
-- **Pool PDFs.** Three pool PDFs fetched during E5's selection had become placeholders; notebook 09 forces a fresh, hash-verified download for such files (`docs/PROGRESS.md`).
+- **What was evicted** (counted in `docs/history/PROGRESS.md`): 391 cached page images, 85 processed files, 12 source PDFs, 495 `.venv` files and 82 `.git` objects.
+- **The ColQwen2 weights** (`data/cache/hf/colqwen2-v1.0-hf@ddc07d2317c8/model.safetensors`, 4.4 GB) are dataless. Materialising them would leave about 1.7 GB of disk free (`docs/history/PROGRESS.md`). The application checks the weights with `os.stat` only and refuses to enable the encoder rather than trigger the download (`docs/history/application.md` §3). E8, E9 and the offline application do not need them: they use E5's frozen rankings and cached embeddings. For the final evaluation's encoding, iCloud could not restore the file (the account's storage quota blocks sync), so the pinned revision was downloaded into the Hugging Face cache outside the repository instead; its hashes equal E5's (`docs/history/PROGRESS.md`).
+- **Pool PDFs.** Three pool PDFs fetched during E5's selection had become placeholders; notebook 09 forces a fresh, hash-verified download for such files (`docs/history/PROGRESS.md`).
 - **Consequences.** A notebook or test that reads an evicted file may stall or fail without network. Some PDFs of the development set are placeholders; E8's S-v2 adjudication used the cached 768-px renders, which are the images the reader received (`experiments/frozen/e8_scoring_v2/README.md`). The hidden-`.pth` problem (section 2) also comes from the synced folder.
-- **Recommendation recorded in the design documents:** move the repository out of the iCloud-synced folder (`docs/baseline_b1_specification.md` §7). Before any run that needs the original PDFs, re-materialise them or re-download them with notebooks 00 and 04.
+- **Recommendation recorded in the design documents:** move the repository out of the iCloud-synced folder (`docs/history/baseline_b1_specification.md` §7). Before any run that needs the original PDFs, re-materialise them or re-download them with notebooks 00 and 04.
 
 The frozen packages in `experiments/frozen/` had no dataless file on 2026-11-26, so section 5's checksum loop runs offline.
 
@@ -216,20 +216,20 @@ The frozen packages in `experiments/frozen/` had no dataless file on 2026-11-26,
 
 | Resource | Measured value | Source |
 |---|---|---|
-| Machine | fanless M1, 8 GB RAM | `docs/PROGRESS.md` |
-| Free disk | 6.1 GB of 228 GB (97 % used) when last recorded | `docs/PROGRESS.md` |
+| Machine | fanless M1, 8 GB RAM | `docs/history/PROGRESS.md` |
+| Free disk | 6.1 GB of 228 GB (97 % used) when last recorded | `docs/history/PROGRESS.md` |
 | ColQwen2 indexing | **12.5 s per page** (9.8 s vision + 2.7 s language model), two passes required on 8 GB | `experiments/frozen/e5/README.md` |
 | Query encoding / scoring | 0.16 s per query; about 4 ms to score a document | same |
 | Embeddings | 193 KB per page (bf16) | same |
 | Model | 4.4 GB of weights; about 3.3 GB peak GPU memory | `experiments/frozen/e5/README.md`, `e6/README.md` |
 | E5 held-out indexing | 2.19 h for 14 documents (647 pages) | `experiments/frozen/e6/README.md` |
 | Notebook 00 OCR | about a minute for 120 pages | notebook 00 (Interpretation, Limitations) |
-| E8 full run | 354 sequential calls in 14 min 42 s | `docs/baseline_b1_specification.md` §7 |
-| Final evaluation indexing | 5,554 pages of 110 documents on the M1 GPU in about 14 h, at about 9.5 s per page (mean 6.822 s vision + 2.597 s language model); 1,657 pages needed OCR | `docs/PROGRESS.md`; `experiments/frozen/final_index/index_summary.json` |
+| E8 full run | 354 sequential calls in 14 min 42 s | `docs/history/baseline_b1_specification.md` §7 |
+| Final evaluation indexing | 5,554 pages of 110 documents on the M1 GPU in about 14 h, at about 9.5 s per page (mean 6.822 s vision + 2.597 s language model); 1,657 pages needed OCR | `docs/history/PROGRESS.md`; `experiments/frozen/final_index/index_summary.json` |
 | Final evaluation embeddings | about 1 GB under `data/cache/final/`; pass-1 features take about 1.8 MB per page, so the two passes alternate over 200-page chunks to limit transient disk | `experiments/frozen/final_index/README.md`; notebook 09 (Method) |
 | Final evaluation reader run | 2,079 calls from 12:44:11 to 14:35:16 UTC on 2026-11-26 | `experiments/frozen/final/PROVENANCE.json` |
 
-`docs/application.md` quotes about 13 s per page for the application's encoder, the same two-pass procedure. Encoding stays on the M1 for bitwise parity with E5, so a datalab GPU would not be used to re-encode for these results (`docs/ssp_cloud.md`).
+`docs/history/application.md` quotes about 13 s per page for the application's encoder, the same two-pass procedure. Encoding stays on the M1 for bitwise parity with E5, so a datalab GPU would not be used to re-encode for these results (`docs/ssp_cloud.md`).
 
 ---
 
@@ -261,7 +261,7 @@ Use the existing Onyxia environments. The notebook kernel runs in `.venv`. The C
 | 13, acceptance | `VISUALDOC_ACC_MODE=report` analyzes prior outputs. The independent filings are already consumed. |
 | 14, fiscal periods | `VISUALDOC_FDEV_MODE=report` reports the controlled comparison. The evaluated code used the 2% C6 threshold. The immutable deviation record explains the discrepancy. |
 | 15, consolidation | Check the per-page hashes in `consolidation_offline_v1/ingest.jsonl`, calculator cases/results and the diagnostic retrieval summary. The development cases were revised during rule development. |
-| 16, consolidation evaluation | Dry mode exercises the application with a scripted reader and development substitutes for the protected U items. The paid comparison requires separate approval. See [finalization record](../FINALIZATION.md) for the execution command, preconditions and observed artifacts. |
+| 16, consolidation evaluation | Dry mode exercises the application with a scripted reader and development substitutes for the protected U items. The paid comparison requires separate approval. See [finalization record](history/FINALIZATION.md) for the execution command, preconditions and observed artifacts. |
 
 From the repository root, verify every top-level frozen package without displaying any question, label or reply. The check on 2026-12-02 covered 406 entries across 29 manifests. It establishes local byte integrity relative to the committed manifests. It does not by itself replicate an empirical effect.
 

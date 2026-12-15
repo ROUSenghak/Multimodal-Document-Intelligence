@@ -1,5 +1,7 @@
 # Notebook-first development policy
 
+This file holds the working rules for contributors and coding agents. For the project itself, read [README.md](README.md).
+
 During the learning and experimentation phase, project features are implemented directly in the Jupyter notebooks under `notebooks/`.
 
 ## Structure
@@ -16,13 +18,13 @@ During the learning and experimentation phase, project features are implemented 
 - Do not develop a `.py` implementation and convert or generate a notebook from it.
 - Do not use `src/visualdoc/` as a hidden implementation layer for the notebooks. Rebuild important operations visibly in notebook cells.
 - Preserve `src/visualdoc/parsing.py`, `tests/` and `archive/` as historical, regression or reference material unless the user explicitly requests a change.
-- `src/visualdoc/` also holds the application baseline approved on 2026-11-22 (`documents`, `retrieval`, `answering`, `citations`, `pipeline`). Notebooks import it only where the application itself is the object measured: `02_question_answering` section 13 (E4), `03_evaluation` sections 16–17, and the E8 sections of `07_baseline_consolidation`. Those sections import it explicitly, check its module hashes or outputs against the notebooks' own construction, and never use it to replace a step the notebooks rebuild visibly. No other section imports it. Its constants are pinned to the frozen runs by parity tests; a change that breaks one is a new condition, not a fix. It also holds the application layer approved on 2026-11-25 (`visual_index`, `app`, `web`), built on the five baseline modules without changing them, and the v1.0 modules approved on 2026-11-27 (`agent`, `tools`, `calculator`: the optional bounded agent, region zoom and page text, the deterministic calculator; `docs/v1_implementation_contract.md`). Notebooks never import the application layer, with one exception: the guarded execution cells of `11_financial_evaluation`, where the application (B1 and the agent) is the measured object; its sampling, scoring, metrics and statistics are written in the notebook.
+- `src/visualdoc/` also holds the application baseline approved on 2026-11-22 (`documents`, `retrieval`, `answering`, `citations`, `pipeline`). Notebooks import it only where the application itself is the object measured: `02_question_answering` section 13 (E4), `03_evaluation` sections 16–17, and the E8 sections of `07_baseline_consolidation`. Those sections import it explicitly, check its module hashes or outputs against the notebooks' own construction, and never use it to replace a step the notebooks rebuild visibly. No other section imports it. Its constants are pinned to the frozen runs by parity tests; a change that breaks one is a new condition, not a fix. It also holds the application layer approved on 2026-11-25 (`visual_index`, `app`, `web`), built on the five baseline modules without changing them, and the v1.0 modules approved on 2026-11-27 (`agent`, `tools`, `calculator`: the optional bounded agent, region zoom and page text, the deterministic calculator; `docs/history/v1_implementation_contract.md`). Notebooks never import the application layer, with one exception: the guarded execution cells of `11_financial_evaluation`, where the application (B1 and the agent) is the measured object; its sampling, scoring, metrics and statistics are written in the notebook.
 - Keep each notebook executable from top to bottom on a fresh kernel (`visualdoc-venv`), given the outputs of the notebooks before it.
 - Prefer extending an existing stage over adding a notebook. A new stage gets the next number.
 
 ## Notebook structure
 
-Each notebook follows: Objective (with inputs, outputs, next step) → Method (technique, why it fits, assumptions, essential mathematics) → Implementation in small, sequential cells → Validation checks, including at least one failure case or limitation → Results → Interpretation beside the evidence.
+Each notebook follows: Objective (with inputs, outputs, next step) and an "At a glance" table (question, data, result, what it means) → Method (technique, why it fits, assumptions, essential mathematics) → Implementation in small, sequential cells → Validation checks, including at least one failure case or limitation → Results → Interpretation beside the evidence.
 
 Show the underlying operation once before wrapping it in a helper when that improves understanding. Keep outputs bounded. Never present mock, illustrative or synthetic values as project results; mocked API responses are interface tests only.
 
