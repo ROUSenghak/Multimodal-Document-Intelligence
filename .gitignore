@@ -80,3 +80,6 @@ data/external/scanned_acceptance/
 data/external/independent_filings/pdfs/
 data/external/fiscal_dev/pdfs/
 data/external/unseen_v1/pdfs/
+
+# Demo video: recordings, speech takes and renders (demo/README.md)
+demo/output/

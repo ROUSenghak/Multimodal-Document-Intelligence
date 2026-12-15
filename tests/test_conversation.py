@@ -1,7 +1,7 @@
 """The conversation layer (src/visualdoc/conversation.py) and its use by the Streamlit UI.
 
 Unit tests and MOCKED API responses only: they test the interface (what is sent, charged, cached, checked and
-shown), never model quality. The live check of real replies is the demo rehearsal in docs/demo.md.
+shown), never model quality. The live check of real replies is the demo rehearsal in demo/README.md.
 """
 
 import json
@@ -81,7 +81,7 @@ def test_a_reply_that_adds_or_loses_facts_is_refused(text, problem):
     assert any(problem in p for p in problems), problems
 
 
-# Mattel Q4 2024 (docs/demo.md): page text holds both years' figures, so a set-of-numbers check alone passes swaps.
+# Mattel Q4 2024 (demo/README.md): page text holds both years' figures, so a set-of-numbers check alone passes swaps.
 MATTEL = ("Net Sales 5,379.5 5,441.2 Gross Margin 50.7% 47.5% Operating Income 541.2 Adjusted EPS 1.62 1.66 1.72 "
           "for 2024 and 2023; net sales decreased 1% and operating cash flow was 670 million")
 

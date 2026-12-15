@@ -1,0 +1,84 @@
+# Demo video
+
+A 96-second walk-through of the running application on a real public filing, Mattel's fourth-quarter and full-year 2024 earnings release.
+
+| File | Content |
+|---|---|
+| `demo/output/visualdoc_demo.mp4` | The video: 1920×1080, 30 fps, H.264 and AAC, subtitles on screen. Not in Git (13 MB): build it with the commands below. |
+| [visualdoc_demo.srt](visualdoc_demo.srt) | The same subtitles as a file, for video platforms |
+| [narration.md](narration.md) | The spoken script with its times |
+| [narration.json](narration.json) | The script, the voice settings and the source of every figure |
+| [scripts/](scripts/) | `record.cjs` records the application, `speech.py` makes the voice, `build.py` edits everything together |
+| [docs/assets/images/](../docs/assets/images/) | Thumbnail and three screenshots from the same recording |
+
+## What is real, and what was edited
+
+- Every answer, citation and highlight comes from the running application and the live OpenAI API. Nothing on screen is scripted or redrawn. Quick answers may be replayed from the application's own cache of earlier live replies; Deep Analysis always runs fresh.
+- **Waiting time is shortened.** The cuts happen while the application works. The evaluated median times are on the results slide.
+- The recording was made on a laptop, where pages are found by **keyword search**. The evaluation figures come from the GPU configuration with **visual search**. The slides say so.
+- **The voice is AI-generated** (OpenAI text-to-speech). It is not a recording of the author.
+
+Suggested description for a video platform:
+
+> VisualDoc answers questions about financial reports and shows the page behind each answer. Recorded from the running application on Mattel's public Q4 2024 earnings release. Waiting times are shortened. This recording finds pages by keyword search; the benchmark results shown use visual search on a GPU. The narration is an AI-generated voice. Code and evaluation: https://github.com/ROUSenghak/Multimodal-Document-Intelligence
+
+## The five questions
+
+Each answer was checked against the PDF.
+
+| # | Question | Mode | What the filing says |
+|---|---|---|---|
+| 1 | What were Mattel's fourth-quarter 2024 net sales? | Quick | $1,646 million (p. 1) |
+| 2 | How did that compare with the prior-year quarter? | Quick | Up 2% as reported, 3% in constant currency (pp. 1, 2) |
+| 3 | What is Mattel's 2025 guidance for adjusted EPS? | Quick | $1.66 to $1.72 (p. 5, table) |
+| 4 | What share of full-year 2024 net sales came from North America? | Deep | $3,168.1 million (p. 19) of $5,380 million (p. 5) = 58.89% |
+| 5 | What was Mattel's share price at the end of 2024? | Quick | Not in the document |
+
+To try them without a browser, use `rehearse`. It runs the same code and prints each answer, its sources and its cost, with a spend limit of USD 0.10:
+
+```bash
+PDF=data/external/independent_filings/pdfs/mattel_2024_q4_release.pdf
+scripts/run_demo.sh rehearse "$PDF" --live \
+  "What were Mattel's fourth-quarter 2024 net sales?" \
+  "How did that compare with the prior-year quarter?" \
+  "What is Mattel's 2025 guidance for adjusted EPS?" \
+  "deep: What share of full-year 2024 net sales came from North America?" \
+  "What was Mattel's share price at the end of 2024?"
+```
+
+Deep Analysis is not deterministic: it may cite other pages for the same figure. If an answer is wrong, replace the question. Never edit an answer.
+
+## Rebuild the video
+
+You need the [local installation](../docs/local_mac.md) with the sample filings, an OpenAI key in the environment, Node, and two tools outside the repository:
+
+```bash
+npm i --prefix ~/.cache/visualdoc-pw playwright
+npx --prefix ~/.cache/visualdoc-pw playwright install chromium
+brew install ffmpeg          # or set FFMPEG to any build with libx264
+```
+
+The slides use macOS's Helvetica Neue. On another system, set `DEMO_FONT` to a font file.
+
+**1. Record**, with the application live (a few US cents per take):
+
+```bash
+VISUALDOC_LIVE=1 VISUALDOC_CHAT=1 VISUALDOC_DEVICE=off VISUALDOC_SESSION_CEILING_USD=0.25 scripts/run_demo.sh   # terminal 1
+NODE_PATH=~/.cache/visualdoc-pw/node_modules node demo/scripts/record.cjs                                        # terminal 2
+```
+
+The recorder refuses an application that is offline, and footage that contains an offline placeholder or an error. It cannot detect a mock server.
+
+**2. Build** (about two minutes; add `--draft` for a fast preview):
+
+```bash
+.venv/bin/python demo/scripts/build.py
+```
+
+This writes the video, the subtitles, `narration.md` and the images.
+
+**3. Watch it in full.** The narration names what is on screen (for example 58.89%). If a new recording differs, change the sentence in `narration.json`.
+
+## Change the voice
+
+Edit `tts` in `narration.json` (voice, speed or instructions) and rebuild. The whole script is spoken in one request, for a steady voice, and cached in `demo/output/speech/` until the script or the voice changes; a new take costs a few US cents. `speech.py` transcribes each take, rejects one with a missing word, and uses the word times to place the cuts and the subtitles.

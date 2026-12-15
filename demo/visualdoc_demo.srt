@@ -1,0 +1,119 @@
+1
+00:00:00,300 --> 00:00:03,020
+Financial reports can be hard to search,
+
+2
+00:00:03,020 --> 00:00:05,300
+especially when the figure you need sits in a table,
+
+3
+00:00:05,300 --> 00:00:08,020
+or is spread across several pages.
+
+4
+00:00:08,500 --> 00:00:10,960
+So we built VisualDoc.
+
+5
+00:00:11,560 --> 00:00:14,180
+Let's take Mattel's 2024 earnings release,
+
+6
+00:00:14,180 --> 00:00:17,160
+and ask about fourth-quarter net sales.
+
+7
+00:00:17,460 --> 00:00:18,480
+We get an answer,
+
+8
+00:00:18,480 --> 00:00:20,680
+and one click shows us exactly where
+
+9
+00:00:20,680 --> 00:00:22,700
+that figure appears in the report.
+
+10
+00:00:23,500 --> 00:00:26,580
+We can follow up without repeating the context.
+
+11
+00:00:26,660 --> 00:00:29,460
+And because it reads the page as an image,
+
+12
+00:00:29,460 --> 00:00:31,900
+it can pick a figure out of a table.
+
+13
+00:00:32,700 --> 00:00:35,180
+For harder questions, there's Deep Analysis.
+
+14
+00:00:35,580 --> 00:00:39,200
+Here, we ask what share of annual sales came from North America.
+
+15
+00:00:39,760 --> 00:00:43,380
+It finds two figures on different pages, uses a calculator,
+
+16
+00:00:43,380 --> 00:00:48,140
+and gives us 58.89 percent, along with both sources.
+
+17
+00:00:51,040 --> 00:00:53,680
+This report doesn't give a year-end share price.
+
+18
+00:00:53,680 --> 00:00:57,460
+So instead of guessing, VisualDoc says it couldn't find one.
+
+19
+00:00:57,860 --> 00:01:00,580
+Behind the scenes, we retrieve the relevant pages,
+
+20
+00:01:00,580 --> 00:01:02,460
+a vision-language model reads them,
+
+21
+00:01:02,460 --> 00:01:04,880
+and we check its quotes against the report.
+
+22
+00:01:05,180 --> 00:01:07,520
+We also tested our choices.
+
+23
+00:01:07,920 --> 00:01:10,640
+On a public benchmark, searching page images instead of
+
+24
+00:01:10,640 --> 00:01:14,700
+extracted text improved accuracy by almost twelve points.
+
+25
+00:01:14,860 --> 00:01:18,420
+Then, on sixty questions about financial reports,
+
+26
+00:01:18,520 --> 00:01:22,860
+Deep Analysis got 42 right, against 29 for Quick Answer.
+
+27
+00:01:23,140 --> 00:01:27,040
+It was also about three times slower, so we made it optional.
+
+28
+00:01:27,440 --> 00:01:29,000
+We're still working on combining evidence
+
+29
+00:01:29,000 --> 00:01:31,220
+from several pages more reliably.
+
+30
+00:01:31,660 --> 00:01:33,260
+And that's VisualDoc.
