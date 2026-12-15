@@ -1,48 +1,135 @@
-# VisualDoc AI
+# VisualDoc
 
-Ask questions about a financial report and check every answer against the page it came from. VisualDoc reads the pages as images, so tables, charts and scanned pages keep their layout. Each answer cites its pages; a click opens the page with the supporting quote highlighted. When the pages it read do not contain the answer, it says so.
+VisualDoc answers questions about financial reports and shows where each answer comes from. Ask a question in plain language, get a short answer, and click its source to see the passage highlighted on the page.
 
-![VisualDoc with Mattel's Q4 2024 earnings release open: document list, conversation with suggested questions, and the page viewer](docs/demo_offline.png)
+[![VisualDoc answering a question about Mattel's 2024 results: the answer with its calculation on the left, the highlighted table row in the report on the right](docs/assets/images/visualdoc_interface.png)](docs/assets/images/visualdoc_interface.png)
 
-**Start here:** [project brief](docs/project_brief.md) (half a page) · [demo guide and script](docs/demo.md) · [demo video build](docs/demo_video.md) · [research report](docs/research_report.md)
+## Demo
+
+The screenshot shows a real answer from the running application. It took North American sales from page 19 of an earnings release and total sales from page 5, then calculated the share.
+
+More views: [a figure read from a table](docs/assets/images/visualdoc_citations.png) · [a calculation across pages](docs/assets/images/visualdoc_deep_analysis.png). The 96-second demo video is built from the same recording: [script, subtitles and how to rebuild it](demo/README.md).
+
+## Why VisualDoc?
+
+The figures that matter in a financial report sit in tables, charts and sometimes scanned pages. Text extraction often breaks that layout, and a number moved to the next column is a different year. An answer is also hard to trust when you cannot see where it came from.
+
+So VisualDoc reads the pages as images, as a person would, and links each answer to its pages.
 
 ## What it does
 
-- **Quick answer** retrieves the four most relevant pages and has a vision-language model read their images once. This is the evaluated baseline, B1.
-- **Deep analysis** is a bounded agent. It searches, reads more pages, zooms into regions and hands figures to a deterministic calculator, so the model never does the arithmetic.
-- **Conversation.** Follow-up questions such as "and how did that compare with 2023?" are rewritten into a standalone question before search. Answers are worded in plain language, and a reply is withheld, in favour of the verified answer, when rule checks find a figure absent from the evidence, no page citation, or a verified figure dropped, negated, or given another sign, year or financial measure. Segment, basis and an unstated direction are not checked. *This layer is new and product-facing; it is tested, not benchmarked.*
-- **Evidence first.** Citations are checked against the pages read, and quotes against the page text. The viewer highlights quotes that can be located. Optional technical details show retrieval scores, tool traces, model identity and cost for each answer.
+- **Quick answer** finds the four most relevant pages and reads them once.
+- **Deep Analysis** can search again, open more pages, zoom in and use a calculator. It is slower, and made for questions that need several figures.
+- **Follow-up questions** work without repeating the context.
+- **Sources** open on the cited page, with the supporting passage highlighted when it can be located.
+- **Missing information** is reported as not found. This works often, not always: see [Results](#results).
 
-## Run it
+## How it works
 
-On an Apple-silicon Mac (8 GB is enough), with Python 3.12, from a clone outside iCloud Drive. [Full Mac setup](docs/local_mac.md)
-
-```bash
-python3.12 -m venv .venv
-.venv/bin/python -m pip install -c requirements/lock-2026-11-26.txt -e ".[llm,dev]" -r requirements/local.txt
-VISUALDOC_LIVE=0 scripts/run_demo.sh      # offline: documents, search and viewer; no answers
+```mermaid
+flowchart LR
+    A[PDF and question] --> B[Find the<br/>relevant pages]
+    B --> C[A vision-language model<br/>reads the page images]
+    C --> D[Check quotes and<br/>figures against the pages]
+    D --> E[Answer with<br/>page citations]
+    C -. Deep Analysis .-> B
 ```
 
-Open <http://127.0.0.1:8501>. For answers, export an OpenAI API key and start live mode. The key is read from the environment only. The server enforces a spend ceiling (`VISUALDOC_SESSION_CEILING_USD`, default USD 1.00).
+Pages are found by visual search, which compares the question with an image of each page, or by keyword search when there is no GPU. The model's answer must name its pages and quote them. The application then looks for those quotes on the pages and shows the result. Calculations are done in code, not by the model. [Architecture](docs/architecture.md)
+
+## Results
+
+| Evaluation | Compared | Result |
+|---|---|---|
+| **Public benchmark**, many document types (MMLongBench-Doc, 674 questions on 110 documents not used in development) | Keyword search, then visual search, with the same reader | Accuracy **30.9% → 42.7%** (+11.9 points) |
+| **Financial reports** (60 questions on 5 company filings not used in development) | Quick answer, then Deep Analysis | Correct answers **29 → 42 of 60** · Median time **1.79 s → 5.13 s** |
+
+These are two separate tests and their numbers should not be compared. Some caution is needed:
+
+- On the benchmark's 77 questions from financial reports, visual search gained only 2.6 points.
+- The 60 financial questions were written by an AI model inside the project, not by an outside expert.
+- Both tests used visual search on a GPU. The laptop version uses keyword search.
+- When the benchmark document held no answer, the system said so in 61% of cases (120 of 198).
+
+Every number can be recomputed from stored model replies. [Full evaluation, with two more financial benchmarks](docs/evaluation.md)
+
+## What we learned
+
+- **Finding the right page matters as much as reading it.** Better search gave the largest gain we measured.
+- **More steps are not always better.** Extracting facts page by page before answering took correct answers from 38 down to 31 of 102. Adding extracted text to the images, and reading more pages, did not help either.
+- **An agent is a trade-off.** It finds more evidence, but it is slower and sometimes loses an answer the simple reader had right. So it is an option, not the default.
+- **A citation is not proof.** The most common error on financial reports is a real number from the wrong year. The checks cannot catch it. A person looking at the highlighted page can.
+
+[Why we made each choice](docs/methodology.md)
+
+## Getting started
+
+You need Python 3.12, git and about 1 GB of disk. These steps were tested on an Apple-silicon Mac with 8 GB of memory. Linux with a GPU has its [own guide](docs/ssp_cloud.md). Windows has not been tested.
 
 ```bash
-export OPENAI_API_KEY="$(security find-generic-password -a "$USER" -s visualdoc-openai -w)"
+git clone https://github.com/ROUSenghak/Multimodal-Document-Intelligence.git
+cd Multimodal-Document-Intelligence
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -c requirements/lock-2026-11-26.txt -e ".[llm,dev]" -r requirements/local.txt
+```
+
+Keep the full history (no `--depth 1`): the launcher extracts the evaluated version of the application from it.
+
+**Run it.** Answers come from the OpenAI API, which is paid: in our runs, a fraction of a US cent for a quick answer and about two cents for Deep Analysis. The server stops at a spending limit, USD 1.00 by default.
+
+```bash
+export OPENAI_API_KEY="your-key"
 VISUALDOC_LIVE=1 scripts/run_demo.sh
 ```
 
-The sample filings are fetched by one documented command. Otherwise, upload any PDF up to 50 MB and 200 pages. On a laptop, pages are found by keyword search (BM25). Visual retrieval with ColQwen2, the configuration that was evaluated, needs the GPU environment ([Onyxia setup](docs/ssp_cloud.md)) or an optional 6 GB install. The launcher always serves the selected backend, v1.3.1 (commit `7cd1d0f`), with the current interface on top.
+Open <http://127.0.0.1:8501>, upload `resources/demo/harbor_demo.pdf` (a fictional five-page report) or any English PDF up to 200 pages, and ask a question. To use the public filings from the demo, [download them with one command](docs/local_mac.md#3-configure-optional).
 
-## What the experiments support
+**Without a key**, `VISUALDOC_LIVE=0 scripts/run_demo.sh` opens documents and finds pages, but does not answer.
 
-| Evidence | Finding | Consequence |
-|---|---|---|
-| MMLongBench-Doc, 674 held-out questions, frozen protocol | Visual retrieval beat keyword retrieval by 11.9 points with the same reader (103 answers fixed, 23 broken). B1's accuracy was 42.7%. | Read page images found by a visual retriever. Retrieval remains the main limit. |
-| Negative results in development | Extract-then-answer lost 7 points. A stronger open model, adding OCR text, and adaptive page counts did not help. | Kept the one-pass reader. |
-| Five independent filings, 60 questions | B1 29/60, agent 42/60 (13 fixed, 0 broken). Median latency 1.79 s and 5.13 s. | Offer both. The agent is slower, and the question set is small and was drafted inside the project by an AI model. |
-| Fiscal-period development, 15 at-risk items | Giving the reader the filing's own fiscal-year definition took the agent from 6/15 to 11/15; the 51 control questions moved from 46/51 to 45/51 for the agent. | Supply the definition when the filing has one. A cited number can still come from the wrong year. |
+**Run the tests.** They need no key and no network:
 
-The notebooks keep negative results, scoring rules, costs and uncertainty. A citation check confirms page membership, not correctness: read the cited evidence. [Method and architecture](docs/architecture.md) · [Performance](docs/performance.md)
+```bash
+env -u OPENAI_API_KEY HF_HUB_OFFLINE=1 .venv/bin/python -m pytest -q
+```
 
-## Repository
+| Optional part | What it needs |
+|---|---|
+| Visual search | A CUDA GPU, or about 6 GB of disk and 20 minutes per 100 pages on an Apple-silicon Mac |
+| Research notebooks | `requirements.txt`, and for some steps benchmark PDFs or cached files that are not in Git ([reproduction](docs/reproducibility.md)) |
 
-`src/visualdoc/` holds the application: the evaluated pipeline modules, the agent and calculator, `conversation.py` (follow-ups and replies) and `streamlit_app.py` (the interface). `notebooks/00`–`16` record the experiments in order. Specifications are in `experiments/specs/`, checksum-protected results in `experiments/frozen/`, and local runs in `experiments/runs/`. Run the tests offline with `env -u OPENAI_API_KEY VISUALDOC_LIVE=0 HF_HUB_OFFLINE=1 .venv/bin/python -m pytest -q`. [Reproduction](docs/reproducibility.md) · [Validation and handoff](FINALIZATION.md) · [Data and software notices](THIRD_PARTY_NOTICES.md)
+## Repository structure
+
+```text
+src/visualdoc/    the application
+scripts/          launcher
+notebooks/        the experiments, in order, with their saved results
+experiments/      protocols, frozen results and checksums
+docs/             architecture, methodology, evaluation, setup
+demo/             video script, recorder and build
+tests/            automated tests; tests/browser/ drives the interface
+data/, resources/ sample documents, benchmark questions, OCR model
+archive/          earlier prototypes and course exercises, kept for reference
+```
+
+## Limitations and future work
+
+- Answers that need several pages are the weakest point: accuracy on the benchmark falls from 54% when one page is enough to 13% when four or more are needed.
+- It can pick the right row and the wrong year. Check the highlighted page before using a figure.
+- It handles one English document at a time. Accuracy on scanned financial reports has not been measured.
+- Live answers send the question and the selected pages to OpenAI. Do not use confidential documents.
+
+Next, we would collect financial questions written by people outside the project, then work on finding all the pages an answer needs.
+
+## Documentation
+
+- [Architecture](docs/architecture.md): how the parts fit, and what the checks can and cannot guarantee
+- [Methodology](docs/methodology.md): why each choice was made, including what failed
+- [Evaluation](docs/evaluation.md): results, trade-offs and limitations
+- [Notebooks](notebooks/README.md): the experiments one by one
+- [Research report](docs/research_report.md): the complete technical account
+- [Setup on a Mac](docs/local_mac.md) · [Setup on a GPU server](docs/ssp_cloud.md) · [Reproduction](docs/reproducibility.md) · [Performance](docs/performance.md)
+- [Third-party material](THIRD_PARTY_NOTICES.md) · [Project history](docs/history/README.md)
+
+## Author
+
+Senghak ROU, ENSAE Paris — Institut Polytechnique de Paris
