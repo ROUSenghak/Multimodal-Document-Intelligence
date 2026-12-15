@@ -8,11 +8,11 @@ VISUALDOC_LIVE=0 scripts/run_demo.sh
 
 Open `http://127.0.0.1:8501` on the server or forward port 8501 to your browser. The launcher prints the VS Code proxy URL when provided by Onyxia. Loopback was browser-tested. An authenticated remote proxy must forward the Streamlit WebSocket and file-upload request. Set `PORT` to change the port.
 
-Use the existing Python 3.12 GPU environment. The launcher reads the exact backend from local Git object `7cd1d0fa772ac496436d09d8c3fadfc35c6c0f44`, preserving the separate candidate used in notebook 16. A shallow checkout must include this revision. The current Streamlit view runs on this backend and uses the project data and OCR resources in place. The GPU profile requires the local ColQwen2 checkpoint and `cuda-torch2.14` encoder condition for new visual indexes. [Environment setup](ssp_cloud.md)
+Use the existing Python 3.12 GPU environment. The launcher reads the exact backend from local Git object `7cd1d0fa772ac496436d09d8c3fadfc35c6c0f44`, preserving the separate candidate used in notebook 16. A shallow checkout must include this revision. The current Streamlit view runs on this backend and uses the project data and OCR resources in place. The GPU profile requires the local ColQwen2 checkpoint and `cuda-torch2.14` encoder condition for new visual indexes. [Environment setup](../ssp_cloud.md)
 
 ## A five-minute walkthrough
 
-1. Choose **Upload a PDF** and upload [the five-page Harbor Works filing](../resources/demo/harbor_demo.pdf). It is a fictional document supplied for demonstrations. Confirm its filename, five pages and one OCR page.
+1. Choose **Upload a PDF** and upload [the five-page Harbor Works filing](../../resources/demo/harbor_demo.pdf). It is a fictional document supplied for demonstrations. Confirm its filename, five pages and one OCR page.
 2. Select **Build visual index** once. Wait for **Visual page index ready**. BM25 is available immediately. If GPU memory is occupied, the page displays the indexing failure and keyword search continues. Release the other GPU process and retry. A cached index becomes available immediately on a later upload of the same bytes.
 3. Use **Quick answer** (B1) for reading and **Deep analysis** (the agent) for calculations. With **Conversational replies** on (Settings, the default), a follow-up such as "and in 2024?" is rewritten into a standalone question before retrieval; switch it off to send each question as typed, as evaluated. Click a page button to open its image in the viewer. Use zoom to inspect the two year columns or the scanned chart.
 4. Offline mode runs real document processing and retrieval. Each answer says **Offline mode: no answer generated**. Page buttons show what the reader would receive. The offline agent performs scripted reader steps and reports zero model calls. For an example with an actual previously recorded paid answer, use [the historical Mattel calculation and its source page](demo_replay.md).
@@ -26,7 +26,7 @@ Use the existing Python 3.12 GPU environment. The launcher reads the exact backe
 | What percentage of FY 2025 revenue was spent on capital equipment? | Agent | CAD 12 million spent, p. 4, divided by CAD 120 million revenue, p. 2, gives 10%. Inspect both operands and how the formula expresses its unit. |
 | What was Harbor Works' share price on December 31, 2025? | Direct | The filing omits this price. A live answer should communicate insufficient evidence. No live abstention was measured on this fixture. |
 
-The expected values above were read from the demonstration PDF. They are presenter checks. Live model outputs on these questions remain untested. For independent public filings, the sample selector includes Starbucks, Tractor Supply and Mattel when installed locally. [Filing manifest](../data/external/independent_filings/manifest.json)
+The expected values above were read from the demonstration PDF. They are presenter checks. Live model outputs on these questions remain untested. For independent public filings, the sample selector includes Starbucks, Tractor Supply and Mattel when installed locally. [Filing manifest](../../data/external/independent_filings/manifest.json)
 
 ## With an authorized live reader
 
@@ -49,7 +49,7 @@ scripts/run_demo.sh ask resources/demo/harbor_demo.pdf \
 
 The same launcher selects the CLI backend. The example uses BM25 when the default CLI data directory has no compatible index. To use the demo's cached CUDA index and allow query encoding, place `--data-dir data/cache/demo` before `ask`, then add `--device cuda --encoder-condition cuda-torch2.14 --load-encoder` after the question. Add `--agent` for the optional tool loop. Live CLI requests require the explicit `--live` flag.
 
-The UI stores uploads, page text, visual indexes, reply caches and run logs under `data/cache/demo/`. `VISUALDOC_DEMO_DATA_DIR` can select an isolated folder. A PDF content hash separates documents, a text-policy hash qualifies the OCR cache, and the visual index records model, revision, render profile and encoder condition. Chat histories are keyed by document hash. Treat local cache directories as document data. They include question, answer and evidence content. [Architecture](architecture.md)
+The UI stores uploads, page text, visual indexes, reply caches and run logs under `data/cache/demo/`. `VISUALDOC_DEMO_DATA_DIR` can select an isolated folder. A PDF content hash separates documents, a text-policy hash qualifies the OCR cache, and the visual index records model, revision, render profile and encoder condition. Chat histories are keyed by document hash. Treat local cache directories as document data. They include question, answer and evidence content. [Architecture](../architecture.md)
 
 ## Validation on the Onyxia instance
 
@@ -59,4 +59,4 @@ Upload took 0.41 s. Indexing initially failed with a visible CUDA out-of-memory 
 
 Two scripted reader episodes separately exercised the actual v1.3.1 calculator, the uploaded document, its extracted text and citation checks. The registered change calculation returned 20 percent with p. 2. The two-page expression returned the numerical value 10 with pp. 2 and 4. The expression's unit field said “ratio” after multiplication by 100. Check the formula when interpreting free-expression units. No model selected these operands. The Streamlit AppTest suite passed 32 cases in 40.79 s against the selected backend, including invalid upload, cross-document isolation, cached replies, an insufficient-evidence reply, API failure, timeout and a calculation. Model replies there are mocked or placeholders.
 
-The browser screenshot, per-question timing and displayed pages from this run are locally retained under `experiments/runs/demo_validation/`. The PDF, launch command and exact questions above can be used to repeat the checks. [Project validation status](../FINALIZATION.md)
+The browser screenshot, per-question timing and displayed pages from this run are locally retained under `experiments/runs/demo_validation/`. The PDF, launch command and exact questions above can be used to repeat the checks. [Project validation status](FINALIZATION.md)

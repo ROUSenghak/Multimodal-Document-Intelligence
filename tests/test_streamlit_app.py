@@ -91,8 +91,8 @@ def test_sample_loads_with_card_index_status_and_suggestions_that_ask(tmp_path, 
     at = start(B1App(data_dir=tmp_path / "data"), samples)
     no_exception(at)
     assert "**report.pdf**" not in texts(at.sidebar.markdown)  # the selectbox already names a sample
-    assert "5 pages · digital text" in texts(at.caption)
-    assert ":orange[●] Page search: keywords (BM25). Visual search unavailable: no visual index yet" in texts(at.sidebar.caption)
+    assert "5 pages" in texts(at.caption)
+    assert ":orange[●] Page search: keywords. Visual search is unavailable: no visual index yet" in texts(at.sidebar.caption)
     suggestions = [b for b in at.button if b.key and b.key.startswith("suggest-")]
     assert [b.label for b in suggestions] == samples["Report"][1]
     suggestions[0].click()
@@ -104,10 +104,10 @@ def test_sample_loads_with_card_index_status_and_suggestions_that_ask(tmp_path, 
 
 def test_offline_placeholder_is_labelled_and_never_looks_like_an_answer(tmp_path, samples):
     """Offline: st.info 'no answer generated', no st.success, no 'found on the page' evidence lines, no cost."""
-    at = ask(start(B1App(data_dir=tmp_path / "data"), samples), "How much did revenue grow?")
+    at = ask(start(B1App(data_dir=tmp_path / "data"), samples, research=True), "How much did revenue grow?")
     no_exception(at)
     assert any("Offline mode: no answer generated" in text for text in texts(at.info)) and not at.success
-    assert not any("found on the page" in text or "not found verbatim" in text for text in texts(at.markdown))
+    assert not any("found on the page" in text or "not found word for word" in text for text in texts(at.markdown))
     assert any("no cost (offline)" in text for text in texts(at.caption))
     assert "Pages it would read" in texts(at.caption) and "Sources" not in texts(at.caption)
     assert at.session_state["view_marks"] == {}  # a placeholder quote is never highlighted
@@ -135,16 +135,16 @@ def test_live_answer_cites_pages_drives_the_viewer_and_highlights(tmp_path, samp
     assert "four times; 495 million dollars" in texts(at.markdown)
     assert "Sources" in texts(at.caption)
     buttons = cite_buttons(at)
-    assert set(buttons) == {"p. 3", "p. 1"}
+    assert set(buttons) == {"Page 3", "Page 1"}
     assert at.session_state["view_page"] == 3
     assert at.session_state["view_marks"] == {3: [QUOTE_P3], 1: [QUOTE_P1]}
-    assert any("1 supporting quote located and highlighted" in text for text in texts(at.caption))
+    assert any("evidence highlighted" in text for text in texts(at.caption))
     assert sum("found on the page" in text for text in texts(at.markdown)) == 1  # both quotes in one block
-    buttons["p. 1"].click()
+    buttons["Page 1"].click()
     at.run()
     no_exception(at)
     assert at.session_state["view_page"] == 1
-    assert app.spent_usd > 0 and any("charged (upper bound)" in text for text in texts(at.caption))
+    assert app.spent_usd > 0
 
 
 def test_quote_not_on_the_page_says_so_and_is_not_highlighted(tmp_path, samples):
@@ -153,9 +153,10 @@ def test_quote_not_on_the_page_says_so_and_is_not_highlighted(tmp_path, samples)
                "evidence": [{"page": 1, "quote": "Turnover collapsed to twelve euros in Paris last spring."}]}
     at = ask(start(live_app(tmp_path, RecordingAPI(payload)), samples), "How much did revenue grow?")
     no_exception(at)
-    assert any("not found verbatim on the page" in text for text in texts(at.markdown))
+    assert any("not found word for word on the page" in text for text in texts(at.markdown))
     assert at.session_state["view_page"] == 1 and at.session_state["view_marks"] == {}
-    assert not any("highlighted on the page" in text for text in texts(at.caption))
+    assert not any("evidence highlighted" in text for text in texts(at.caption))
+    assert any("supporting quote was not found" in text for text in texts(at.caption))  # said without opening a panel
 
 
 def test_abstention_is_worded_as_such_without_sources(tmp_path, samples):
@@ -195,12 +196,59 @@ def test_agent_calculation_shows_unit_scale_and_two_citations(tmp_path, research
     ask(at, "What is long-term debt plus net income in FY2021?")
     no_exception(at)
     assert "11,699" in texts(at.markdown)
-    (calc,) = [text for text in texts(at.caption) if text.startswith("Calculated:")]
-    assert "11699 USD" in calc and "millions" in calc
-    assert set(cite_buttons(at)) == {"p. 2", "p. 3"}
-    assert any("2 model calls" in text for text in texts(at.caption))
+    (calc,) = [text for text in texts(at.markdown) if text.startswith("Long-term debt (")]
+    assert "**\\$6,692 million**" in calc and "6,692 \\+ 5,007 = **\\$11,699 million**" in calc
+    assert set(cite_buttons(at)) == {"Page 2", "Page 3"}
+    assert any("The model chose this formula" in text for text in texts(at.caption))
+    internals = [text for text in texts(at.caption) + texts(at.markdown)
+                 if re.search(r"model calls|charged|gpt-|debt \\\+ income", text)]
+    assert bool(internals) == research  # costs, calls, model names and variable names: technical details only
     if research:  # the trace tab lists the calculation with its operands
-        assert any("c1: expression = 11699 USD" in text for text in texts(at.markdown))
+        assert any("c1: expression = \\$11,699 million" in text for text in texts(at.markdown))
+
+
+def calc(formula, operands, result, unit="ratio", scale=None, mode="expression"):
+    return {"formula": formula, "result": result, "unit": unit, "scale": scale, "mode": mode, "operands": [
+        {"id": i, "label": i, "value": v, "unit": u, "scale": s, "period": "FY2024", "page": 1} for i, v, u, s in operands]}
+
+
+@pytest.mark.parametrize("record, expression, value", [
+    (calc("na / total * 100", [("na", "3,168.1", "USD", "millions"), ("total", "$5,380", "USD", "millions")], "58.89"),
+     "(3,168.1 / 5,380) × 100", "58.89%"),
+    (calc("a - b", [("a", "(1,234)", "USD", "thousands"), ("b", "56", "USD", "thousands")], "-1290", "USD", "thousands"),
+     "(−1,234) - 56", "−$1,290 thousand"),
+    (calc("a / b", [("a", "1.2", "USD", "billions"), ("b", "300", "shares", "millions")], "4", "USD per share"),
+     "$1.2 billion / 300 million shares", "$4 per share"),
+    (calc("net_income / revenue * 100", [("x", "5", "USD", "units"), ("y", "50", "USD", "units")], "10", "percent",
+          mode="metric"), "(net income / revenue) × 100", "10%"),
+], ids=["share", "negative", "mixed-scales", "named-metric"])
+def test_calculations_are_written_with_figures_not_variable_names(record, expression, value):
+    assert ui.calc_expression(record) == expression and ui.calc_value(record) == value
+
+
+@pytest.mark.parametrize("printed", ["$(45)", "$ (45)", "($45)", "(45)", "$-45", "-45", "−$45"])
+def test_a_negative_figure_keeps_its_sign(printed):
+    assert ui.amount(printed, "USD", "millions") == "−$45 million"
+
+
+def test_parentheses_are_added_only_around_a_quotient():
+    operands = [{"id": i, "value": v, "unit": "USD", "scale": "millions"} for i, v in (("b", "10"), ("c", "40"))]
+    record = {"mode": "expression", "operands": operands, "unit": "ratio", "result": "-24"}
+    assert ui.calc_expression({**record, "formula": "1 - b / c * 100"}) == "1 - 10 / 40 × 100"
+    assert ui.calc_expression({**record, "formula": "b / c * 100"}) == "(10 / 40) × 100"
+
+
+def test_a_quote_along_a_table_row_is_located(tmp_path):
+    """Cells of one row are separate text blocks: search_for misses the row, the row match finds it and nothing else."""
+    document = pymupdf.open()
+    page = document.new_page()
+    for y, cells in ((100, ["Net Sales", "$", "975.5", "$", "3,168.1"]), (120, ["Dolls", "$", "441.9", "$", "1,280.1"])):
+        for x, cell in zip((60, 200, 215, 300, 315), cells):
+            page.insert_text((x, y), cell, fontsize=9)
+    words = page.get_text("words")
+    (rect,) = ui.row_rects(words, "Net Sales $ 975.5  $ 3,168.1")
+    assert rect.x0 == pytest.approx(60, abs=1) and rect.x1 > 315 and 85 < rect.y0 < rect.y1 < 110
+    assert ui.row_rects(words, "Net Sales $ 975.5 $ 1,280.1") == []  # figures of two rows
 
 
 # --- failures and refusals -----------------------------------------------------------------------------
@@ -221,13 +269,13 @@ def test_b1_api_failure_is_an_error_turn_and_keeps_the_history(tmp_path, samples
         return RecordingAPI()(**request)
 
     app = live_app(tmp_path, create)
-    at = ask(ask(start(app, samples), "How much did revenue grow?"), "Where did the new factory open?")
+    at = ask(ask(start(app, samples, research=True), "How much did revenue grow?"), "Where did the new factory open?")
     no_exception(at)
     assert [t["question"] for t in thread(at)] == ["How much did revenue grow?", "Where did the new factory open?"]
     assert "495" in texts(at.markdown)  # the first answer is still shown
     (shown,) = texts(at.error)
     assert shown.startswith(says)
-    assert "cost upper bound" in shown and "stays charged" in shown
+    assert "charged" not in shown and any("cost upper bound" in t and "stays charged" in t for t in texts(at.caption))
     assert [b.label for b in at.button if b.key and b.key.startswith("retry-")] == ["Try again"]
     assert thread(at)[1]["charged"] > 0 and app.spent_usd > thread(at)[0]["answer"].charged_usd
 
@@ -237,7 +285,7 @@ def test_agent_api_failure_shows_the_b1_fallback(tmp_path, samples):
     app = live_app(tmp_path, AgentAPI([], fail_agent_at=1))
     at = ask(start(app, samples, workflow="agent"), "How much did revenue grow?")
     no_exception(at)
-    assert any("Quick answer replied instead" in text for text in texts(at.warning))
+    assert any("This is the quick answer instead" in text for text in texts(at.warning))
     assert "495" in texts(at.markdown)
 
 
@@ -252,15 +300,14 @@ def test_agent_and_fallback_both_failing_is_an_error(tmp_path, samples):
 
 
 def test_session_ceiling_refusal_is_an_error_turn(tmp_path, samples):
-    """A tiny session ceiling: 'Refused before any model call', no call sent, history kept."""
+    """A tiny session ceiling: a plain refusal without amounts, no call sent, history kept."""
     api = RecordingAPI()
     app = live_app(tmp_path, api, session_ceiling_usd=1e-6)
     at = ask(ask(start(app, samples), "How much did revenue grow?"), "Where did the new factory open?")
     no_exception(at)
     errors = texts(at.error)
-    assert len(errors) == 2 and all(e.startswith("Refused before any model call") for e in errors)
+    assert len(errors) == 2 and all("was not sent" in e and "$" not in e for e in errors)
     assert not api.requests and app.spent_usd == 0 and len(thread(at)) == 2
-    assert errors[0].lower().count("refused before any model call") == 1, f"APP DEFECT: repeated prefix: {errors[0]!r}"
 
 
 def latex_spans(at):
@@ -304,7 +351,7 @@ def test_upload_valid_and_invalid_pdfs(tmp_path):
     at.file_uploader(key="upload").set_value(("my report.pdf", make_pdf(tmp_path / "u.pdf", TOPICS[:2]).read_bytes(),
                                               "application/pdf")).run()
     no_exception(at)
-    assert "#### my report.pdf" in texts(at.markdown) and "2 pages · digital text" in texts(at.caption)
+    assert "#### my report.pdf" in texts(at.markdown) and "2 pages" in texts(at.caption)
     assert [b.label for b in at.sidebar.button if b.key.startswith("doc-up-")] == ["my report.pdf"]
     assert not [b for b in at.button if b.key and b.key.startswith("suggest-")]
     at.file_uploader(key="upload").set_value(("page.pdf", b"<html>", "application/pdf")).run()
@@ -462,7 +509,7 @@ def test_viewer_navigation_zoom_and_recentre_on_a_highlight(tmp_path, samples):
     no_exception(at)
     assert at.session_state["view_page"] == 3 and at.session_state["view_zoom"] == "200%"  # kept: a highlight to centre on
     assert (at.session_state["view_x"], at.session_state["view_y"]) != (50, 0)  # moved onto the quote
-    cite_buttons(at)["p. 3"].click()
+    cite_buttons(at)["Page 3"].click()
     at.run()
     no_exception(at)
     at.button(key="view_prev").click().run()
@@ -519,7 +566,7 @@ def test_a_repeated_live_question_is_a_cached_reply_without_charge(tmp_path, sam
     """The second identical question is served from the reply cache: no new request, no charge, and it says so."""
     api = RecordingAPI()
     app = live_app(tmp_path, api)
-    at = ask(start(app, samples), "How much did revenue grow?")
+    at = ask(start(app, samples, research=True), "How much did revenue grow?")
     spent = app.spent_usd
     ask(at, "How much did revenue grow?")
     no_exception(at)
@@ -558,4 +605,4 @@ def test_a_stopped_question_says_so_and_progress_is_provisional(tmp_path, pdf):
     job = {"workflow": "agent", "started": time.perf_counter(), "cancel": cancel,
            "steps": [{"call": 1, "action": "search_pages"}, {"call": 2, "action": "calculate"}]}
     text = ui.progress_text(job)
-    assert "searched the document" in text and "Stopping" in text and "495" not in text
+    assert "Searched the document, used the calculator" in text and "Stopping" in text and "495" not in text

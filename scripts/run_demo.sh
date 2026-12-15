@@ -22,7 +22,7 @@ venv=${VISUALDOC_VENV:-$([[ -d .venv-cu126 ]] && echo .venv-cu126 || echo .venv)
 echo "Financial application v1.3.1 (7cd1d0f), environment $venv" >&2
 # The product UI and its conversation layer sit on top of the pinned backend without changing its modules.
 cp src/visualdoc/streamlit_app.py src/visualdoc/conversation.py "$runtime/src/visualdoc/"
-if [[ ${1:-} == rehearse ]]; then  # one conversation through the UI's code path, printed (docs/demo.md)
+if [[ ${1:-} == rehearse ]]; then  # one conversation through the UI's code path, printed (demo/README.md)
   shift
   "$venv/bin/python" -m visualdoc.conversation "$@"
   exit

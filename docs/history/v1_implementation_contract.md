@@ -1,6 +1,6 @@
 # VisualDoc AI v1.0: implementation contract
 
-**Status:** approved scope (owner brief, 2026-11-27). It replaces §4–§6 of `docs/financial_application_assessment.md`, whose dataset and overlap findings (§1–§3) still apply. Progress is recorded in `docs/PROGRESS.md`.
+**Status:** approved scope (owner brief, 2026-11-27). It replaces §4–§6 of `docs/history/financial_application_assessment.md`, whose dataset and overlap findings (§1–§3) still apply. Progress is recorded in `docs/history/PROGRESS.md`.
 
 **Product:** a human-supervised assistant for financial documents.
 - Input: one English PDF of at most 200 pages. It may be digital, legible scanned or mixed.
@@ -131,12 +131,12 @@
 - **GPU blocked.**
   - The A100's driver (565) cannot run the pinned torch 2.15.0, which needs CUDA 13.
   - The CUDA 12 environment (`.venv-cu126`, torch 2.14.0) fails the encoder identity check by design.
-  - **Deployment indexes on the CPU:** 8 cores (the cgroup quota), at the speed measured in `docs/PROGRESS.md`.
+  - **Deployment indexes on the CPU:** 8 cores (the cgroup quota), at the speed measured in `docs/history/PROGRESS.md`.
   - A GPU requires a newer driver or an approved new encoder condition.
   - **Measured 2026-11-27:**
     - CPU: about 115 s per page.
     - A100 MIG slice, torch 2.14: about 0.7 s per page, but its parity gate against E5 **failed**: top-4 set equal for 81/118 questions, recall@4 0.736 vs 0.726.
-    - The opt-in condition `cuda-torch2.14` is implemented and recorded, and is not a validated substitute (`docs/PROGRESS.md`).
+    - The opt-in condition `cuda-torch2.14` is implemented and recorded, and is not a validated substitute (`docs/history/PROGRESS.md`).
 - **Paid API.** Live answers, agent runs and the evaluation need `OPENAI_API_KEY` and the owner's approval for each paid run.
 - **Downloads.** The FinanceBench PDFs (≤ 0.71 GB) and the TAT-DQA dev and test documents (330 MB) need approval.
 - **Scanned acceptance set.** Genuinely scanned financial pages require the owner: a print-and-scan of selected pages, or a public source of scanned filings with checked reuse terms.

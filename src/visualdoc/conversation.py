@@ -27,7 +27,7 @@ from typing import Any, Sequence
 
 from .answering import LUNA_PROFILE, NOT_ANSWERABLE, check_profiled_request
 
-CONVERSATION_VERSION = "chat-v1"
+CONVERSATION_VERSION = "chat-v1.1"  # v1.1: stricter check_reply (signs, years, measures, citations)
 HISTORY_TURNS = 3  # earlier exchanges given to either call
 HISTORY_CHARS = 800  # per earlier message
 PAGE_TEXT_CHARS = 6_000  # per cited page given to the reply call (the agent's extract_text cap)
@@ -198,7 +198,8 @@ def reply(app: Any, *, document_name: str, history: Sequence[tuple[str, str]], m
     if calculation:
         sources += [str(calculation.get("result")), str(calculation.get("formula") or ""),
                     *(str(o.get("value")) for o in calculation.get("operands", []))]
-    problems = check_reply(text, answer=answer, allowed_pages=pages, sources=sources)
+    problems = check_reply(text, answer=answer, allowed_pages=pages, sources=sources,
+                           asked=[message, question, json.dumps(calculation or {}, ensure_ascii=False)])
     return {"text": None if problems else text, "problems": problems, "cached": cached}
 
 
@@ -236,14 +237,82 @@ def _supported(value: Decimal, sources: set[Decimal]) -> bool:
     return False
 
 
-def check_reply(text: str, *, answer: Any, allowed_pages: Sequence[int], sources: Sequence[str]) -> list[str]:
-    """Why a reply cannot be shown (empty list: it can): uncited pages, figures absent from the evidence, a lost answer."""
+YEAR = re.compile(r"(?<![\d.,$])(?:19|20)\d{2}(?!\d|[.,]\d)")
+PERIOD_LABEL = re.compile(r"\b(?:Q[1-4]|H[12]|FY\s?'?\d{2,4})\b", re.IGNORECASE)
+_FIGURE = r"\d[\d,]*(?:\.\d+)?"
+# A figure written negative: a leading minus sign, or accounting parentheses, e.g. -3.2%, −$12, ($4.5).
+NEGATIVE = re.compile(rf"(?<![\w.,])[-−]\$?({_FIGURE})|\(\s?[-−]?\$?\s?({_FIGURE})\s?%?\s?\)")  # not a spaced range dash
+DOWN = re.compile(r"\b(?:decreas\w*|declin\w*|fell|fall\w*|drop\w*|lower|down|negative|reduc\w*|shr[aiu]nk\w*)\b", re.I)
+UP = re.compile(r"\b(?:increas\w*|grew|grow\w*|rose|rise[sn]?|rising|higher|up|gain\w*|improv\w*)\b", re.I)
+# shortcut: a fixed list of headline financial measures, enough to catch a swapped metric in the demo's filings;
+# synonyms (revenue vs net sales) are refused rather than equated. Upgrade with a reviewed glossary per filing.
+METRIC = re.compile(r"\b(?:adjusted\s+)?(?:diluted\s+)?(?:net\s+sales|gross\s+sales|gross\s+billings|revenues?|"
+                    r"gross\s+(?:profit|margin)|operating\s+(?:income|loss|margin|cash\s+flows?)|"
+                    r"net\s+(?:income|loss|earnings)|earnings\s+per\s+share|eps|ebitda|free\s+cash\s+flows?|"
+                    r"cash\s+flows?\s+from\s+operat\w+|cost\s+of\s+sales)\b", re.IGNORECASE)
+SENTENCE = re.compile(r"(?<=[.!?;])\s+|\n+")
+NEGATION = re.compile(r"\b(?:not|no|never|neither|nor)\b|n't\b", re.IGNORECASE)
+
+
+def _metrics(text: str) -> set[str]:
+    # "Adjusted gross margin" and "gross margin" stay different measures; plural, "diluted" and spacing do not.
+    terms = (re.sub(r"\s+", " ", term.lower()).replace("diluted ", "") for term in METRIC.findall(text))
+    return {re.sub(r"\b(revenue|flow)s\b", r"\1", term).replace("earnings per share", "eps") for term in terms}
+
+
+def _direction(text: str) -> str | None:
+    down, up = bool(DOWN.search(text)), bool(UP.search(text))
+    return "down" if down and not up else "up" if up and not down else None
+
+
+def _negatives(text: str) -> set[Decimal]:
+    return numbers(" ".join(a or b for a, b in NEGATIVE.findall(text)))
+
+
+def _years_by_figure(text: str, figures: set[Decimal]) -> dict[Decimal, set[int]]:
+    """For each figure written in ``text``, the nearest year in its clause, else in its sentence."""
+    # shortcut: proximity, not syntax; "compared with 2023, sales rose to X" pairs X with 2023 and is refused.
+    out: dict[Decimal, set[int]] = {}
+    for sentence in SENTENCE.split(text):
+        years = [(m.start(), int(m.group())) for m in YEAR.finditer(sentence)]
+        clauses = [(m.start(), m.end()) for m in re.finditer(r"[^,]+", sentence)]
+        for match in NUMBER.finditer(sentence) if years else ():
+            start, end = next(c for c in clauses if c[0] <= match.start() < c[1])
+            near = [year for year in years if start <= year[0] < end] or years
+            nearest = min(near, key=lambda year: abs(year[0] - match.start()))[1]
+            for value in numbers(match.group()):
+                for figure in figures:
+                    if _supported(value, {figure}):
+                        out.setdefault(figure, set()).add(nearest)
+    return out
+
+
+def _key_figures(answer_text: str) -> set[Decimal]:
+    """The figures that are the answer: its numbers without years and period labels (Q4, FY24), else all of them."""
+    return numbers(PERIOD_LABEL.sub(" ", YEAR.sub(" ", answer_text))) or numbers(answer_text)
+
+
+def check_reply(text: str, *, answer: Any, allowed_pages: Sequence[int], sources: Sequence[str],
+                asked: Sequence[str] = ()) -> list[str]:
+    """Why a reply cannot be shown (empty list: it can).
+
+    Refused: no citation or a page not cited by the reader, figures or scale words absent from the evidence, a link,
+    a verified figure left out, and, in the sentences that state it, a negation, a changed sign or direction, another
+    year than the answer gives it (or, when it gives none, than the question names), or a financial measure that
+    neither the verified answer nor the question (``asked``: the message, standalone question, calculation) names.
+    These are rules, not understanding. Unchecked: the segment or region, the basis (as reported or constant
+    currency), quarter versus year, a direction the verified answer does not state, and two figures swapped within
+    one clause. The check compares the reply with the reader's verified answer: it cannot tell whether that answer
+    is right.
+    """
     problems = []
     if len(text) > MAX_REPLY_CHARS:
         problems.append("the reply is too long")
     cited = {int(page) for match in PAGE_CITATION.finditer(text) for page in re.findall(r"\d+", match.group(1))}
     if cited - set(allowed_pages):
         problems.append(f"it cites pages that support no part of the answer: {sorted(cited - set(allowed_pages))}")
+    if allowed_pages and not cited and answer != NOT_ANSWERABLE:
+        problems.append("it cites no page")
     body = PAGE_CITATION.sub(" ", text)
     known = set().union(*(numbers(source) for source in sources)) if sources else set()
     shown = numbers(body)
@@ -256,11 +325,38 @@ def check_reply(text: str, *, answer: Any, allowed_pages: Sequence[int], sources
         problems.append("scale words not in the evidence: " + ", ".join(new_scales))
     if LINK.search(text):
         problems.append("it contains a link")
-    expected = numbers(json.dumps(answer, ensure_ascii=False))
-    # shortcut: one verified figure must appear; a reply may leave out e.g. the year. Upgrade if replies drop values.
-    if expected and answer != NOT_ANSWERABLE and not any(_supported(figure, {value})
-                                                         for value in expected for figure in shown):
-        problems.append("the verified figure is missing: " + ", ".join(format(v, "f") for v in sorted(expected)[:5]))
+    answer_text = json.dumps(answer, ensure_ascii=False)
+    expected = _key_figures(answer_text)
+    if not expected or answer == NOT_ANSWERABLE:
+        return problems
+    # Every figure of the verified answer must appear (rounded decimals allowed); a year alone does not count.
+    missing = sorted(value for value in expected if not any(_supported(figure, {value}) for figure in shown))
+    if missing:
+        problems.append("the verified figure is missing: " + ", ".join(format(v, "f") for v in missing[:5]))
+        return problems
+    # The sentences that state the verified figure: they must keep its sign, period and measure.
+    stating = " ".join(s for s in SENTENCE.split(body)
+                       if any(_supported(figure, {value}) for figure in numbers(s) for value in expected))
+    answer_negative, reply_negative = bool(_negatives(answer_text) & expected), bool(_negatives(stating) & expected)
+    answer_direction, reply_direction = _direction(answer_text), _direction(stating)
+    if answer_negative and not reply_negative and reply_direction != "down":
+        problems.append("the verified figure is negative but the reply drops the sign")
+    elif reply_negative and not answer_negative and answer_direction != "down":
+        problems.append("the reply makes the verified figure negative")
+    elif answer_direction and reply_direction and answer_direction != reply_direction:
+        problems.append(f"the reply reverses the direction of the change ({answer_direction} in the verified answer)")
+    if NEGATION.search(stating) and not NEGATION.search(answer_text):
+        problems.append("it negates the verified answer")
+    context = " ".join([answer_text, *asked])
+    # Each verified figure keeps the year the answer gives it, else a year the question or answer names.
+    answer_years, named = _years_by_figure(answer_text, expected), {int(y) for y in YEAR.findall(context)}
+    wrong = sorted(f"{format(figure, 'f')} to {year}" for figure, years in _years_by_figure(body, expected).items()
+                   for year in years - (answer_years.get(figure) or named))
+    if wrong:
+        problems.append("it attaches a verified figure to another year: " + ", ".join(wrong[:5]))
+    allowed_metrics = _metrics(context)
+    if allowed_metrics and _metrics(stating) - allowed_metrics:
+        problems.append("it names a different financial measure: " + ", ".join(sorted(_metrics(stating) - allowed_metrics)))
     return problems
 
 

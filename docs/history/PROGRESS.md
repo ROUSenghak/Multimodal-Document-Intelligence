@@ -1,6 +1,6 @@
 # Project progress log
 
-For the December 2 financial consolidation, selected demo version and current validation evidence, see the [finalization handoff](../FINALIZATION.md). The entries below record earlier checkpoints.
+For the December 2 financial consolidation, selected demo version and current validation evidence, see the [finalization handoff](FINALIZATION.md). The entries below record earlier checkpoints.
 
 The single place that records what is done, what is running, what each decision rests on, what has been spent, and what is still open. Newest entries first within each section. Dates are UTC+1.
 
@@ -8,7 +8,7 @@ The single place that records what is done, what is running, what each decision 
 
 | Milestone | State | Evidence |
 |---|---|---|
-| E0–E8 and validated baseline B1 | **done, frozen** | `docs/validated_baseline_b1.md`, `experiments/frozen/*` |
+| E0–E8 and validated baseline B1 | **done, frozen** | `docs/history/validated_baseline_b1.md`, `experiments/frozen/*` |
 | E9 pre-registration | **done** | `experiments/specs/e9_adaptive_evidence_v1.json`, commit `7f41eea` (before any analysis) |
 | E9 Stage 0 (offline trigger selection, $0) | **passed**; independently audited (reproduced ≤ 5e-7) | `experiments/frozen/e9_stage0/` (commit `a30bb29`) |
 | E9 Stage 1 smoke (6 calls) | **passed** all 7 gates, $0.004592 | `experiments/frozen/e9/smoke_*` |
@@ -30,7 +30,7 @@ The single place that records what is done, what is running, what each decision 
   - **Guard.** The reply is shown only if its figures occur in the evidence and its page citations are cited pages. Otherwise the verified answer is shown as given.
   - **Unchanged.** The readers, prompts, schemas, checks and the pinned backend `7cd1d0f`.
   - **Spend.** Both calls are charged to the app ledger and cached.
-  - **Tests.** Unit and mocked-API tests only; live behaviour is checked by `scripts/run_demo.sh rehearse` ([demo guide](demo.md)). No paid call was made in this session.
+  - **Tests.** Unit and mocked-API tests only; live behaviour is checked by `scripts/run_demo.sh rehearse` ([demo guide](../../demo/README.md)). No paid call was made in this session.
 - **Launcher.** It runs Streamlit with `python -m streamlit`. The `.venv/bin/streamlit` script kept the shebang of the folder where the environment was created and failed after the checkout moved.
 
 ### 2026-11-30 — v1.0 financial evaluation: FinanceBench labelled (deviation D4)
@@ -156,7 +156,7 @@ The single place that records what is done, what is running, what each decision 
 
 ### 2026-11-27 — v1.0: offline implementation of the financial assistant (no paid call)
 
-- **Scope (owner brief).** The product is a human-supervised assistant for English financial documents of up to 200 pages: digital, legible scanned or mixed. B1 stays the unchanged default. An optional bounded agent adds six tools: search, read, page text, region zoom, a deterministic calculator and finish. Contract: `docs/v1_implementation_contract.md`; it replaces §4–6 of `docs/financial_application_assessment.md`.
+- **Scope (owner brief).** The product is a human-supervised assistant for English financial documents of up to 200 pages: digital, legible scanned or mixed. B1 stays the unchanged default. An optional bounded agent adds six tools: search, read, page text, region zoom, a deterministic calculator and finish. Contract: `docs/history/v1_implementation_contract.md`; it replaces §4–6 of `docs/history/financial_application_assessment.md`.
 - **Built.**
   - `src/visualdoc/{agent,tools,calculator}.py`, new.
   - `app.py`: agent mode, background index jobs, zoom crops, B1 fallback on an API error, one PyMuPDF lock.
@@ -208,7 +208,7 @@ The single place that records what is done, what is running, what each decision 
 
 ### 2026-11-27 — E10: an agentic reader (search, read, finish), development data
 
-- **Why.** B1 answers 40/62 questions when its top 4 pages hold all the evidence, and 4/39 when they do not. Deeper reading of the same ranking (E9) can complete only 8 of the 39. A reader that writes new queries targets the other 31. Design and reasoning: `docs/e10_agentic_reader_proposal.md`.
+- **Why.** B1 answers 40/62 questions when its top 4 pages hold all the evidence, and 4/39 when they do not. Deeper reading of the same ranking (E9) can complete only 8 of the 39. A reader that writes new queries targets the other 31. Design and reasoning: `docs/history/e10_agentic_reader_proposal.md`.
 - **Encoder on the Datalab CPU** (new condition). The weights were downloaded at the pinned revision (sha `2f6dbf32…` equals E5's). CPU query embeddings are not bitwise equal to E5's MPS ones (0/175, max |Δ| 0.12 in bf16). The pre-registered parity gate passed: top-4 set equal for 113/118 questions, recall@4 0.723 vs 0.726.
 - **Two Datalab facts found.**
   - The container's CPU quota is 8 cores, although `nproc` says 256. 32–64 torch threads throttle: 12–19 s per query instead of 1.6 s.

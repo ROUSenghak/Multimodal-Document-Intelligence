@@ -22,4 +22,4 @@ To inspect the original record and verify its integrity from the repository root
 jq -c 'select(.event == "cell" and .n == 30)' experiments/frozen/fiscal_dev_v1/run.jsonl
 ```
 
-[Recorded execution](../experiments/frozen/fiscal_dev_v1/README.md) · [Filing source and digest](../data/external/fiscal_dev/manifest.json) · [Live and offline demo guide](application.md)
+[Recorded execution](../../experiments/frozen/fiscal_dev_v1/README.md) · [Filing source and digest](../../data/external/fiscal_dev/manifest.json) · [Live and offline demo guide](application.md)

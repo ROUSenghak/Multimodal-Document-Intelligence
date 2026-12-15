@@ -15,13 +15,13 @@ The same application and launcher run in two modes. `scripts/run_demo.sh` uses `
 - An Apple-silicon Mac running macOS 14 or later. 8 GB of RAM is enough for local mode.
 - Python 3.12 (`python3.12`, from python.org or `brew install python@3.12`) and git.
 - About 1 GB of free disk space. Optional visual retrieval needs about 6 GB more.
-- A folder **outside** iCloud Drive. On this Mac, Desktop and Documents sync to iCloud, and iCloud can turn large files into empty placeholders. `weights_problem()` in `visual_index.py` already guards against that for the model weights.
+- A folder **outside** iCloud Drive. Desktop and Documents often sync to iCloud, and iCloud can turn large files into empty placeholders. `weights_problem()` in `visual_index.py` already guards against that for the model weights.
 
 ## 1. Clone
 
 ```bash
 mkdir -p ~/Projects && cd ~/Projects
-git clone --branch consolidation/v1.4 https://github.com/ROUSenghak/Multimodal-Document-Intelligence.git
+git clone https://github.com/ROUSenghak/Multimodal-Document-Intelligence.git
 cd Multimodal-Document-Intelligence
 ```
 
@@ -84,7 +84,7 @@ VISUALDOC_LIVE=1 scripts/run_demo.sh      # live: paid calls, after exporting OP
 
 Open <http://127.0.0.1:8501>. The terminal prints `visual retrieval off, keyword search only: …` when the checkpoint or torch is absent. That message is expected in local mode. Stop the server with Ctrl-C.
 
-Without `OPENAI_API_KEY`, `VISUALDOC_LIVE=1` still starts, in offline mode, and the page explains how to fix it. To rehearse a whole conversation, with the follow-up rewriting and checks the browser uses, run `scripts/run_demo.sh rehearse FILE.pdf "question" "follow-up" --live` ([demo guide](demo.md)).
+Without `OPENAI_API_KEY`, `VISUALDOC_LIVE=1` still starts, in offline mode, and the page explains how to fix it. To rehearse a whole conversation, with the follow-up rewriting and checks the browser uses, run `scripts/run_demo.sh rehearse FILE.pdf "question" "follow-up" --live` ([demo guide](../demo/README.md)).
 
 The same backend works without a browser:
 
