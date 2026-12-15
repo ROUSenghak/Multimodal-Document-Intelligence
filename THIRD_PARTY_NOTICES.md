@@ -1,28 +1,33 @@
-# Third-party material and provenance notes
+# Third-party material and provenance
 
-This repository contains reference material and document samples whose terms
-are separate from any future license chosen for the project code.
+The following sources have their own terms. This repository does not grant
+rights to third-party material. No project-wide software licence has been selected.
 
-## Course labs
+## OCR and demo assets
 
-`archive/course_labs/` contains DeepLearning.AI course notebooks, helper
-code, and lesson assets. Their inclusion here does not relicense them. Confirm
-the applicable course terms before redistributing the repository.
+- `resources/tessdata/eng.traineddata` matches the English model from
+  [Tesseract tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast).
+  The [Apache 2.0 licence](resources/tessdata/LICENSE) accompanies the model.
+- The [demo](demo/README.md) shows excerpts from Mattel’s public Q4 2024 earnings
+  release. The [filing manifest](data/external/independent_filings/manifest.json)
+  records the documents, source URLs and hashes. The voice is synthetic
+  (OpenAI text-to-speech). The Harbor Works report and regression PDFs are fictional.
+- The application uses PyMuPDF, Streamlit and other packages under their own
+  licences. The optional ColQwen2 weights are downloaded separately.
 
-Parts of `archive/course_labs/helper.py` cite LandingAI documentation and
-the `landing-ai/ade-helper-scripts` repository as their source.
+## Historical educational resources and samples
 
-## Evaluation documents
+Earlier commits include DeepLearning.AI labs, helper code and lesson assets.
+The helper cites LandingAI documentation and `landing-ai/ade-helper-scripts`.
+The labs and three [historical samples](data/documents/README.md) are excluded
+from the current checkout. Git history still contains them.
 
-Detailed provenance and current rights assessments are recorded in
-`data/annotations/documents.csv`.
+- `ch2.pdf` contains ENSAE course slides. Redistribution rights are unverified.
+- `scanned.pdf` is an EPA sample letter. The original source URL is unknown.
+- `apple_10k.pdf` is a copy of Apple’s 2023 SEC filing distributed with course materials.
 
-- `data/documents/ch2.pdf`: ENSAE course slides; redistribution rights remain
-  unverified.
-- `data/documents/scanned.pdf`: an EPA sample letter; likely a United States
-  federal government work, but the original source URL is unknown.
-- `data/documents/apple_10k.pdf`: Apple Form 10-K sourced from SEC filing
-  material and also used by the course labs.
+Do not assume that access to a course or public filing grants redistribution
+rights. Check terms before sharing copies or republishing project history.
 
 ## External benchmarks
 
@@ -54,8 +59,8 @@ Detailed provenance and current rights assessments are recorded in
   Reasoning", ACM MM 2022. The document archives are downloaded on demand and
   git-ignored.
 
-Do not add private, confidential, or rights-restricted documents to the
-repository. A top-level project license should be added only after the owner
-chooses one and confirms that it applies to project-authored code rather than
-the third-party files listed here.
-
+The [methodology](docs/methodology.md#who-wrote-the-questions) identifies
+AI-authored questions and the separate AI and human adjudications. The
+[financial protocol deviations](experiments/specs/fin_eval_v1_deviations.md)
+explain the change of judge. Frozen records contain benchmark text and
+model replies. Review source terms before reusing them.

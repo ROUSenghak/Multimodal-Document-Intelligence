@@ -8,7 +8,7 @@ The same application and launcher run in two modes. `scripts/run_demo.sh` uses `
 | PDF processing and OCR | Local. PyMuPDF bundles Tesseract and `resources/tessdata/` supplies the English model, so no Homebrew package is needed | Same |
 | Page retrieval | Keyword search (BM25). Visual retrieval only if you install the optional checkpoint (below) | ColQwen2 on CUDA |
 | Answers | None offline (the page says so), or the OpenAI API with `VISUALDOC_LIVE=1` (paid) | Same |
-| Research notebooks | Light ones only. Encoding and evaluation stay on Onyxia or follow [reproducibility](reproducibility.md) | All |
+| Research notebooks | Light ones only. Encoding and evaluation stay on Onyxia or follow [reproducibility](reproducibility.md) | Financial workloads with their original data and caches. M1 encoding is hardware-specific. |
 
 ## Requirements
 
@@ -25,7 +25,7 @@ git clone https://github.com/ROUSenghak/Multimodal-Document-Intelligence.git
 cd Multimodal-Document-Intelligence
 ```
 
-Use a full clone, not `--depth 1`: the launcher extracts the selected backend from commit `7cd1d0f`.
+Use a full clone. The launcher extracts the selected backend from commit `7cd1d0f`.
 
 ## 2. Install
 
@@ -38,7 +38,7 @@ python3.12 -m venv .venv
 
 The lock file only constrains versions. It installs nothing that the command does not request, and it keeps the shared packages (PyMuPDF 2.1, numpy, pandas, openai) at the versions the research used.
 
-Check the installation offline. The suite takes about 3 minutes and some tests are skipped because torch, git-ignored caches or benchmark PDFs are absent:
+The first token-count test may fetch the public `o200k_base` vocabulary. To prepare for offline testing, run `.venv/bin/python -c 'import tiktoken; tiktoken.get_encoding("o200k_base")'` while connected. Some parity tests require torch, benchmark PDFs or cached embeddings.
 
 ```bash
 env -u OPENAI_API_KEY VISUALDOC_LIVE=0 HF_HUB_OFFLINE=1 .venv/bin/python -m pytest -q
@@ -116,7 +116,7 @@ Restart the launcher. The sidebar then offers **Build visual index**. The checkp
 
 ## GPU mode (Onyxia)
 
-GPU mode is unchanged: same branch, `.venv-cu126`, the checkpoint under `data/cache/hf/`, and the same launch command. [Onyxia setup](ssp_cloud.md). Commit on Onyxia and `git push` before you stop a service, so that work there reaches GitHub. Its disk is not durable.
+See [Onyxia setup](ssp_cloud.md) for CUDA installation, storage and differences from the M1 reference.
 
 ## Troubleshooting
 

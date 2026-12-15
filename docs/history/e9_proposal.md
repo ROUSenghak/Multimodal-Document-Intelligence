@@ -1,6 +1,6 @@
 # E9 proposal — adaptive evidence acquisition
 
-**Status:** proposal only. No specification is frozen, no notebook 08 exists, no paid call is authorised.
+This historical design preceded [notebook 08](../../notebooks/08_adaptive_evidence.ipynb). The [frozen protocol](../../experiments/specs/e9_adaptive_evidence_v1.json) and its addendum govern the completed experiment.
 **Population:** the same 118 development questions in 14 documents. The test pool stays untouched.
 
 ---
@@ -111,14 +111,10 @@ From E8's measured profile: a 4-page B1 call averaged **3,977** prompt tokens an
 | F8, 2 replicates | 236 | $0.19 |
 | **Total** | **~336** | **≈ $0.28** |
 
-Proposed hard ceiling **$0.50**, cumulative, fail-closed, as in E8. For scale, E8's 354-call full run cost $0.144765 and E7's 1,309-call run cost $5.911057; per-experiment spend is recorded in `AGENTS.md` and in each frozen package.
+Proposed hard ceiling **$0.50**, cumulative, fail-closed, as in E8. For scale, E8's 354-call full run cost $0.144765 and E7's 1,309-call run cost $5.911057; the [research report](../research_report.md) separates smoke and full costs.
 
-Dropping F8 halves the cost to ~$0.09 but makes H2 untestable, so any gain could not be attributed to the trigger. I recommend keeping it.
+Dropping F8 halves the cost to ~$0.09 but makes H2 untestable, so any gain could not be attributed to the trigger.
 
 ## 8. How this serves the application
 
 E9 is deliberately the smallest step that is also a product feature: a bounded retrieve-read-verify loop with an explicit call budget, which is what a practical document-intelligence app needs anyway. If Stage 0 fails, the application keeps B1 unchanged and gains a validated negative result instead of a speculative agent loop.
-
-## 9. Prerequisite
-
-Re-materialize the 11 macOS `dataless` PDFs in `data/external/mmlongbench_doc/documents/`, or re-download via notebook 00. The cached 768 px renders cover pages 1–N already rendered, but an 8-page arm may need pages never rendered before.

@@ -1,16 +1,15 @@
-# VisualDoc AI: reproducibility guide
+# Reproducing the results
 
-- **Updated** 2026-12-02.
-- **Audience:** anyone who wants to re-derive the reported results, regenerate the intermediate files, or understand what cannot be reproduced.
-- **Ground rules** (`AGENTS.md`): no paid call without the owner's explicit approval; never edit `experiments/frozen/`. The test pool has been used once, by the final evaluation: it may be reported, never used to tune a system (section 10).
-
----
+Start with the [saved notebook outputs](../notebooks/README.md) and [package checksums](#5-verifying-frozen-packages).
+A fresh checkout supports offline application tests. Recomputing experiments also
+requires the inputs below, including some original caches. The
+[contributor rules](../AGENTS.md) protect frozen results and consumed test sets.
 
 ## 1. Three levels of reproduction
 
 | Level | What it re-establishes | Cost | Needs |
 |---|---|---|---|
-| **1. Re-derive frozen results** | every reported number, from the frozen requests and replies, with no API call | $0 | the repository, the environment, the outputs of the earlier notebooks |
+| **1. Re-derive frozen results** | reported contrasts from saved replies, where the original inputs are available | $0 | the repository, the environment, the outputs of the earlier notebooks |
 | **2. Regenerate intermediate files** | page records, renders, BM25 rankings, ColQwen2 embeddings and rankings, request fingerprints | $0, but downloads and compute | network for the PDFs and the 4.4 GB ColQwen2 checkpoint; hours of CPU/GPU for embeddings |
 | **3. Re-run live calls** | whether the models would answer the same way today | paid, and only with approval | API keys, a frozen spec, a budget; **not bit-reproducible** (section 7) |
 
@@ -25,7 +24,7 @@ Levels 1 and 2 are the default behaviour of the notebooks. Level 3 is never need
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt          # = pip install -e ".[dev,notebooks]"
+python -m pip install -c requirements/lock-2026-11-26.txt -r requirements.txt
 python -m ipykernel install --user --name visualdoc-venv --display-name "VisualDoc (.venv, Python 3.12)"
 ```
 
@@ -37,21 +36,13 @@ python -m ipykernel install --user --name visualdoc-venv --display-name "VisualD
 | `llm` | the application's live mode | openai, python-dotenv, tiktoken |
 | `dev` | tests | pytest |
 
-Install the visual extra only if you will encode pages: `pip install -e ".[visual]"`. Re-ranking from cached embeddings needs only NumPy.
+Install `pip install -e ".[visual]"` for notebooks 04 and 10. Notebook 04 imports torch even with a cache. Notebook 05 can re-rank cached embeddings with NumPy.
 
-**Locked versions.** `requirements/lock-2026-11-26.txt` pins the full environment of 2026-11-26; `docs/ssp_cloud.md` uses it to rebuild the environment on a Linux datalab service.
+**Locked versions.** `requirements/lock-2026-11-26.txt` pins the full environment of 2026-11-26; `docs/ssp_cloud.md` uses it to constrain the CPU environment on Linux.
 
-**Kernel.** Every notebook's metadata names the kernel `visualdoc-venv`. Other kernels on the development machine looked plausible but pointed at another Python and broke imports; if an import fails in a notebook, check `sys.executable` before installing anything.
+**Kernel.** Select `visualdoc-venv` and verify `sys.executable` before running cells.
 
-**OCR.** Tesseract runs through PyMuPDF with the English model in `resources/tessdata/`; no system Tesseract is needed.
-
-**The macOS hidden `.pth` problem.** Symptom: `ModuleNotFoundError: No module named 'visualdoc'` although `pip show visualdoc-ai` works. Cause: the editable install's `.pth` file in `.venv/lib/python3.12/site-packages/` carries the macOS `hidden` flag, and Python skips hidden `.pth` files. Check with `ls -lO .venv/lib/python3.12/site-packages/*.pth`. Fix:
-
-```bash
-chflags nohidden .venv/lib/python3.12/site-packages/*.pth
-```
-
-The flag comes back on its own in an iCloud-synced folder. Two workarounds do not depend on it: `pytest` already adds `src` to the path (`pythonpath = ["src"]` in `pyproject.toml`), and for scripts and the application, prefix the command with `PYTHONPATH=src`.
+**OCR.** PyMuPDF runs Tesseract using the English model in `resources/tessdata/`.
 
 **Credentials.** Only live runs need keys. Copy `.env.example` to `.env` for the notebooks' paid modes (`OPENAI_API_KEY`; `OPENROUTER_API_KEY` for E2). `.env` is git-ignored; never commit or print it. The application never reads `.env`: export `OPENAI_API_KEY` in the shell for `--live`.
 
@@ -65,10 +56,10 @@ The flag comes back on its own in an iCloud-synced folder. Two workarounds do no
 | 6 development PDFs (dev6) | same revision; seeded draw (seed 42) among documents ≤ 15 MB, listed without downloading first | notebook 00 (about 22 MB; OCR of 120 pages takes about a minute) | `data/external/mmlongbench_doc/documents/` (git-ignored) |
 | 14 held-out development PDFs | same revision; two per benchmark type, seeded, ≤ 100 pages | notebook 04 | same folder |
 | 111 test-pool PDFs | same revision; each kept only if its bytes equal the hash recorded at the revision (LFS SHA-256, or git blob SHA-1 for files stored in git); `mi_phone.pdf` fails and is excluded (deviation D1) | notebook 09, `index` mode | same folder; hashes in `experiments/frozen/final_index/pool_documents.csv` |
-| ColQwen2 checkpoint | `vidore/colqwen2-v1.0-hf` at revision `ddc07d23`, weight SHA-256 recorded by E5 | notebook 04 (4.4 GB, once); for notebook 09, the Hugging Face cache outside the repository, with weight, preprocessor and tokenizer hashes equal to E5's (`docs/history/PROGRESS.md`) | `data/cache/hf/colqwen2-v1.0-hf@ddc07d2317c8/` (git-ignored) or the Hugging Face cache |
-| Local sample PDFs | see `THIRD_PARTY_NOTICES.md` | tracked | `data/documents/` |
+| ColQwen2 checkpoint | `vidore/colqwen2-v1.0-hf` at revision `ddc07d23`, weight SHA-256 recorded by E5 | notebook 04 (4.4 GB, once); for notebook 09, the Hugging Face cache outside the repository, with weight, preprocessor and tokenizer hashes equal to E5's (`66bb864:docs/history/PROGRESS.md`) | `data/cache/hf/colqwen2-v1.0-hf@ddc07d2317c8/` (git-ignored) or the Hugging Face cache |
+| Historical profiling and calibration PDFs (12 and 14) | [Local setup](../data/documents/README.md) | Authorised copies only | `data/documents/` |
 
-MMLongBench-Doc is licensed CC BY-NC 4.0, research use only. Network access is needed only for these downloads. Page numbering (benchmark page *p* = PyMuPDF index *p* − 1) is checked in notebooks 00 and 01, not assumed.
+MMLongBench-Doc is licensed CC BY-NC 4.0, research use only. Additional downloads may include tokenizers and the public token vocabulary. Page numbering (benchmark page *p* = PyMuPDF index *p* − 1) is checked in notebooks 00 and 01, not assumed.
 
 **The question table contains the test pool.** The pool has now been used by the final evaluation, but the rule against per-question analysis still holds. Do not print or browse pool rows of `data/external/mmlongbench_doc/data/*.parquet` or of `data/processed/mmlongbench_doc/questions.parquet` outside the notebooks' own code paths (section 10).
 
@@ -76,14 +67,53 @@ MMLongBench-Doc is licensed CC BY-NC 4.0, research use only. Network access is n
 
 ## 4. Notebook order and modes
 
-Run the notebooks in order on the `visualdoc-venv` kernel, from a fresh kernel each time. Each reads only saved files from the earlier ones and stops with a clear message when an input is missing.
+Use a **disposable full clone** with its own environment from section 2. Run the
+notebooks in order with a fresh `visualdoc-venv` kernel each time. They exchange
+files through the checkout. The default modes require no paid calls. Some
+stages still need downloads, specific hardware or data outside Git.
 
 ```bash
-.venv/bin/jupyter nbconvert --execute --to notebook --inplace notebooks/00_document_processing.ipynb
-# then 01, 02, … 09 in the same way
+mkdir -p experiments/runs/replay
+.venv/bin/jupyter nbconvert --execute --to notebook --ExecutePreprocessor.timeout=-1 \
+  --output-dir="$PWD/experiments/runs/replay" notebooks/00_document_processing.ipynb
 ```
 
-`--inplace` saves the outputs into the notebook, which is how the repository keeps its executed record.
+This saves the executed copy outside the tracked notebooks. Repeat for 01.
+Before running the remaining stages, check the source revisions and inputs below.
+
+### Historical application revisions
+
+Notebook 02 checks the full list and SHA-256 of the seven E4 source files.
+The current app has additional modules. Running 02 with the current source
+stops at `module list differs from src/visualdoc`. Notebook 07 also pins
+five E8 module hashes. These are intentional safeguards.
+
+Use the commands below **only in the disposable clone**. They replace files
+under `src/visualdoc/` there. Keep the current notebooks, specifications and
+frozen results in place. Start with a clean source directory and no API keys.
+
+```bash
+(
+  set -e
+  unset OPENAI_API_KEY OPENROUTER_API_KEY
+  git diff --quiet HEAD -- src/visualdoc
+  git restore --source=72791e9 --worktree -- src/visualdoc
+  trap 'git restore --source=HEAD --worktree -- src/visualdoc' EXIT
+  for book in notebooks/02_*.ipynb notebooks/03_*.ipynb; do
+    VISUALDOC_QA_MODE=replay VISUALDOC_E1_MODE=offline VISUALDOC_E2_MODE=offline \
+    VISUALDOC_E3_MODE=offline VISUALDOC_E4_MODE=offline \
+      .venv/bin/jupyter nbconvert --execute --to notebook --ExecutePreprocessor.timeout=-1 \
+      --output-dir="$PWD/experiments/runs/replay" "$book"
+  done
+)
+```
+
+For 07, after 04–06 and the E5 data are available, use the same subshell
+with `--source=406f908`, the single pattern `notebooks/07_*.ipynb` and
+`VISUALDOC_QA_MODE=replay`. Leave the restoration trap pointed at `HEAD`.
+The historical source trees are for offline reproduction only.
+
+### Stage dependencies
 
 | Notebook | Needs | Default mode | Verifies on every run |
 |---|---|---|---|
@@ -95,12 +125,12 @@ Run the notebooks in order on the `visualdoc-venv` kernel, from a fresh kernel e
 | 05 | 00, 04, frozen E4–E6 | `VISUALDOC_E6_MODE=offline` | `SHA256SUMS`; E6 tables byte for byte; A 25/102, V 38/102 |
 | 06 | 00, 04, frozen E5–E7 | `VISUALDOC_E7_MODE=offline` | E7 tables byte for byte; V0 38, X4 31, X8 29 |
 | 07 | 00, 04, frozen E5–E8, S-v2 labels | `VISUALDOC_QA_MODE=replay` | S-v1 scorer equals notebook 03's cell `f653d232`; 236/236 unique E8 requests rebuilt through the application; E8 evaluation |
-| 08 | frozen E5, E8 and E9 packages | `VISUALDOC_E9_MODE=offline` | input checksums; spec equals its freeze commit; B1s requests equal frozen E8 L-B1; Stage 0 and Stage 2 evaluation |
+| 08 | frozen E5, E8 and E9 packages and the original 768-pixel development renders | `VISUALDOC_E9_MODE=offline` | input checksums; spec equals its freeze commit; B1s requests equal frozen E8 L-B1; Stage 0 and Stage 2 evaluation |
 | 09 | 00 (`questions.parquet`), the frozen spec and plan, `final_index`, `final_retrieval`, `final`; the final embeddings (`data/cache/final/`) and processed tables | `VISUALDOC_FINAL_MODE=offline` | spec equals its freeze commit `1c54a3e`; index frozen and committed; question embeddings complete; frozen rankings consistent; plan frozen; the evaluation reproduces its frozen copy (C1–C3, S-v2 ranges); paid gate closed |
 
-The regression references each notebook asserts are listed in `AGENTS.md`; a change that breaks one must be explained, not silenced.
+Notebook 09 also checks rendering against development PDFs from 04. Notebook 10 uses the E5 cache and CPU query encoder. See [encoder parity](PROGRESS.md) and the [research report](research_report.md) for the corresponding checks and verdicts.
 
-**Notebook 04's encoding step.** By default notebook 04 re-ranks from the cached embeddings in `data/cache/e5/`. If they are missing, it re-encodes the held-out pages: about 3 hours on the M1, minutes on a GPU, plus the 4.4 GB checkpoint download (`experiments/frozen/e5/README.md`). The two-pass encoding is checked to be bitwise identical to a single pass on every execution.
+**Notebook 04's encoding step.** By default notebook 04 re-ranks from the cached embeddings in `data/cache/e5/`. If they are missing, it re-encodes the held-out pages: about 3 hours on the M1, plus the 4.4 GB checkpoint download (`experiments/frozen/e5/README.md`). The two-pass encoding is checked to be bitwise identical to a single pass on every execution.
 
 **Notebook 09's modes** (`VISUALDOC_FINAL_MODE`, notebook 09 cell `fe-title`):
 
@@ -121,28 +151,20 @@ The encoding modes assert Apple MPS because the frozen specs require bit-for-bit
 
 ## 5. Verifying frozen packages
 
-Every frozen package carries a `SHA256SUMS` file covering every other file in it.
+From the repository root, verify all 406 entries in the 29 package manifests.
+This checks byte integrity relative to the committed digests. The E0 provenance
+README sits outside its checksum list.
 
 ```bash
-# one package
-cd experiments/frozen/e6 && shasum -a 256 -c SHA256SUMS
-
-# all packages, from the repository root
-for d in experiments/frozen/*/; do
-  if [ -f "$d/SHA256SUMS" ]; then
-    (cd "$d" && shasum -a 256 -c --quiet SHA256SUMS >/dev/null && echo "OK   $d" || echo "FAIL $d")
-  else
-    echo "NONE $d"
-  fi
+for manifest in experiments/frozen/*/SHA256SUMS; do
+  (cd "$(dirname "$manifest")" && shasum -a 256 -c --quiet SHA256SUMS) || exit 1
 done
 ```
-
-On 2026-11-26 this loop reported `OK` for all 17 packages: `mmlongbench_doc`, `e1`–`e8`, `e8_smoke`, `scoring_v2`, `e8_scoring_v2`, `e9_stage0`, `e9`, `final_index`, `final_retrieval` and `final`.
 
 **The final evaluation's embeddings are not in git** (about 1 GB under `data/cache/final/`). Every page embedding's SHA-256 is in `experiments/frozen/final_index/index_manifest.csv` and every query embedding's in `experiments/frozen/final_retrieval/query_manifest.csv`, so any copy, for example one restored from MinIO storage, can be verified against the frozen packages.
 
 **Independent audit scripts** that ship with their package:
-- `experiments/frozen/e7/audit_e7.py`: `python -I experiments/frozen/e7/audit_e7.py . AUDIT.json` from inside `experiments/frozen/e7/`. Its first check compares the package with the original git-ignored runs in `experiments/runs/e7/`, so it needs them.
+- `experiments/frozen/e7/audit_e7.py`: `python -I experiments/frozen/e7/audit_e7.py . /tmp/visualdoc-e7.json` from the repository root. Its first check compares the package with the original git-ignored runs in `experiments/runs/e7/`, so it needs them.
 - `experiments/frozen/e9_stage0/audit/audit_e9_stage0.py`: `.venv/bin/python experiments/frozen/e9_stage0/audit/audit_e9_stage0.py` from the repository root; its expected output is `audit/audit_output.txt`.
 - `experiments/frozen/e9/audit/audit_e9_stage2.py`: `python audit_e9_stage2.py [REPO_ROOT] [OUT_DIR]` (read-only, no API call; `OUT_DIR` defaults to the script's folder, so pass a scratch folder to avoid writing inside the package); its recorded result is `experiments/frozen/e9/AUDIT.json` (47/47).
 - `experiments/frozen/final/audit/audit_final.py`: `python audit_final.py [REPO_ROOT] [OUT_DIR] [--skip-maxsim]` (no API call, no question or reply text in its output). It also reads the git-ignored run directories and `data/processed/mmlongbench_doc/final/`, so it needs them. `OUT_DIR` defaults to the script's folder; pass a scratch folder. Its recorded result is `experiments/frozen/final/AUDIT.json`: 70 quantities reproduced to within 3.7e-11, 36 of 38 integrity checks passed, the two failures being documented low-severity findings (`docs/research_report.md` §7).
@@ -155,7 +177,7 @@ Other packages record their audit's checks and recomputed results in `AUDIT.json
 
 ```bash
 pytest                                            # pythonpath = src is set in pyproject.toml
-PYTHONPATH=src .venv/bin/python -m pytest -q      # the form docs/application.md uses
+env -u OPENAI_API_KEY VISUALDOC_LIVE=0 HF_HUB_OFFLINE=1 .venv/bin/python -m pytest -q
 ```
 
 | Area | Examples |
@@ -165,7 +187,7 @@ PYTHONPATH=src .venv/bin/python -m pytest -q      # the form docs/application.md
 | Application | visual index codec and keys, all 175 frozen E5 visual rankings reproduced from cached embeddings, offline answers, BM25 fallback, ceilings, pool guard, CLI, web server (`tests/test_visual_index.py`, `test_app.py`, `test_web.py`) |
 | History | the unused `parsing.py` and the annotation schema (`tests/test_parsing.py`, `test_annotations.py`) |
 
-Some tests depend on git-ignored caches (for example the E5 embeddings). When an input is missing, those tests are skipped as a whole rather than run on a smaller set (`docs/history/application.md` §6). The test count changes as the application evolves; read it from the pytest summary rather than from any document.
+Some tests depend on git-ignored caches (for example the E5 embeddings). When an input is missing, those tests are skipped as a whole rather than run on a smaller set. The test count changes as the application evolves; read it from the pytest summary rather than from any document.
 
 ---
 
@@ -195,41 +217,33 @@ The final evaluation ran one session with one run per arm, so it has no repeat m
 
 ---
 
-## 8. iCloud `dataless` files (on the original development laptop)
+## 8. Original renders and local files
 
-The repository lives in an iCloud-synced `Documents` folder on a nearly full disk. macOS evicts the content of some files to save space: an evicted ("dataless") file is still listed with its full size, but its bytes are downloaded again when it is read, which needs network access and free disk.
+Keep the checkout outside folders that evict large files. On macOS,
+`ls -lO` identifies `dataless` placeholders. The encoder refuses to load
+placeholder weights. The original E8 S-v2 adjudication used the same cached
+768-pixel renders supplied to the reader. A different processor can produce
+different image and OCR hashes even with the pinned PDFs and libraries.
+See [GPU setup and recovery](ssp_cloud.md#storage-and-recovery).
 
-- **Check a file:** `ls -lO <path>` shows `compressed,dataless` for an evicted file.
-- **What was evicted** (counted in `docs/history/PROGRESS.md`): 391 cached page images, 85 processed files, 12 source PDFs, 495 `.venv` files and 82 `.git` objects.
-- **The ColQwen2 weights** (`data/cache/hf/colqwen2-v1.0-hf@ddc07d2317c8/model.safetensors`, 4.4 GB) are dataless. Materialising them would leave about 1.7 GB of disk free (`docs/history/PROGRESS.md`). The application checks the weights with `os.stat` only and refuses to enable the encoder rather than trigger the download (`docs/history/application.md` §3). E8, E9 and the offline application do not need them: they use E5's frozen rankings and cached embeddings. For the final evaluation's encoding, iCloud could not restore the file (the account's storage quota blocks sync), so the pinned revision was downloaded into the Hugging Face cache outside the repository instead; its hashes equal E5's (`docs/history/PROGRESS.md`).
-- **Pool PDFs.** Three pool PDFs fetched during E5's selection had become placeholders; notebook 09 forces a fresh, hash-verified download for such files (`docs/history/PROGRESS.md`).
-- **Consequences.** A notebook or test that reads an evicted file may stall or fail without network. Some PDFs of the development set are placeholders; E8's S-v2 adjudication used the cached 768-px renders, which are the images the reader received (`experiments/frozen/e8_scoring_v2/README.md`). The hidden-`.pth` problem (section 2) also comes from the synced folder.
-- **Recommendation recorded in the design documents:** move the repository out of the iCloud-synced folder (`docs/history/baseline_b1_specification.md` §7). Before any run that needs the original PDFs, re-materialise them or re-download them with notebooks 00 and 04.
-
-The frozen packages in `experiments/frozen/` had no dataless file on 2026-11-26, so section 5's checksum loop runs offline.
-
-**Moving off the laptop.** The work is moving to an Onyxia datalab (the ENSAE-ENSAI Datalab, or SSP Cloud); `docs/ssp_cloud.md` is the step-by-step guide (code on GitHub, git-ignored data on MinIO, secrets in Vault, encoding kept on the M1). The lead reports that the upload of the final evaluation's embeddings to MinIO was verified, but that the datalab's storage filter blocked page images, PDFs and some tables. The PDFs can be downloaded again from Hugging Face and checked against the hashes in `experiments/frozen/final_index/pool_documents.csv`; page images are re-rendered and checked against the SHA-256 in `index_manifest.csv`. At the time of writing `docs/ssp_cloud.md` does not yet record the storage filter.
-
----
-
-## 9. Resource needs (measured on that laptop)
+## 9. Resource measurements on Apple M1
 
 | Resource | Measured value | Source |
 |---|---|---|
-| Machine | fanless M1, 8 GB RAM | `docs/history/PROGRESS.md` |
-| Free disk | 6.1 GB of 228 GB (97 % used) when last recorded | `docs/history/PROGRESS.md` |
+| Machine | fanless M1, 8 GB RAM | `66bb864:docs/history/PROGRESS.md` |
+| Free disk | 6.1 GB of 228 GB (97 % used) when last recorded | `66bb864:docs/history/PROGRESS.md` |
 | ColQwen2 indexing | **12.5 s per page** (9.8 s vision + 2.7 s language model), two passes required on 8 GB | `experiments/frozen/e5/README.md` |
 | Query encoding / scoring | 0.16 s per query; about 4 ms to score a document | same |
 | Embeddings | 193 KB per page (bf16) | same |
 | Model | 4.4 GB of weights; about 3.3 GB peak GPU memory | `experiments/frozen/e5/README.md`, `e6/README.md` |
 | E5 held-out indexing | 2.19 h for 14 documents (647 pages) | `experiments/frozen/e6/README.md` |
 | Notebook 00 OCR | about a minute for 120 pages | notebook 00 (Interpretation, Limitations) |
-| E8 full run | 354 sequential calls in 14 min 42 s | `docs/history/baseline_b1_specification.md` §7 |
-| Final evaluation indexing | 5,554 pages of 110 documents on the M1 GPU in about 14 h, at about 9.5 s per page (mean 6.822 s vision + 2.597 s language model); 1,657 pages needed OCR | `docs/history/PROGRESS.md`; `experiments/frozen/final_index/index_summary.json` |
+| E8 full run | 354 sequential calls in 14 min 42 s | `docs/baseline_b1_specification.md` §7 |
+| Final evaluation indexing | 5,554 pages of 110 documents on the M1 GPU in about 14 h, at about 9.5 s per page (mean 6.822 s vision + 2.597 s language model); 1,657 pages needed OCR | `66bb864:docs/history/PROGRESS.md`; `experiments/frozen/final_index/index_summary.json` |
 | Final evaluation embeddings | about 1 GB under `data/cache/final/`; pass-1 features take about 1.8 MB per page, so the two passes alternate over 200-page chunks to limit transient disk | `experiments/frozen/final_index/README.md`; notebook 09 (Method) |
 | Final evaluation reader run | 2,079 calls from 12:44:11 to 14:35:16 UTC on 2026-11-26 | `experiments/frozen/final/PROVENANCE.json` |
 
-`docs/history/application.md` quotes about 13 s per page for the application's encoder, the same two-pass procedure. Encoding stays on the M1 for bitwise parity with E5, so a datalab GPU would not be used to re-encode for these results (`docs/ssp_cloud.md`).
+Encoding stays on the M1 for bitwise parity with E5, so a datalab GPU would not be used to re-encode for these results (`docs/ssp_cloud.md`).
 
 ---
 
@@ -252,7 +266,15 @@ The **test pool** is every MMLongBench-Doc document outside the 20 used in devel
 
 ## Financial evaluation and consolidation
 
-Use the existing Onyxia environments. The notebook kernel runs in `.venv`. The CUDA worker runs in `.venv-cu126` under the recorded `cuda-torch2.14` encoder condition. The historical Apple and Linux encoder results belong to their recorded conditions. Re-executing every live benchmark would consume used test sets and needlessly incur cost.
+See [Onyxia setup](ssp_cloud.md) for the two environments. The notebook kernel runs in `.venv`. The CUDA worker runs in `.venv-cu126` under the recorded `cuda-torch2.14` encoder condition. The historical Apple and Linux encoder results belong to their recorded conditions.
+
+A clean checkout can run the metadata and offline checks in 11. Later stages
+also need files outside Git. Notebook 12 needs the two development 10-Ks,
+TAT-DQA development inputs, and the recorded indexes. Notebooks 13 and 14
+check the original filings even in report mode. Notebook 15 expects
+`experiments/runs/consolidation/ingest.jsonl` and other intermediate files.
+Notebook 16 needs the development filings and its worker environment.
+For public review, use the saved outputs and checksummed packages. Re-executing every live benchmark would consume used test sets and needlessly incur cost.
 
 | Notebook | Reproduction scope |
 |---|---|
@@ -261,15 +283,12 @@ Use the existing Onyxia environments. The notebook kernel runs in `.venv`. The C
 | 13, acceptance | `VISUALDOC_ACC_MODE=report` analyzes prior outputs. The independent filings are already consumed. |
 | 14, fiscal periods | `VISUALDOC_FDEV_MODE=report` reports the controlled comparison. The evaluated code used the 2% C6 threshold. The immutable deviation record explains the discrepancy. |
 | 15, consolidation | Check the per-page hashes in `consolidation_offline_v1/ingest.jsonl`, calculator cases/results and the diagnostic retrieval summary. The development cases were revised during rule development. |
-| 16, consolidation evaluation | Dry mode exercises the application with a scripted reader and development substitutes for the protected U items. The paid comparison requires separate approval. See [finalization record](history/FINALIZATION.md) for the execution command, preconditions and observed artifacts. |
+| 16, consolidation evaluation | Dry mode exercises the application with a scripted reader and development substitutes for the protected U items. The paid comparison requires separate approval. See the [exposure disclosure](history/README.md#financial-evaluation-disclosure). |
 
-From the repository root, verify every top-level frozen package without displaying any question, label or reply. The check on 2026-12-02 covered 406 entries across 29 manifests. It establishes local byte integrity relative to the committed manifests. It does not by itself replicate an empirical effect.
-
-```sh
-set -eu
-for manifest in experiments/frozen/*/SHA256SUMS; do
-    (cd "$(dirname "$manifest")" && sha256sum --check --quiet SHA256SUMS)
-done
-```
+The archived rehearsal used the two environments, CUDA weights, original
+development filings and the development-only specification. It can be run
+with `VISUALDOC_CEV_MODE=dry` and no API key. The 320 planned cells split into
+152 stand-ins for U, 96 paraphrase and 72 scan comparisons. A successful dry
+run checks execution and scoring only. The paid comparison remains unapproved.
 
 All 12 module hashes in each version record matched the Git objects at `7cd1d0f` (v1.3.1) and `ee9e8e4` (v1.4.0). The final comparison must import those exact conditions. For a live result, inspect the run provenance, terminal event, planned order and unique completed cells, failure log, per-call model and fingerprint, and charged spend. Inspect the paired contrast and the full quoted rows for every flagged operand before releasing C7. Keep any later adjudication with the original output digest. The frozen protocol estimates $1.328 charged (about $0.491 observed) with a $2.00 charged ceiling. The 320 planned cells split into 152 unseen, 96 paraphrase and 72 scan comparisons.

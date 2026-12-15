@@ -2,8 +2,8 @@
 
 - **Updated** 2026-12-02.
 - **Scope** covers the MMLongBench-Doc experiments E0–E10, the single held-out evaluation, and the financial application through consolidation. Section 13 identifies the version supported for use on new filings.
-- **Status of the evidence:** E0–E9 are **development results**, from 20 MMLongBench-Doc documents that shaped the design. The **final held-out evaluation** (section 9) is the confirmatory test of visual page selection on MMLongBench-Doc: it ran once, on 2026-11-26, on 110 documents never used in development, under a protocol frozen before any of them was downloaded (`experiments/frozen/final/`). The test pool is now used and may not be used to tune a system again.
-- **Sources:** every number is taken from a frozen package in `experiments/frozen/`, from `AGENTS.md` (regression references), or from the documents in `docs/`. The source is named beside each table. Where two sources disagree, both are given (section 10).
+- **Status of the evidence:** E0–E10 are **development results**, from 20 MMLongBench-Doc documents that shaped the design. The **final held-out evaluation** (section 9) is the confirmatory test of visual page selection on MMLongBench-Doc: it ran once, on 2026-11-26, on 110 documents never used in development, under a protocol frozen before any of them was downloaded (`experiments/frozen/final/`). The test pool is now used and may not be used to tune a system again.
+- **Sources:** every number is taken from a frozen package in `experiments/frozen/`, from saved notebook results, or from the documents in `docs/`. The source is named beside each table. Where two sources disagree, both are given (section 10).
 
 ---
 
@@ -69,7 +69,7 @@ Sources: notebook 00 (§1–4), `experiments/frozen/e5/README.md`, `experiments/
 - **Append-only logs and run-scoped caches.** Every call records its request fingerprint, served model, system fingerprint, tokens, cost and latency. A reply cache is keyed by run, replicate and fingerprint, so a replicate can never reuse another replicate's reply.
 - **Budget ceilings, fail-closed.** A cumulative ceiling per experiment; a call whose upper-bound cost would exceed it is refused before it is sent.
 - **Frozen packages.** After a run, the run directory is copied byte for byte into `experiments/frozen/<exp>/` with evaluation tables, `PROVENANCE.json`, an independent audit (recorded in an `AUDIT.json` in most packages from E2 on) and `SHA256SUMS`.
-- **Replay.** Each notebook, in its default mode, rebuilds every request offline, asserts that it equals the frozen one, re-scores the frozen replies and asserts the regression references listed in `AGENTS.md`.
+- **Replay.** The notebooks check requests, metrics and regression references against the saved runs. Some checks require the original renders or embeddings. See [reproduction](reproducibility.md).
 
 ### 4.2 Scoring
 
@@ -412,10 +412,9 @@ Three disagreements found in an earlier version of this report were corrected in
 |---|---|---|---|
 | Replicate churn in E8 | `docs/history/e9_proposal.md` and notebook 08: "7 flips between identical replicates" | `experiments/frozen/e8/README.md`: 4 correctness flips | 4 is under S-v1, 7 under S-v2 (`docs/history/validated_baseline_b1.md` §2) |
 | E7 cost per call count | `docs/history/e9_proposal.md` §7: "E7's 1,309-call run cost $5.911057" | `experiments/frozen/e7/README.md`: $5.911057 is smoke + full ($0.063019 + $5.848038) | the 1,309-call full run alone cost $5.848038 |
-| Evicted source PDFs | `docs/history/validated_baseline_b1.md` §5: 11 of 24 | `docs/history/PROGRESS.md`: 12 | iCloud eviction changes over time |
 | E0 text run-to-run changes | `experiments/README.md`: 3–6 of 57 | `experiments/frozen/mmlongbench_doc/README.md`: 4–6 of 57 | both describe the 2026-11-19 text runs |
 | Final-evaluation claim numbering | `docs/history/final_evaluation_specification.md` (draft): C3 = secondary estimates, C4 = subgroups, A1 optional | `experiments/specs/final_evaluation_v1.json` (frozen): C3 = the A1 contrast; abstention, citations and recall are secondary metrics; subgroups descriptive | the frozen JSON takes precedence, as the draft itself states |
-| Final-evaluation audit status | `experiments/frozen/final/README.md` and notebook 09: the audit "reproduced all 70 quantities" | `experiments/frozen/final/AUDIT.json`: `all_checks_passed: false` (36 of 38 integrity checks) | both are true; the two failed checks are the low-severity findings in section 7, also recorded in `docs/history/PROGRESS.md` |
+| Final-evaluation audit status | `experiments/frozen/final/README.md` and notebook 09: the audit "reproduced all 70 quantities" | `experiments/frozen/final/AUDIT.json`: `all_checks_passed: false` (36 of 38 integrity checks) | both are true; the two failed checks are the low-severity findings in section 7 |
 
 ---
 
@@ -427,11 +426,11 @@ Three disagreements found in an earlier version of this report were corrected in
 | E1 (smoke, pilot, full) | 113 in the full run | about 0.59 | `experiments/frozen/e1/README.md` |
 | E2 (four runs) | 113 in the frozen run | 0.0436 (OpenRouter actual charge) | `experiments/frozen/e2/README.md` |
 | E3 (three runs) | 151 in the full run | 0.91 | `experiments/frozen/e3/README.md` |
-| E4 | 2 + 96 | 1.2006 | `AGENTS.md` |
+| E4 | 2 + 96 | 1.2006 | `experiments/frozen/e4/README.md` |
 | E5 | 0 | 0 | `experiments/frozen/e5/README.md` |
-| E6 | 2 + 238 | 3.7213 | `AGENTS.md` |
-| E7 | 11 + 1,309 | 5.911057 | `AGENTS.md` |
-| E8 | 6 + 354 | 0.0015431 + 0.144765 | `AGENTS.md` |
+| E6 | 2 + 238 | 3.7213 | `experiments/frozen/e6/README.md` |
+| E7 | 11 + 1,309 | 5.911057 | `experiments/frozen/e7/README.md` |
+| E8 | 6 + 354 | 0.0015431 + 0.144765 | `experiments/frozen/e8/README.md` |
 | E9 | 6 + 354 | 0.151647 | `experiments/frozen/e9/README.md` |
 | Final evaluation | 6 + 2,079 | 0.003216 + 0.990233 = 0.993449 | `experiments/frozen/final/README.md` |
 | E10 | 27 + 899 | 0.017513 + 0.455862 = 0.473375 | `experiments/frozen/e10/README.md` |
@@ -476,4 +475,4 @@ The v1.0 financial evaluation consumed 2,739 calls and $1.177 observed list-pric
 
 **C7 is development evidence.** Among 2,163 constructed valid operands, false rejections fell from 985 to 96. Both versions accepted four of 4,011 deliberately invalid cases. The case generator and rule changed after the first pass, which found six newly accepted negative cases. These development cases overrepresent isolated, unambiguous rows. The aggregate diagnostic of refusals on consumed financial test logs informed the hypothesis. Those logs cannot provide an independent test of the resulting rule. [Notebook 15](../notebooks/15_consolidation.ipynb)
 
-**Final decision protocol.** Block U has 38 questions in four new filings and one replicate. Adoption requires a filing-clustered 95% lower bound strictly above −.10 for the paired agent difference, broken ≤ fixed + 1, and page review showing no C7-accepted operand from a wrong row across all three blocks. A result can meet this non-inferiority rule with unchanged accuracy. Four clusters give coarse uncertainty estimates. Blocks P and S reuse development filings to measure paraphrase consistency and synthetic scan degradation. They cannot establish accuracy on unseen filings or real-world noisy scans. The references were AI-authored and lack independent human adjudication. During recovery, a tool displayed protected item material from the combined specification. Independence of a future U result requires owner adjudication. There has been no paid U run. Scripted dry responses supply no estimate of answer quality. [Protocol incident](history/FINALIZATION.md) · [Notebook 16](../notebooks/16_consolidation_evaluation.ipynb)
+**Final decision protocol.** Block U has 38 questions in four new filings and one replicate. Adoption requires a filing-clustered 95% lower bound strictly above −.10 for the paired agent difference, broken ≤ fixed + 1, and page review showing no C7-accepted operand from a wrong row across all three blocks. A result can meet this non-inferiority rule with unchanged accuracy. Four clusters give coarse uncertainty estimates. Blocks P and S reuse development filings to measure paraphrase consistency and synthetic scan degradation. They cannot establish accuracy on unseen filings or real-world noisy scans. The references were AI-authored and lack independent human adjudication. During recovery, a tool displayed protected item material from the combined specification. Independence of a future U result requires owner adjudication. There has been no paid U run. Scripted dry responses supply no estimate of answer quality. [Protocol incident](history/README.md#financial-evaluation-disclosure) · [Notebook 16](../notebooks/16_consolidation_evaluation.ipynb)

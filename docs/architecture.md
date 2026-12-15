@@ -4,13 +4,13 @@ VisualDoc answers questions about one PDF at a time. Page images are what the mo
 
 ```mermaid
 flowchart TD
-    PDF[PDF] --> TXT["Page text<br/>(OCR where there is none)"]
+    PDF[PDF] --> TXT["Page text<br/>(OCR for sparse or garbled text)"]
     PDF --> IDX["Page-image index<br/>(GPU only)"]
     Q[Question] --> RW["Follow-up rewritten as a full question"]
     RW --> S["Search: rank the pages"]
     TXT -->|keyword search| S
     IDX -->|visual search| S
-    S --> TOP["Four best pages, as images"]
+    S --> TOP["Up to four pages, as images"]
     TOP --> B1["Quick answer<br/>one model call"]
     TOP --> AG["Deep analysis<br/>bounded agent"]
     AG <--> T["Search again, read pages,<br/>zoom, page text, calculator"]
@@ -32,13 +32,13 @@ flowchart TD
 | Follow-ups and wording | One text call before search and one after the answer. | [conversation.py](../src/visualdoc/conversation.py) |
 | Application | Spending limits, caches, logs, and the Streamlit interface. | [app.py](../src/visualdoc/app.py), [streamlit_app.py](../src/visualdoc/streamlit_app.py) |
 
-If a filing defines its own fiscal year, that sentence is added to the question. Both modes then read "fiscal 2024" as the company does.
+If a filing defines its own fiscal year, that sentence is added to the question. This can reduce errors when the filing’s fiscal year differs from the calendar year.
 
 ## How the agent works
 
 At each step the model must call one tool: search the document, read up to four pages, get a page's text, zoom into a region, calculate, or finish. It decides from what it has seen: it searches again when a figure is missing, and calculates when the answer needs arithmetic. Limits are enforced in code: 8 model calls, 12 pages, 4 calculations, 45 seconds, and a cost limit per question. The last allowed call must finish.
 
-The model never does the arithmetic itself. It gives the calculator each figure as printed, with its unit, period, page and a quote. The calculator refuses a figure it cannot find on that page, and operands whose units, scales or periods do not fit together. It then computes with exact decimals.
+For a tool-based calculation, the agent gives the calculator each figure as printed, with its unit, period, page and a quote. The calculator refuses a figure it cannot find on that page, and operands whose units, scales or periods do not fit together. It then computes with exact decimals.
 
 ## What the checks guarantee, and what they do not
 
@@ -52,7 +52,7 @@ The model never does the arithmetic itself. It gives the calculator each figure 
 
 **These checks do not predict whether an answer is correct.** In one development experiment (E8), answers that passed the quote and figure checks were wrong more often (67%) than answers that failed them (39%). Many correct answers came from charts or scans whose text does not match. So the checks help a reader verify, and the application never uses them to call an answer right.
 
-The most common error on financial reports is a real figure from the wrong year's column. It passes every check. That is why each source opens on its page.
+The most common error on financial reports is a real figure from the wrong year's column. It can pass every check. That is why each source opens on its page.
 
 ## Follow-up questions
 

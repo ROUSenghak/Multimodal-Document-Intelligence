@@ -10,7 +10,7 @@ from conftest import LOCAL_DOCUMENTS
 from visualdoc import answering, pipeline
 from visualdoc.pipeline import OfflineReader, answer_question, main
 
-DEMO_PDF = LOCAL_DOCUMENTS / "ch2.pdf"
+DEMO_PDF = LOCAL_DOCUMENTS / "slides.pdf"
 DEMO_QUESTION = "What does Cromwell's rule say about prior probability?"
 
 

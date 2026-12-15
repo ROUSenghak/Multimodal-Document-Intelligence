@@ -1,15 +1,22 @@
-# `data/external/` — public benchmarks
+# External datasets
 
-Third-party datasets used to test the pipeline on documents and questions
-that the project did not write. They are separate from the project's own
-annotation set in `data/annotations/`.
+The [reproduction guide](../../docs/reproducibility.md) lists the inputs to each stage.
+See [third-party notices](../../THIRD_PARTY_NOTICES.md) for attribution and recorded terms.
+References to archived notebooks below refer to `66bb864:archive/notebooks/project_v1/`.
+
+| Folder | Tracked inputs | Use |
+|---|---|---|
+| `financebench/` | Questions, document information and PDF manifest | Notebook 11, financial evaluation |
+| `tatdqa/` | Question files, gold answers, source README and document manifest | Notebook 11 and development profiling |
+| `independent_filings/` | URL and hash manifest | Demo and notebook 13 |
+| `fiscal_dev/` | Filing manifest | Fiscal-period and consolidation development |
+| `unseen_v1/` | Filing manifest | Planned evaluation subject to the [exposure disclosure](../../docs/history/README.md#financial-evaluation-disclosure) |
 
 | Folder | Source (Hugging Face) | Used by | What is local | Licence |
 | --- | --- | --- | --- | --- |
-| `mmlongbench_doc/` | `yubo2333/MMLongBench-Doc`, pinned revision `2ff6aa92…` | **notebooks 00–03** (archived 12–15) | question table (`data/*.parquet`, tracked); PDFs downloaded on demand (`documents/`, git-ignored) | data **CC BY-NC 4.0**, research use only (dataset README) |
+| `mmlongbench_doc/` | `yubo2333/MMLongBench-Doc`, pinned revision `2ff6aa92…` | notebooks 00–10 and later development checks | question table (`data/*.parquet`, tracked); PDFs downloaded on demand (`documents/`, git-ignored) | data **CC BY-NC 4.0**, research use only (dataset README) |
 | `vidore/` | `vidore/vidore_v3_finance_fr` | archived notebooks 12, 13 only | query and relevance tables in a `datasets` cache (git-ignored; untracked on 2026-11-22) | see the dataset card |
 | `omnidocbench/` | `opendatalab/OmniDocBench` | archived notebooks 12, 13 only | `OmniDocBench.json` layout annotations (40 MB, git-ignored; untracked on 2026-11-22, see below) | no SPDX licence; dataset README: "for research purposes only and not for commercial use" |
-| `doclaynet/` | — | — | empty placeholder created by archived notebook 12 | — |
 
 ## MMLongBench-Doc in brief
 
@@ -38,8 +45,8 @@ MMLongBench PDFs and `OmniDocBench.json` out of Git. Three of them had been
 committed before those rules existed: the ViDoRe Arrow cache, one MMLongBench
 PDF (not in the 6-document subset) and `OmniDocBench.json`. On 2026-11-22 they
 were removed from tracking with `git rm --cached`: local copies are kept, Git
-history still holds them (history was not rewritten), and fresh clones
-re-download them only for the archived notebooks.
+history still holds them (history was not rewritten), and the current workflow
+uses only the MMLongBench-Doc inputs from this group.
 
 ## OmniDocBench (archived notebooks only)
 

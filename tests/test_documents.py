@@ -29,14 +29,14 @@ def test_policy_constants_equal_the_frozen_settings():
 
 
 def test_native_page_keeps_its_text_layer():
-    with open_pdf(LOCAL_DOCUMENTS / "ch2.pdf") as document:
+    with open_pdf(LOCAL_DOCUMENTS / "slides.pdf") as document:
         result = page_text(get_page(document, 9))
     assert result.page == 9 and not result.ocr_used and result.native_words >= 30
     assert "Cromwell" in result.text
 
 
 def test_page_without_text_layer_is_ocred():
-    with open_pdf(LOCAL_DOCUMENTS / "scanned.pdf") as document:
+    with open_pdf(LOCAL_DOCUMENTS / "letter.pdf") as document:
         result = page_text(get_page(document, 2))
     assert result.ocr_used and result.native_words == 0
     assert len(result.text.split()) > 50  # a scanned letter, read by Tesseract
@@ -51,21 +51,21 @@ def test_threshold_is_strict_below_30_words(tmp_path):
 
 
 def test_missing_ocr_model_fails_only_when_ocr_is_needed(tmp_path):
-    with open_pdf(LOCAL_DOCUMENTS / "ch2.pdf") as document:
+    with open_pdf(LOCAL_DOCUMENTS / "slides.pdf") as document:
         assert not page_text(get_page(document, 9), tessdata=tmp_path).ocr_used  # native page: model not needed
-    with open_pdf(LOCAL_DOCUMENTS / "scanned.pdf") as document:
+    with open_pdf(LOCAL_DOCUMENTS / "letter.pdf") as document:
         with pytest.raises(FileNotFoundError, match="eng.traineddata"):
             page_text(get_page(document, 2), tessdata=tmp_path)
 
 
 def test_numpy_page_numbers_are_accepted():
     np = pytest.importorskip("numpy")
-    with open_pdf(LOCAL_DOCUMENTS / "scanned.pdf") as document:
+    with open_pdf(LOCAL_DOCUMENTS / "letter.pdf") as document:
         assert get_page(document, np.int64(2)).number == 1
 
 
 def test_extract_pages_covers_every_page_in_order():
-    pages = extract_pages(LOCAL_DOCUMENTS / "scanned.pdf")
+    pages = extract_pages(LOCAL_DOCUMENTS / "letter.pdf")
     assert [p.page for p in pages] == [1, 2, 3] and all(p.ocr_used for p in pages)
 
 
@@ -79,7 +79,7 @@ def test_document_profile_is_content_addressed_and_records_native_text(tmp_path)
 
 @pytest.mark.parametrize("bad", [0, -1, 4, 1.0, True, "1"])
 def test_page_numbers_are_one_based_and_checked(bad):
-    with open_pdf(LOCAL_DOCUMENTS / "scanned.pdf") as document:
+    with open_pdf(LOCAL_DOCUMENTS / "letter.pdf") as document:
         with pytest.raises(IndexError):
             get_page(document, bad)
 
@@ -98,13 +98,13 @@ def test_unreadable_inputs_have_clear_errors(tmp_path):
 
 
 def test_render_fits_the_768_by_1536_box():
-    with open_pdf(LOCAL_DOCUMENTS / "ch2.pdf") as document:
+    with open_pdf(LOCAL_DOCUMENTS / "slides.pdf") as document:
         page = get_page(document, 9)
         pixmap = pymupdf.Pixmap(render_page_png(page))
     assert min(pixmap.width, pixmap.height) <= 768 and max(pixmap.width, pixmap.height) <= 1536
     assert 768 in (pixmap.width, pixmap.height) or 1536 in (pixmap.width, pixmap.height)  # one side touches the box
     assert pixmap.alpha == 0
-    with open_pdf(LOCAL_DOCUMENTS / "ch2.pdf") as document:
+    with open_pdf(LOCAL_DOCUMENTS / "slides.pdf") as document:
         with pytest.raises(ValueError):
             render_page_png(get_page(document, 9), short_side_px=800, long_side_px=600)
 

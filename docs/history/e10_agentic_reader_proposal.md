@@ -4,13 +4,6 @@
 **Population (development):** the same 118 questions in 14 documents used by E6–E9. The MMLongBench-Doc test pool is used up and is not touched (`AGENTS.md`).
 **Written:** 2026-11-27.
 
-This proposal is also a learning document. Every design choice has three parts:
-- **Decision**: what we do.
-- **Why**: the evidence or reasoning behind it, preferably from this project's own frozen results.
-- **Concept**: the general AI-engineering idea behind it, so you can recognise it in other systems and explain it in an interview.
-
----
-
 ## 1. The problem, measured
 
 B1 reads ColQwen2's top 4 pages once. Its accuracy depends almost entirely on whether those 4 pages hold the evidence. Measured on E9's same-session B1 control (B1s, S-v1, 101 answerable questions with annotated evidence; computed from `experiments/frozen/e9/tables/evaluation_per_question.csv` and `experiments/frozen/e9_stage0/tables/stage0_per_question.csv`):
@@ -115,7 +108,7 @@ The alternative, a **cold start** (the agent starts with only the question and m
 
 These are common failure modes, and logging them is part of the result.
 
-> **Concept — bounded autonomy.** Production agents almost always run inside explicit limits on steps, tokens, money and time, with a defined fallback when a limit is hit. "How do you stop your agent from running forever or spending too much?" is a standard interview question. The answer is these limits plus the pre-call cost check.
+The step, token, time and cost limits bound each episode. The fallback handles exhaustion of those limits.
 
 ### 3.4 Context grows at every step
 
@@ -143,14 +136,9 @@ Each call re-sends the whole conversation: the instructions, the question, every
 2. if it called a tool, run the tool and append the result;
 3. repeat until `finish` or the budget runs out.
 
-No LangGraph, no OpenAI Agents SDK.
-
-**Why.**
-1. **Learning.** Frameworks hide the exact things you need to understand: how tool calls are encoded in messages, how results go back, where the cost comes from. Once you have written the loop yourself, any framework is easy to pick up, and you can debug it when it misbehaves.
-2. **Reproducibility.** Every request in this project is fingerprinted and checked against frozen bytes. A framework adds its own hidden prompts, retries and message rewriting, which would break that.
-3. **Project rules.** `AGENTS.md` puts experimental code in notebooks, visibly, and requires the owner's approval for a new application framework.
-
-If E10 succeeds, moving the loop into the application (`src/visualdoc/agent.py`) is a separate step that needs your approval. That is the moment to reconsider a framework, for example for streaming or tracing.
+The notebook implements the model, tool call and result loop directly. This
+keeps message construction, retries and cost accounting visible and allows
+request fingerprints to be compared with the frozen records.
 
 > **Concept — the agent loop.** Under every agent framework is the same loop: *model → tool call → tool result → model …*. It is often called ReAct-style (Yao et al., 2022, "ReAct: Synergizing Reasoning and Acting in Language Models"). Anthropic's essay "Building effective agents" (December 2024) makes the same point as this section: start with simple, composable code and add frameworks only when needed.
 
@@ -173,7 +161,7 @@ Before any paid call, the loop is tested offline with a **scripted fake model**:
 
 These are interface tests only. Following `AGENTS.md`, nothing a fake model returns is ever reported as a result.
 
-> **Concept — deterministic tests for non-deterministic systems.** You cannot unit-test what an LLM will say. You *can* test everything around it (the loop, limits, parsing, logging) by replacing the model with a script. This is how production agent code is tested, and it is a skill interviewers look for.
+Scripted replies exercise the loop, parsing, logging and budget checks deterministically.
 
 ---
 
@@ -251,31 +239,9 @@ For comparison, B1 costs about $0.0004 per question observed (E9 B1s). An agent 
 
 ---
 
-## 6. Plan of work
+## 6. Validation
 
-Each stage ends with something you can check, and with the "why" written down before moving on.
-
-| Stage | What | Paid? | What you learn |
-|---|---|---|---|
-| 0 | Download the ColQwen2 weights; encode queries live on the CPU; parity gate vs E5 rankings (118/118) | no | running a retrieval model yourself; parity gates |
-| 1 | Tools (`search_pages`, `read_pages`, `finish`) over the 14 documents, offline; inspect searches by hand: does a reworded query find a missing evidence page? | no | dense multi-vector retrieval (MaxSim), query reformulation |
-| 2 | The agent loop with a scripted fake model; tests for budgets, guards, forced finish, logging | no | the agent loop, tool-call message format, deterministic testing |
-| 3 | Freeze the specification (`experiments/specs/e10_agentic_reader_v1.json`), then a 6-question smoke: tool calls with images accepted? token model still exact over several turns? caching reported? | ≈ $0.02 | pre-registration; measuring an API instead of trusting documentation |
-| 4 | Full development run, evaluation, independent audit, frozen package; trajectory review | ≤ $3.50 | agent evaluation, outcome vs process, error analysis |
-| 5 | Only after a `go`: new benchmark, frozen protocol, confirmatory run | later | out-of-sample confirmation |
-| 6 | Only after a `go` and with your approval: `src/visualdoc/agent.py`, CLI/web option, then service, tracing and MCP | later | production engineering |
-
-**An open question to answer at Stage 3, not to assume.** The Chat Completions API traditionally accepts only text in a `tool` message. The plan is therefore:
-1. return `read_pages` results as a short `tool` message ("Pages 7 and 12 attached");
-2. follow it with a `user` message that holds the images.
-
-The smoke checks that `gpt-6-luna` accepts this, and that its token counts still follow the E8 model. If not, the design changes *before* the full run, and the change is recorded.
-
----
-
-## 7. What this experiment does not change
-
-- B1 stays the shipped system unless and until a confirmed result says otherwise.
-- `src/visualdoc/` is not modified: the five baseline modules are hash-pinned by the E8 specification. The agent lives in notebook 10 until Stage 6.
-- No frozen file is edited. New runs go to `experiments/runs/`, and the frozen package to `experiments/frozen/e10/`.
-- No paid call without the owner's explicit approval of each paid stage.
+The development sequence tested CPU query parity, the three tools and the
+bounded loop with scripted replies before a six-question smoke run checked
+the live tool and image format. The [frozen run](../../experiments/frozen/e10/README.md)
+includes the decision, independent audit and measured cost.

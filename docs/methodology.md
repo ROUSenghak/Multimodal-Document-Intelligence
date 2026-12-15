@@ -4,7 +4,7 @@ How each part of VisualDoc was chosen. The numbers are summarized in [evaluation
 
 ## How we worked
 
-We started from one question: should the model read the extracted text of a page, or its image? Each later experiment changed one thing and compared the same questions with and without it.
+We started from one question: should the model read the extracted text of a page, or its image? Paired experiments compared systems on the same questions. Some interventions, including extraction before answering, changed several steps at once.
 
 - **Rules first.** From the second experiment on, the questions, metric, budget and decision rule were written down before any paid call.
 - **Development and test kept apart.** 20 documents shaped the design. The main result was then measured once, on 110 documents that had never been used.
@@ -13,7 +13,7 @@ We started from one question: should the model read the extracted text of a page
 
 ## Why read page images?
 
-Text extraction loses layout, and layout carries meaning in a financial table: the same number under another column is another year. With the correct pages supplied at 768 pixels, the model answered 17 of 37 questions from images and 13 from text. Giving it both gave 16, because OCR mistakes pulled it away from what the image showed.
+Text extraction loses layout, and layout carries meaning in a financial table: the same number under another column is another year. With the correct pages supplied at 768 pixels, the model answered 17 of 37 questions from images and 13 from text. Combining text and images produced 16 correct answers. The comparison alone cannot isolate the effect of OCR errors.
 
 At the first, lower resolution (512 pixels), images were no better than text on the pages search had found (7 of 40 each). Resolution mattered: 768 pixels took the same model from 10 to 16 of 37.
 
@@ -43,7 +43,7 @@ The agent helps most when the first four pages miss something, or when the answe
 
 ## Why a calculator?
 
-Language models make arithmetic slips, and those are hard to see in a fluent sentence. Code does not. Asking for each operand with its page and quote also makes the calculation something a person can check.
+A deterministic calculator makes the arithmetic reproducible. Each operand has a page and quote so a reader can check whether the model chose the correct number, period and unit.
 
 ## How the main limits showed up
 

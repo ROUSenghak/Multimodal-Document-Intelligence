@@ -1,15 +1,43 @@
-# Project history
+# Research decisions and provenance
 
-Plans, protocols and status notes, kept as they were written. They explain how decisions were made. Nothing here describes the current application: start from the [README](../../README.md).
+The [frozen protocols and results](../../experiments/README.md) take precedence
+over these historical designs. The [research report](../research_report.md)
+compares the plans with the experiments that ran.
 
-| Document | What it is |
+| Stage | Technical record |
 |---|---|
-| [PROGRESS](PROGRESS.md) | Dated log of the whole project |
-| [e2_proposal](e2_proposal.md), [e9_proposal](e9_proposal.md), [e10_agentic_reader_proposal](e10_agentic_reader_proposal.md) | Designs of experiments E2, E9 and E10 |
-| [baseline_consolidation_assessment](baseline_consolidation_assessment.md), [baseline_b1_specification](baseline_b1_specification.md), [validated_baseline_b1](validated_baseline_b1.md) | How baseline B1 was chosen, specified and validated |
-| [final_evaluation_specification](final_evaluation_specification.md) | Plan of the held-out evaluation |
-| [financial_application_assessment](financial_application_assessment.md), [v1_implementation_contract](v1_implementation_contract.md) | Data review and scope of version 1.0 |
-| [application](application.md), [demo_replay](demo_replay.md) | Demonstration guides of December 2 |
-| [FINALIZATION](FINALIZATION.md) | Handoff of version 1.3.1, with a **protocol incident**: part of a protected question set was displayed before use, so that set is no longer blind |
+| Choosing B1 | [Evidence and population](baseline_consolidation_assessment.md), [E8 specification](../baseline_b1_specification.md), [validated baseline](validated_baseline_b1.md) |
+| Testing alternatives | [Adaptive retrieval](e9_proposal.md), [held-out design](final_evaluation_specification.md), [agentic reader](e10_agentic_reader_proposal.md) |
+| Financial evaluation | [Dataset overlap](financial_application_assessment.md), [v1.0 contract](v1_implementation_contract.md), [encoder parity and pilot](../PROGRESS.md) |
 
-These files were in `docs/` (FINALIZATION at the repository root) until 2026-12-15. Frozen specifications, frozen results and some code comments still name them by the old path. Those records are not edited.
+## Financial evaluation disclosure
+
+On December 2, 2026, one coding agent displayed part of the protected U questions
+and labels from the combined consolidation specification. A second agent read
+truncated output from the same file. **U is no longer fully blind to the project
+team.** No paid run followed. Exposed material must stay out of engineering and
+tuning. Independent review of the exposure and explicit approval are required
+before any paid comparison. A new evaluation set may be necessary. This incident
+is separate from the completed MMLongBench-Doc evaluation.
+
+[Notebook 16](../../notebooks/16_consolidation_evaluation.ipynb) completed a
+development-only rehearsal of 320 cells using scripted replies (152 stand-ins,
+96 paraphrase and 72 scan cells). Four negative tests detected interrupted,
+incomplete or duplicated records. No accuracy or release decision follows.
+The launcher remains on v1.3.1. The v1.4.0 calculator change lacks end-to-end
+validation. See [reproduction](../reproducibility.md#financial-evaluation-and-consolidation).
+
+## Earlier paths
+
+Commit `66bb864` retains the full project log, the December validation record
+including rehearsal hashes, early proposals and previous demo guides under
+`docs/history/`. Older references to `docs/<name>.md` generally predate that
+directory. The B1 specification and encoder parity record are at their original
+paths because notebooks and code refer to them there.
+
+The prototype extraction notebook and original E0 notebooks 14 and 15 were
+under `archive/notebooks/prototypes/` and `archive/notebooks/project_v1/`
+at that commit. They explain references in the parser and the
+[E0 provenance record](../../experiments/frozen/mmlongbench_doc/README.md).
+The numbered [research notebooks](../../notebooks/README.md) supersede them.
+No current stage imports the archive.
