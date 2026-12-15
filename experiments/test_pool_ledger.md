@@ -1,4 +1,6 @@
-# Untouched test pool: what has been seen (ledger)
+# MMLongBench-Doc test pool access ledger
+
+The held-out evaluation ran once on November 26, 2026. The original access record and pre-run exclusions below explain the population. This pool is closed to further tuning and selection.
 
 - **Purpose.** Record, before any final evaluation, every piece of information about the MMLongBench-Doc test pool that has already been displayed or used. A reviewer can then judge how "untouched" it is.
 - **Maintenance.** Update this ledger whenever new pool metadata is read. Nothing in it may be used to tune a system.
@@ -36,7 +38,7 @@ That leaves **115 documents and 916 questions.**
 
 | 3. Question content (similarity only) | 2026-11-27, financial assessment (`docs/history/financial_application_assessment.md` §2.1): the 10 FinanceBench open-sample questions on 6 pool 10-Ks (3M_2018, ACTIVISIONBLIZZARD_2019, ADOBE_2015, BESTBUY_2023, NETFLIX_2015, NIKE_2021) were compared programmatically with the pool questions of the same documents. **Only similarity scores were printed, no pool question, answer or evidence:** one near-verbatim match (0.99, BESTBUY_2023) and two close paraphrases (0.73–0.74). The assessment also cites the already-frozen document-type subgroup of the final evaluation (financial reports n = 77). Consequence: those 10 FinanceBench questions are excluded from any financial evaluation | Assessment session (no system run, no paid call) | the 6 pool 10-Ks |
 
-## Consequences for the final evaluation
+## Original decisions for the final evaluation
 
 1. **Exclude the four question-level-touched documents**, as E5 already did for its held-out selection:
    - `PH_2016.06.08_Economy-Final.pdf`
@@ -50,3 +52,10 @@ That leaves **115 documents and 916 questions.**
    - E5's 100-page cap was a laptop-compute rule. With GPU indexing it is not needed. Note that it would exclude long 10-Ks, which are central to the product scope.
 3. **Use the pool once.** Run the frozen baseline, and any frozen improvement, in the same session; report pre-registered metrics; do no per-question error analysis on the pool beyond blind scoring adjudication.
 4. **No split of the pool now.** The owner's decision of 2026-11-25 is to preserve it whole; see `docs/baseline_b1_specification.md` §1 for the reasoning.
+
+## Repository verification, December 15, 2026
+
+Cleanup checks covered file inventories, checksums, notebook validation,
+offline replay prerequisites and existing regression tests. The document
+processing stage reads the benchmark table to select its development subset.
+No new item-level analysis, additional reader calls or model selection took place.

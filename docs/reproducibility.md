@@ -36,7 +36,7 @@ python -m ipykernel install --user --name visualdoc-venv --display-name "VisualD
 | `llm` | the application's live mode | openai, python-dotenv, tiktoken |
 | `dev` | tests | pytest |
 
-Install the visual extra only if you will encode pages: `pip install -e ".[visual]"`. Re-ranking from cached embeddings needs only NumPy.
+Install `pip install -e ".[visual]"` for notebooks 04 and 10. Notebook 04 imports torch even with a cache. Notebook 05 can re-rank cached embeddings with NumPy.
 
 **Locked versions.** `requirements/lock-2026-11-26.txt` pins the full environment of 2026-11-26; `docs/ssp_cloud.md` uses it to constrain the CPU environment on Linux.
 
@@ -67,7 +67,10 @@ MMLongBench-Doc is licensed CC BY-NC 4.0, research use only. Additional download
 
 ## 4. Notebook order and modes
 
-Run the notebooks in order on the `visualdoc-venv` kernel, from a fresh kernel each time. Each reads only saved files from the earlier ones and stops with a clear message when an input is missing.
+Use a **disposable full clone** with its own environment from section 2. Run the
+notebooks in order with a fresh `visualdoc-venv` kernel each time. They exchange
+files through the checkout. The default modes require no paid calls. Some
+stages still need downloads, specific hardware or data outside Git.
 
 ```bash
 mkdir -p experiments/runs/replay
@@ -75,7 +78,42 @@ mkdir -p experiments/runs/replay
   --output-dir="$PWD/experiments/runs/replay" notebooks/00_document_processing.ipynb
 ```
 
-This saves the executed copy outside the tracked notebooks. Check the dependencies for each stage before continuing. Use a separate checkout to avoid overwriting local intermediate files.
+This saves the executed copy outside the tracked notebooks. Repeat for 01.
+Before running the remaining stages, check the source revisions and inputs below.
+
+### Historical application revisions
+
+Notebook 02 checks the full list and SHA-256 of the seven E4 source files.
+The current app has additional modules. Running 02 with the current source
+stops at `module list differs from src/visualdoc`. Notebook 07 also pins
+five E8 module hashes. These are intentional safeguards.
+
+Use the commands below **only in the disposable clone**. They replace files
+under `src/visualdoc/` there. Keep the current notebooks, specifications and
+frozen results in place. Start with a clean source directory and no API keys.
+
+```bash
+(
+  set -e
+  unset OPENAI_API_KEY OPENROUTER_API_KEY
+  git diff --quiet HEAD -- src/visualdoc
+  git restore --source=72791e9 --worktree -- src/visualdoc
+  trap 'git restore --source=HEAD --worktree -- src/visualdoc' EXIT
+  for book in notebooks/02_*.ipynb notebooks/03_*.ipynb; do
+    VISUALDOC_QA_MODE=replay VISUALDOC_E1_MODE=offline VISUALDOC_E2_MODE=offline \
+    VISUALDOC_E3_MODE=offline VISUALDOC_E4_MODE=offline \
+      .venv/bin/jupyter nbconvert --execute --to notebook --ExecutePreprocessor.timeout=-1 \
+      --output-dir="$PWD/experiments/runs/replay" "$book"
+  done
+)
+```
+
+For 07, after 04–06 and the E5 data are available, use the same subshell
+with `--source=406f908`, the single pattern `notebooks/07_*.ipynb` and
+`VISUALDOC_QA_MODE=replay`. Leave the restoration trap pointed at `HEAD`.
+The historical source trees are for offline reproduction only.
+
+### Stage dependencies
 
 | Notebook | Needs | Default mode | Verifies on every run |
 |---|---|---|---|
@@ -87,12 +125,12 @@ This saves the executed copy outside the tracked notebooks. Check the dependenci
 | 05 | 00, 04, frozen E4–E6 | `VISUALDOC_E6_MODE=offline` | `SHA256SUMS`; E6 tables byte for byte; A 25/102, V 38/102 |
 | 06 | 00, 04, frozen E5–E7 | `VISUALDOC_E7_MODE=offline` | E7 tables byte for byte; V0 38, X4 31, X8 29 |
 | 07 | 00, 04, frozen E5–E8, S-v2 labels | `VISUALDOC_QA_MODE=replay` | S-v1 scorer equals notebook 03's cell `f653d232`; 236/236 unique E8 requests rebuilt through the application; E8 evaluation |
-| 08 | frozen E5, E8 and E9 packages | `VISUALDOC_E9_MODE=offline` | input checksums; spec equals its freeze commit; B1s requests equal frozen E8 L-B1; Stage 0 and Stage 2 evaluation |
+| 08 | frozen E5, E8 and E9 packages and the original 768-pixel development renders | `VISUALDOC_E9_MODE=offline` | input checksums; spec equals its freeze commit; B1s requests equal frozen E8 L-B1; Stage 0 and Stage 2 evaluation |
 | 09 | 00 (`questions.parquet`), the frozen spec and plan, `final_index`, `final_retrieval`, `final`; the final embeddings (`data/cache/final/`) and processed tables | `VISUALDOC_FINAL_MODE=offline` | spec equals its freeze commit `1c54a3e`; index frozen and committed; question embeddings complete; frozen rankings consistent; plan frozen; the evaluation reproduces its frozen copy (C1–C3, S-v2 ranges); paid gate closed |
 
-Notebook 10 uses the E5 cache and CPU query encoder. See [encoder parity](PROGRESS.md) and the [research report](research_report.md) for the corresponding checks and verdicts.
+Notebook 09 also checks rendering against development PDFs from 04. Notebook 10 uses the E5 cache and CPU query encoder. See [encoder parity](PROGRESS.md) and the [research report](research_report.md) for the corresponding checks and verdicts.
 
-**Notebook 04's encoding step.** By default notebook 04 re-ranks from the cached embeddings in `data/cache/e5/`. If they are missing, it re-encodes the held-out pages: about 3 hours on the M1, minutes on a GPU, plus the 4.4 GB checkpoint download (`experiments/frozen/e5/README.md`). The two-pass encoding is checked to be bitwise identical to a single pass on every execution.
+**Notebook 04's encoding step.** By default notebook 04 re-ranks from the cached embeddings in `data/cache/e5/`. If they are missing, it re-encodes the held-out pages: about 3 hours on the M1, plus the 4.4 GB checkpoint download (`experiments/frozen/e5/README.md`). The two-pass encoding is checked to be bitwise identical to a single pass on every execution.
 
 **Notebook 09's modes** (`VISUALDOC_FINAL_MODE`, notebook 09 cell `fe-title`):
 
@@ -228,7 +266,15 @@ The **test pool** is every MMLongBench-Doc document outside the 20 used in devel
 
 ## Financial evaluation and consolidation
 
-See [Onyxia setup](ssp_cloud.md) for the two environments. The notebook kernel runs in `.venv`. The CUDA worker runs in `.venv-cu126` under the recorded `cuda-torch2.14` encoder condition. The historical Apple and Linux encoder results belong to their recorded conditions. Re-executing every live benchmark would consume used test sets and needlessly incur cost.
+See [Onyxia setup](ssp_cloud.md) for the two environments. The notebook kernel runs in `.venv`. The CUDA worker runs in `.venv-cu126` under the recorded `cuda-torch2.14` encoder condition. The historical Apple and Linux encoder results belong to their recorded conditions.
+
+A clean checkout can run the metadata and offline checks in 11. Later stages
+also need files outside Git. Notebook 12 needs the two development 10-Ks,
+TAT-DQA development inputs, and the recorded indexes. Notebooks 13 and 14
+check the original filings even in report mode. Notebook 15 expects
+`experiments/runs/consolidation/ingest.jsonl` and other intermediate files.
+Notebook 16 needs the development filings and its worker environment.
+For public review, use the saved outputs and checksummed packages. Re-executing every live benchmark would consume used test sets and needlessly incur cost.
 
 | Notebook | Reproduction scope |
 |---|---|
