@@ -49,4 +49,4 @@ That leaves **115 documents and 916 questions.**
    - Any page cap for the final evaluation must be fixed in its specification before indexing.
    - E5's 100-page cap was a laptop-compute rule. With GPU indexing it is not needed. Note that it would exclude long 10-Ks, which are central to the product scope.
 3. **Use the pool once.** Run the frozen baseline, and any frozen improvement, in the same session; report pre-registered metrics; do no per-question error analysis on the pool beyond blind scoring adjudication.
-4. **No split of the pool now.** The owner's decision of 2026-11-25 is to preserve it whole; see `docs/history/baseline_b1_specification.md` §6 for the reasoning.
+4. **No split of the pool now.** The owner's decision of 2026-11-25 is to preserve it whole; see `docs/baseline_b1_specification.md` §1 for the reasoning.
